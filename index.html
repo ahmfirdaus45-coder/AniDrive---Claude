@@ -125,7 +125,7 @@ html.light .dots button::before{background:#00000033}html.light .dots button.on:
 html.light .ph{color:#fff}html.light .cfoot{background:#fff}html.light .ci svg{fill:var(--mute)}
 html.light .b{background:#0000000f}html.light .b.p{background:var(--acc)}html.light .fin .b.p{background:#fff;color:#111}
 html.light .wb{background:#17131c!important;color:#fff!important}
-html.light .cbadge{background:#0000000f;color:var(--ink)}html.light .acts svg,html.light .dbk svg{fill:var(--ink)}
+html.light .cbadge{background:#0000000f;color:var(--ink)}html.light .acts svg{fill:var(--ink)}
 html.light .rpop button{color:var(--mute)}html.light .rpop i{background:#0000000f}html.light .rpop svg{fill:var(--ink)}html.light .rpop .on i{background:var(--ink)}html.light .rpop .on svg{fill:#fff}
 html.light .dtabs{border-color:#0000001a}html.light .dtabs button.on{color:var(--ink)}
 html.light .in p,html.light .gate p,html.light .gate ol{color:#3c3644}
@@ -191,7 +191,7 @@ html.light .sbar{background:#e8e5eb}html.light .sbar>svg{stroke:#5f5866}html.lig
 @media(min-width:760px){.art::after{background:linear-gradient(transparent,var(--card))}.modal{align-items:center}.sheet{width:min(720px,100%);height:auto;max-height:94vh;border-radius:16px;background:var(--card);padding-bottom:12px}.dtop{background:var(--card)}}
 .art{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}.art img{width:100%;height:100%;object-fit:cover;display:block}
 .art img.blur{position:absolute;inset:0;filter:blur(24px) brightness(.55);transform:scale(1.2)}.art img.pc{position:absolute;left:50%;top:8%;height:84%;width:auto;aspect-ratio:2/3;transform:translateX(-50%);object-fit:cover;border-radius:8px;box-shadow:0 12px 32px #000b}
-.dtop{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(4px + var(--st)) 6px 4px}.dbk{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}.dbk svg{width:28px;height:28px;fill:#fff}
+.dtop{position:sticky;top:0;z-index:3;height:0;padding:0;background:none!important}.dbk{position:absolute;left:10px;top:calc(10px + var(--st));width:42px;height:42px;min-height:0;display:grid;place-items:center;border-radius:50%;background:#0000008c;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.dbk svg{width:24px;height:24px;fill:#fff}
 .aplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:72px;height:72px;border-radius:50%;border:2.5px solid #fff;background:#0005;display:grid;place-items:center}.aplay svg{width:36px;height:36px;fill:#fff;margin-left:4px}
 .in .meta{font-size:15px;align-items:center;gap:12px}.cbadge{background:#ffffff26;color:#eee;padding:0 7px;border-radius:4px}
 .rbadge{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;margin-top:12px}.rbadge span{width:30px;height:30px;border-radius:5px;background:var(--acc);display:grid;place-items:center}.rbadge svg{width:20px;height:20px;fill:#fff}
@@ -470,7 +470,7 @@ const short=e=>e.n<9999?(e.aud?'Trek ':'Ep ')+e.n:e.name.slice(0,18);
 function nextEp(s){const last=s.eps.map(e=>[e,prog[e.id]]).filter(x=>x[1]).sort((a,b)=>b[1].at-a[1].at)[0];if(!last)return s.eps[0];if(!last[1].done)return last[0];const i=s.eps.indexOf(last[0]);return s.eps[i+1]||s.eps[0]}
 let curSid=null,dtab='eps',sheetKind='';
 function redraw(){const sh=$('sheet'),y=sh.scrollTop;openSeries(curSid,1);sh.scrollTop=y}
-async function openSeries(id,np){const s=S.find(x=>x.id===id);if(!s)return;const on=$('modal').classList.contains('on');if(id!==curSid||!on)dtab='eps';const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.wide&&s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,yr=s.added?new Date(s.added).getFullYear():'',r=rates[s.id],part=p&&!p.done&&p.t>15,hero=nx.thumb||(s.banner?dimg(s.banner):''),po=posterSrc(s);if(one)dtab='more';
+async function openSeries(id,np){const s=S.find(x=>x.id===id);if(!s)return;const on=$('modal').classList.contains('on');if(id!==curSid||!on)dtab='eps';const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,yr=s.added?new Date(s.added).getFullYear():'',r=rates[s.id],part=p&&!p.done&&p.t>15,hero=nx.thumb||(s.banner?dimg(s.banner):''),po=posterSrc(s);if(one)dtab='more';
 const sim=S.filter(x=>x.id!==s.id&&x.cat===s.cat).sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(b.added||'').localeCompare(a.added||'')).slice(0,18);
 $('sheet').innerHTML=`<div class="dtop"><button class="dbk" data-close aria-label="Kembali">${BACK}</button></div><div class="art wd${hero||s.wide?'':' pcx'}">${!hero&&!po?`<span class="ph" style="--h:${hue(s.title)}"></span>`:hero?imgTag(hero,'','',po):s.wide?imgTag(po,''):`${imgTag(po,'','blur')}${imgTag(po,'','pc')}`}<button class="aplay" data-play="${esc(nx.id)}" aria-label="Putar">${PLAY}</button></div>
 <div class="in"><h3>${esc(s.title)}</h3><div class="meta">${yr?`<span>${yr}</span>`:''}${s.cat?`<span class="cbadge">${esc(s.cat)}</span>`:''}<span>${one?(d?fmt(d):'Video'):s.eps.length+(s.aud?' Trek':' Episode')}</span>${one&&p?.done?'<span>✓ Sudah ditonton</span>':''}</div>
