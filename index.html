@@ -278,7 +278,7 @@ html.light .sbar{background:#e8e5eb}html.light .sbar>svg{stroke:#5f5866}html.lig
 .player:not(.land) .nxc,.player:not(.land) .skipi{bottom:64px;right:10px;transform:scale(.85);transform-origin:bottom right}
 .player.land .nxc,.player.land .skipi{bottom:118px;right:24px}
 .player.locked .nxc,.player.locked .skipi{display:none}
-.player.zoom video{object-fit:cover}
+.player.zoom video{object-fit:cover}.player.land{overflow:hidden;touch-action:none}.player.land .pinfo{display:none!important}
 .mp{position:fixed;inset:0;z-index:58;background:#121212;color:#fff;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 .mp.on{transform:none;visibility:visible}
 .mpbg{position:absolute;inset:0;background:linear-gradient(180deg,rgb(var(--mc,90 60 120)) 0%,rgb(var(--mc,90 60 120) / .55) 38%,#121212 82%);transition:background .6s}
@@ -555,7 +555,7 @@ renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 nxCancel=false;skipDone=false;$('skipi').classList.remove('on');renderNx();V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length)loadSub(e.subs[0]);$('pnext').disabled=!s.eps[s.eps.indexOf(e)+1];closePanel(1);
 V.play().catch(()=>{});wake()}
 const IS_APP=document.documentElement.classList.contains('appfs');
-function goFull(){if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(IS_APP){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
+function goFull(){$('player').scrollTop=0;if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(IS_APP){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
 let quietFs=false;function exitFull(){$('player').classList.remove('land');try{if(document.fullscreenElement&&!IS_APP){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
 $('pinfo').addEventListener('click',e=>{if(e.target.id==='psyn'){e.target.classList.toggle('open');return}const b=e.target.closest('[data-s]');if(!b)return;e.stopPropagation();const id=b.dataset.s;saveProg(1);if(topNav()?.t==='player'){afterPop=()=>openSeries(id);history.back()}else{closeP();openSeries(id)}});
 function renderPinfo(){const s=curS,e=curE,i=s.eps.indexOf(e),nx=s.eps[i+1],po=posterSrc(s),inL=list.includes(s.id),d=e.dur||V.duration||0,syn=s.infoText||'';
