@@ -248,7 +248,9 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .player.land .ptop{padding:12px 16px 0}.player.land .pbot{padding:0 20px 12px}
 .pbot{padding:0 10px 4px}
 .seek{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:600}#pcur{display:none}.seek span{white-space:nowrap;font-variant-numeric:tabular-nums}
-.seek input{flex:1;accent-color:var(--acc);height:28px}
+.seek input{flex:1;-webkit-appearance:none;appearance:none;background:transparent;height:24px;margin:0;--p:0%}
+.seek input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--p),#ffffff4d var(--p))}.seek input::-moz-range-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--p),#ffffff4d var(--p))}
+.seek input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--acc);border:0;margin-top:-5px;transition:transform .15s}.seek input::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--acc);border:0}.seek input:active::-webkit-slider-thumb{transform:scale(1.35)}
 .msg{z-index:3;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;max-width:min(440px,90vw);background:#000c;padding:18px;border-radius:12px;display:none}
 .msg.on{display:block}
 .buf{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:none;flex-direction:column;align-items:center;gap:6px;text-align:center;pointer-events:none;width:90%}
@@ -572,7 +574,7 @@ function saveProg(force){if(!curE||!V.duration)return;const now=Date.now();if(!f
 prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
 function closeP(){saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
-function ui(){$('ppp').innerHTML=V.paused?PLAY:PAUSE;$('pcur').textContent=fmt(V.currentTime);$('pdur').textContent=V.duration?fmt(V.duration-V.currentTime):(curE?.dur?fmt(curE.dur):'');const D=V.duration||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag)$('pseek').value=D?Math.min(V.currentTime,D):0}
+function ui(){$('ppp').innerHTML=V.paused?PLAY:PAUSE;$('pcur').textContent=fmt(V.currentTime);$('pdur').textContent=V.duration?fmt(V.duration-V.currentTime):(curE?.dur?fmt(curE.dur):'');const D=V.duration||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(V.currentTime,D):0;$('pseek').style.setProperty('--p',(D?Math.min(V.currentTime,D)/D*100:0)+'%')}}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!V.paused&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
 V.addEventListener('timeupdate',()=>{ui();saveProg();updExtras()});
 // ---------- hitung mundur episode berikutnya & lewati intro ----------
@@ -748,5 +750,6 @@ navigator.serviceWorker?.addEventListener('controllerchange',sendTok);
 if(!cfg.cid)return showSetup();if(ld('lk2_signed',0))boot();else showScr('login')})();
 }
 </script>
+<script>document.getElementById('pseek').addEventListener('input',e=>{const t=e.target;t.style.setProperty('--p',(t.value/(t.max||1)*100)+'%')})</script>
 </body>
 </html>
