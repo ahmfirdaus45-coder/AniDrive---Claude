@@ -17,7 +17,10 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
 a{color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) max(4vw,16px) 8px;background:linear-gradient(#0f0c14f0,#0f0c1400)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) max(4vw,16px) 8px;background:transparent;transition:background .25s}
+body.scrolled header{background:#0f0c14eb;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+@property --tr{syntax:'<number>';inherits:true;initial-value:120}@property --tg{syntax:'<number>';inherits:true;initial-value:40}@property --tb{syntax:'<number>';inherits:true;initial-value:110}
+body{position:relative}.bgtint{position:absolute;left:0;right:0;top:0;height:min(115vh,1100px);z-index:-1;pointer-events:none;--c:var(--tr),var(--tg),var(--tb);background:linear-gradient(180deg,rgba(var(--c),.78) 0%,rgba(var(--c),.5) 20%,rgba(var(--c),.22) 48%,rgba(var(--c),.07) 70%,rgba(var(--c),0) 88%);transition:--tr 1s,--tg 1s,--tb 1s}
 .logo{font-weight:800;font-size:24px;letter-spacing:-.5px;display:flex;align-items:center;gap:9px}.logo img{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #ffffff1a,0 2px 10px #c77dff40}.logo b{color:var(--acc)}
 .top-nav{display:flex;gap:4px;margin-left:auto}.top-nav button{padding:0 14px;border-radius:22px;color:var(--mute)}.top-nav button.on{color:var(--ink);background:#ffffff14}
 .av{width:36px;height:36px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font-weight:800;overflow:hidden;min-height:36px}
@@ -111,7 +114,7 @@ body.clipon header{display:none}body.clipon .tabs{background:#1f1c23cc}
 .spl{flex:none;width:44px;height:44px;border-radius:50%;border:1.6px solid var(--ink);display:grid;place-items:center}.spl svg{width:20px;height:20px;fill:var(--ink);margin-left:2px}
 html.light{--bg:#f5f3f7;--card:#fff;--ink:#17131c;--mute:#6a6373;color-scheme:light}
 html.light .player,html.light #clip{--bg:#0f0c14;--card:#1b1622;--ink:#f4eff8;--mute:#a79fb2;color:var(--ink)}
-html.light header{background:linear-gradient(#f5f3f7f0,#f5f3f700)}
+html.light header{background:transparent}html.light body.scrolled header{background:#f5f3f7eb}html.light .bgtint{background:linear-gradient(180deg,rgba(var(--c),.42) 0%,rgba(var(--c),.26) 22%,rgba(var(--c),.1) 50%,rgba(var(--c),0) 80%)}
 html.light .top-nav button.on,html.light .av,html.light .bk{background:#0000000f}
 html.light .chips button{background:#fff;border-color:#00000024;color:var(--ink)}
 html.light .fs,html.light .kp{color:#fff}html.light .fs{border-color:#0000001f}
@@ -129,6 +132,7 @@ html.light .sbar{background:#e8e5eb}html.light .sbar>svg{stroke:#5f5866}html.lig
 </style>
 </head>
 <body>
+<div class="bgtint" aria-hidden="true"></div>
 <header><div class="logo"><img src="/logo-96.png" alt="" width="34" height="34"><span>Ani<b>Drive</b></span></div>
 <nav class="top-nav"><button data-v="home" class="on">Beranda</button><button data-v="clip">Klip</button><button data-v="search">Cari</button><button data-v="list">Daftarku</button></nav>
 <button class="thm" id="thm" aria-label="Ganti ke mode terang"></button><button class="av" id="av" aria-label="Akun dan pengaturan">?</button></header>
@@ -392,9 +396,15 @@ function renderBanner(){const F=MOB.matches?featList():[];NB=F.length||BN.length
 if(F.length){$('hero').innerHTML=`<div class="feat"><div class="fslides" id="slides">${F.map(s=>{const nx=nextEp(s),inL=list.includes(s.id);return `<div class="fs"><button class="fimg" data-s="${esc(s.id)}" aria-label="${esc(s.title)}">${imgTag(posterSrc(s),'','')}</button><div class="fin"><h2>${esc(s.title)}</h2><div class="meta">${s.cat?`<span>${esc(s.cat)}</span>`:''}<span>${s.eps.length} episode</span></div><div class="btns"><button class="b p" data-play="${esc(nx.id)}">${PLAY}${prog[nx.id]&&!prog[nx.id].done?'Lanjut':'Putar'}</button><button class="b" data-tog="${esc(s.id)}">${inL?'✓ Di Daftarku':'+ Daftarku'}</button></div></div></div>`}).join('')}</div>${F.length>1?`<div class="dots fd">${F.map((x,i)=>`<button data-dot="${i}" class="${i===bi?'on':''}" aria-label="Sorotan ${i+1}"></button>`).join('')}</div>`:''}</div>`}
 else if(BN.length){$('hero').innerHTML=`<div class="hero bn"><div class="slides" id="slides">${BN.map((id,i)=>`<img src="${esc(dimg(id))}" alt="Banner ${i+1}" ${i?'loading="lazy"':''}>`).join('')}</div>${BN.length>1?`<div class="dots">${BN.map((x,i)=>`<button data-dot="${i}" class="${i===bi?'on':''}" aria-label="Banner ${i+1}"></button>`).join('')}</div>`:''}</div>`}
 else{$('hero').innerHTML='<div style="height:4px"></div>';return}
-const sl=$('slides');if(bi)requestAnimationFrame(()=>{sl.scrollLeft=bi*stepOf(sl)});sl.addEventListener('scroll',()=>{const i=Math.round(sl.scrollLeft/stepOf(sl));if(i!==bi){bi=i;dots()}},{passive:true});if(NB>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)bT=setInterval(()=>{if($('home').style.display!=='none'&&!$('player').classList.contains('on')&&!$('modal').classList.contains('on'))goBn(bi+1)},6000)}
+const sl=$('slides');updTint();if(bi)requestAnimationFrame(()=>{sl.scrollLeft=bi*stepOf(sl)});sl.addEventListener('scroll',()=>{const i=Math.round(sl.scrollLeft/stepOf(sl));if(i!==bi){bi=i;dots()}},{passive:true});if(NB>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)bT=setInterval(()=>{if($('home').style.display!=='none'&&!$('player').classList.contains('on')&&!$('modal').classList.contains('on'))goBn(bi+1)},6000)}
 MOB.addEventListener?.('change',()=>{if(S.length&&!$('app').hidden){bi=0;renderBanner()}});
-function dots(){document.querySelectorAll('[data-dot]').forEach(b=>b.classList.toggle('on',+b.dataset.dot===bi))}
+function dots(){document.querySelectorAll('[data-dot]').forEach(b=>b.classList.toggle('on',+b.dataset.dot===bi));updTint()}
+// ---------- warna latar mengikuti gambar sorotan (ala Netflix) ----------
+const TINTS=new Map();
+function setTint(c){const r=document.documentElement.style;r.setProperty('--tr',c[0]);r.setProperty('--tg',c[1]);r.setProperty('--tb',c[2])}
+function tintFrom(src){if(!src)return;if(TINTS.has(src)){setTint(TINTS.get(src));return}const im=new Image();im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=cv.height=14;const x=cv.getContext('2d');x.drawImage(im,0,0,14,14);const d=x.getImageData(0,0,14,14).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){const w=1+Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}r/=n;g/=n;b/=n;const m=(r+g+b)/3,k=1.5;let c=[r,g,b].map(v=>m+(v-m)*k);const mx=Math.max(...c,1),sc=Math.min(1.4,165/mx);c=c.map(v=>Math.round(Math.max(0,Math.min(255,v*sc))));TINTS.set(src,c);setTint(c)}catch(e){}};im.src=src}
+function updTint(){const sl=$('slides'),el=sl?.children[bi];if(!el)return;const im=el.tagName==='IMG'?el:el.querySelector('img');if(im)tintFrom(im.currentSrc||im.getAttribute('src'))}
+addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>8),{passive:true});
 function goBn(i){const sl=$('slides');if(!sl||!NB)return;bi=(i+NB)%NB;sl.scrollTo({left:bi*stepOf(sl),behavior:'smooth'});dots()}
 const short=e=>e.n<9999?'Ep '+e.n:e.name.slice(0,18);
 function nextEp(s){const last=s.eps.map(e=>[e,prog[e.id]]).filter(x=>x[1]).sort((a,b)=>b[1].at-a[1].at)[0];if(!last)return s.eps[0];if(!last[1].done)return last[0];const i=s.eps.indexOf(last[0]);return s.eps[i+1]||s.eps[0]}
