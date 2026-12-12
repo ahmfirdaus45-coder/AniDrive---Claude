@@ -89,7 +89,7 @@ body.clipon header{display:none}body.clipon .tabs{background:#1f1c23cc}
 .kpt h2{font-size:clamp(24px,6.4vw,34px);line-height:1.1;margin:0 0 10px;text-wrap:balance;text-shadow:0 1px 3px #000c,0 2px 14px #000a}
 .kpt p{color:#fff;margin:0 0 18px;font-size:15px;line-height:1.45;text-shadow:0 1px 3px #000d,0 1px 10px #000b}.kb{box-shadow:0 2px 12px #0006}
 .kb{background:#fff!important;color:#111!important;border-radius:24px;min-height:46px;padding:0 22px}
-.grid.wd{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.grid.wd{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
 .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(4vw,16px);padding:4px max(4vw,16px) 10px;scrollbar-width:none;align-items:flex-start}.rail::-webkit-scrollbar{display:none}
 .card{flex:none;width:clamp(116px,28vw,170px);scroll-snap-align:start;text-align:left;padding:0;position:relative}
 .card .im{display:block;width:100%;aspect-ratio:2/3;border-radius:8px;background:var(--card) center/cover;overflow:hidden}
@@ -192,8 +192,8 @@ html.light .sbar{background:#e8e5eb}html.light .sbar>svg{stroke:#5f5866}html.lig
 <style>
 .modal{position:fixed;inset:0;z-index:40;background:#000b;display:none;align-items:flex-end;justify-content:center}.modal.on{display:flex}
 .sheet{background:var(--bg);width:100%;height:100vh;height:100dvh;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(76px + var(--sb))}
-@media(max-width:759px){.art:not(.wd){aspect-ratio:auto;height:min(56vh,500px)}.art.pcx img.pc{top:calc(52px + var(--st));height:calc(100% - 88px - var(--st))}}
-.art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:72px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+@media(max-width:759px){.art:not(.wd){aspect-ratio:auto;height:min(56vh,500px)}.art.tall{aspect-ratio:4/5;max-height:68vh;width:100%}}.art.tall>img{object-position:center 20%}@media(max-width:759px){.art.pcx img.pc{top:calc(52px + var(--st));height:calc(100% - 88px - var(--st))}}
+.art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:linear-gradient(transparent,var(--bg));pointer-events:none}html.light .art::after{height:45%;background:linear-gradient(transparent,#00000052)}.art::before{content:"";position:absolute;left:0;right:0;top:0;height:90px;background:linear-gradient(#00000059,transparent);z-index:1;pointer-events:none}
 @media(min-width:760px){.art::after{background:linear-gradient(transparent,var(--card))}.modal{align-items:center}.sheet{width:min(720px,100%);height:auto;max-height:94vh;border-radius:16px;background:var(--card);padding-bottom:12px}.dtop{background:var(--card)}}
 .art{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}.art img{width:100%;height:100%;object-fit:cover;display:block}
 .art img.blur{position:absolute;inset:0;filter:blur(24px) brightness(.55);transform:scale(1.2)}.art img.pc{position:absolute;left:50%;top:8%;height:84%;width:auto;aspect-ratio:2/3;transform:translateX(-50%);object-fit:cover;border-radius:8px;box-shadow:0 12px 32px #000b}
@@ -269,7 +269,7 @@ html.light .sbar{background:#e8e5eb}html.light .sbar>svg{stroke:#5f5866}html.lig
 .opt{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;padding:10px 12px;border-radius:8px;min-height:44px}.opt.on{background:#ffffff1a;color:#fff}.opt.on::after{content:"\2713";color:var(--acc);font-weight:800}
 .ppanel .ep{padding:6px}.ppanel .eps{margin:0;gap:4px}.pnote{color:var(--mute);font-size:13px;margin:6px 12px}
 .vbox video::cue{background:transparent;color:#e8e8e8;text-shadow:0 0 3px #000,0 0 6px #000,0 0 10px #000;font-size:clamp(16px,4vw,32px)}
-.buf.on{display:flex}
+.buf.on{display:flex}.player:has(.buf.on) .mid{visibility:hidden}.player:not(.land) .buf small{display:none}
 .nxc{position:absolute;z-index:4;right:16px;bottom:96px;display:none;gap:12px;align-items:center;max-width:min(430px,calc(100% - 32px));padding:10px;border-radius:12px;background:#0f0c14eb;border:1px solid #ffffff26;box-shadow:0 8px 24px #000a;color:#f4eff8}.nxc.on{display:flex}
 .nxc img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none;background:#000}.nxc>div{min-width:0}
 .nxc small{display:block;color:#a79fb2;font-size:12px}.nxc b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxc .nxt{display:block;font-size:12.5px;margin-top:1px}
@@ -481,13 +481,13 @@ const short=e=>e.n<9999?(e.aud?'Trek ':'Ep ')+e.n:e.name.slice(0,18);
 function nextEp(s){const last=s.eps.map(e=>[e,prog[e.id]]).filter(x=>x[1]).sort((a,b)=>b[1].at-a[1].at)[0];if(!last)return s.eps[0];if(!last[1].done)return last[0];const i=s.eps.indexOf(last[0]);return s.eps[i+1]||s.eps[0]}
 let curSid=null,dtab='eps',sheetKind='';
 function redraw(){const sh=$('sheet'),y=sh.scrollTop;openSeries(curSid,1);sh.scrollTop=y}
-async function openSeries(id,np){const s=S.find(x=>x.id===id);if(!s)return;const on=$('modal').classList.contains('on');if(id!==curSid||!on)dtab='eps';const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,yr=s.added?new Date(s.added).getFullYear():'',r=rates[s.id],part=p&&!p.done&&p.t>15,hero=nx.thumb||(s.banner?dimg(s.banner):''),po=posterSrc(s);if(one)dtab='more';
+async function openSeries(id,np){const s=S.find(x=>x.id===id);if(!s)return;const on=$('modal').classList.contains('on');if(id!==curSid||!on)dtab='eps';const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,yr=s.added?new Date(s.added).getFullYear():'',r=rates[s.id],part=p&&!p.done&&p.t>15,hero=s.banner?dimg(s.banner):(s.wide||!posterSrc(s)?nx.thumb||'':''),po=posterSrc(s);if(one)dtab='more';
 const sim=S.filter(x=>x.id!==s.id&&x.cat===s.cat).sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(b.added||'').localeCompare(a.added||'')).slice(0,18);
-$('sheet').innerHTML=`<div class="dtop"><button class="dbk" data-close aria-label="Kembali">${BACK}</button></div><div class="art wd${hero||s.wide?'':' pcx'}">${!hero&&!po?`<span class="ph" style="--h:${hue(s.title)}"></span>`:hero?imgTag(hero,'','',po):s.wide?imgTag(po,''):`${imgTag(po,'','blur')}${imgTag(po,'','pc')}`}<button class="aplay" data-play="${esc(nx.id)}" aria-label="Putar">${PLAY}</button></div>
+$('sheet').innerHTML=`<div class="dtop"><button class="dbk" data-close aria-label="Kembali">${BACK}</button></div><div class="art wd${hero||s.wide||!po?'':' tall'}">${!hero&&!po?`<span class="ph" style="--h:${hue(s.title)}"></span>`:hero?imgTag(hero,'','',po):s.wide?imgTag(po,''):`${imgTag(po,'','',hero)}`}<button class="aplay" data-play="${esc(nx.id)}" aria-label="Putar">${PLAY}</button></div>
 <div class="in"><h3>${esc(s.title)}</h3><div class="meta">${yr?`<span>${yr}</span>`:''}${s.cat?`<span class="cbadge">${esc(s.cat)}</span>`:''}<span>${one?(d?fmt(d):'Video'):s.eps.length+(s.aud?' Trek':' Episode')}</span>${one&&p?.done?'<span>✓ Sudah ditonton</span>':''}</div>
 ${r>0?`<div class="rbadge"><span>${THF}</span>${r===2?'Paling kamu sukai':'Kamu suka ini'}</div>`:''}
 <button class="b wb" data-play="${esc(nx.id)}">${PLAY}${part?'Lanjut':'Putar'}</button><a class="b gb" href="${dlUrl(nx.id)}" target="_blank" rel="noopener">${DL}Download${one?'':' '+esc(short(nx))}</a>
-${one?'':`<div class="curep">${esc(short(nx))} “${esc(nx.name)}”</div>`}${part&&d?`<div class="prow"><div class="pbar"><i style="width:${Math.min(100,p.t/d*100)}%"></i></div><span>Tersisa ${Math.max(1,Math.round((d-p.t)/60))}m</span></div>`:''}
+${one||/^(ep(isode)?|trek|track)?[\s.]*\d+$/i.test(nx.name.trim())?'':`<div class="curep">${esc(short(nx))} “${esc(nx.name)}”</div>`}${part&&d?`<div class="prow"><div class="pbar"><i style="width:${Math.min(100,p.t/d*100)}%"></i></div><span>Tersisa ${Math.max(1,Math.round((d-p.t)/60))}m</span></div>`:''}
 ${s.infoText?`<p>${esc(s.infoText)}</p>`:''}
 <div class="acts"><button data-tog="${esc(s.id)}">${inL?CHECK:PLUS}<span>Daftar Saya</span></button><button data-rpop>${r!=null?RI[r]:THUP}<span>${r!=null?RL[r]:'Nilai'}</span></button><button data-share>${SHARE}<span>Bagikan</span></button>${one?'':`<a href="https://drive.google.com/drive/folders/${esc(s.id)}" target="_blank" rel="noopener">${DL}<span>Download Semua</span></a>`}</div>
 <div class="rpop" id="rpop" hidden>${rateBtns(s.id,1)}</div>
@@ -550,27 +550,29 @@ function leaveFull(){if(topNav()?.t==='land')history.back();else exitFull()}
 // ---------- player ----------
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;if(e.aud){playA(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
-$('ptt').innerHTML=`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('player').classList.add('on');renderPrate();
+$('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('player').classList.add('on');renderPrate();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 nxCancel=false;skipDone=false;$('skipi').classList.remove('on');renderNx();V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length)loadSub(e.subs[0]);$('pnext').disabled=!s.eps[s.eps.indexOf(e)+1];closePanel(1);
 V.play().catch(()=>{});wake()}
 const IS_APP=document.documentElement.classList.contains('appfs');
 function goFull(){if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(IS_APP){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
 let quietFs=false;function exitFull(){$('player').classList.remove('land');try{if(document.fullscreenElement&&!IS_APP){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
-$('pinfo').addEventListener('click',e=>{if(e.target.id==='psyn')e.target.classList.toggle('open')});
+$('pinfo').addEventListener('click',e=>{if(e.target.id==='psyn'){e.target.classList.toggle('open');return}const b=e.target.closest('[data-s]');if(!b)return;e.stopPropagation();const id=b.dataset.s;saveProg(1);if(topNav()?.t==='player'){afterPop=()=>openSeries(id);history.back()}else{closeP();openSeries(id)}});
 function renderPinfo(){const s=curS,e=curE,i=s.eps.indexOf(e),nx=s.eps[i+1],po=posterSrc(s),inL=list.includes(s.id),d=e.dur||V.duration||0,syn=s.infoText||'';
 const epRow=(x,big)=>{const p=prog[x.id],dd=x.dur||p?.d||0,pct=p&&dd?Math.min(100,p.t/dd*100):0;return `<li><button class="ep${x===e?' cur':''}${big?' nx':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||po,'','',po)||phTag(s,1)}${x===e?'':`<span class="pl">${PLAY}</span>`}${dd?`<span class="dur">${fmt(dd)}</span>`:''}${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${s.eps.length>1?(s.eps.indexOf(x)+1)+'. ':''}${esc(x.name)}</b><small>${x===e?'Sedang diputar':x!==e&&p?.done?'✓ Sudah ditonton':p?.t>15?'Sisa '+fmt(dd-p.t):''}</small></span></button></li>`};
-$('pinfo').innerHTML=`<button class="pser" data-s="${esc(s.id)}">${esc(s.title)}</button><h3>${s.eps.length>1?`E${i+1} - `:''}${esc(e.name)}</h3>
+const one=s.eps.length===1,sim=S.filter(x=>x.id!==s.id&&x.cat===s.cat&&!isAsmr(x)).slice(0,9);
+$('pinfo').innerHTML=`${one?'':`<button class="pser" data-s="${esc(s.id)}">${esc(s.title)}</button>`}<h3>${one?esc(s.title):`E${i+1} - ${esc(e.name)}`}</h3>
 <div class="meta">${s.cat?`<span class="tag">${esc(s.cat)}</span>`:''}${d?`<span>${fmt(d)}</span>`:''}${s.eps.length>1?`<span>Episode ${i+1} dari ${s.eps.length}</span>`:''}${e.subs?.length?'<span>Takarir tersedia</span>':''}</div>
 <div class="pact">${rateBtns(s.id)}<span class="sp"></span><button data-tog="${esc(s.id)}" aria-label="Daftarku">${inL?CHECK:PLUS}</button><a href="${dlUrl(e.id)}" target="_blank" rel="noopener" aria-label="Download">${DL}</a></div>
 ${syn?`<p class="psyn" id="psyn">${esc(syn)}</p>`:''}
 ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
-${s.eps.length>1?`<h4>Semua Episode</h4><ul class="eps">${s.eps.map(x=>epRow(x)).join('')}</ul>`:''}`;curSid=s.id}
+${s.eps.length>1?`<h4>Semua Episode</h4><ul class="eps">${s.eps.map(x=>epRow(x)).join('')}</ul>`:''}
+${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
 prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
 function closeP(){saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
-function ui(){$('ppp').innerHTML=V.paused?PLAY:PAUSE;$('pcur').textContent=fmt(V.currentTime);$('pdur').textContent=fmt((V.duration||0)-V.currentTime);$('pseek').max=V.duration||100;if(!$('pseek')._drag)$('pseek').value=V.currentTime}
+function ui(){$('ppp').innerHTML=V.paused?PLAY:PAUSE;$('pcur').textContent=fmt(V.currentTime);$('pdur').textContent=V.duration?fmt(V.duration-V.currentTime):(curE?.dur?fmt(curE.dur):'');const D=V.duration||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag)$('pseek').value=D?Math.min(V.currentTime,D):0}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!V.paused&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
 V.addEventListener('timeupdate',()=>{ui();saveProg();updExtras()});
 // ---------- hitung mundur episode berikutnya & lewati intro ----------
