@@ -228,7 +228,12 @@ html.light .sbar{background:#e8e5eb}html.light .sbar>svg{stroke:#5f5866}html.lig
 @media (orientation:portrait){.player.land .vbox{width:100vh;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}}
 @media (orientation:landscape) and (max-height:600px){.vbox{aspect-ratio:auto;height:100vh;margin:0}.pinfo{display:none}}
 .pinfo{padding:14px 16px calc(24px + var(--sb))}
-.pinfo h3{font-size:22px;line-height:1.15;margin:0 0 4px}.pinfo .meta{margin-bottom:12px}
+.pinfo h3{font-size:21px;line-height:1.2;margin:2px 0 8px}
+.pser{display:block;padding:0;min-height:0;font-weight:700;font-size:15px;color:var(--acc);text-align:left}
+.pinfo .meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13.5px;color:var(--mute)}.pinfo .meta .tag{padding:1px 7px;border-radius:4px;background:#ffffff1c;color:var(--ink);font-weight:600}
+.pact{display:flex;align-items:center;gap:4px;margin:14px -8px 6px}.pact .sp{flex:1}.pact>button,.pact>a{width:44px;height:44px;min-height:0;display:grid;place-items:center;border-radius:50%;color:var(--ink)}.pact svg{width:26px;height:26px;fill:currentColor}.pact>button.on{color:var(--acc)}
+.psyn{margin:8px 0 4px;font-size:15px;line-height:1.5;color:var(--ink);opacity:.86;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.psyn.open{display:block}
+.pinfo h4{font-size:17px;font-weight:600;margin:22px 0 10px}.pinfo .eps{margin-top:0}.pinfo .th{position:relative}.pinfo .th .dur{position:absolute;right:5px;bottom:5px;padding:1px 5px;border-radius:3px;background:#000b;color:#fff;font-size:11.5px;font-weight:600}.pinfo .meta{margin-bottom:12px}
 .pinfo .eps{margin-top:14px}.ep.cur{background:#ff5a4e22;outline:1px solid #ff5a4e66}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#000b,transparent 22%,transparent 70%,#000c);transition:opacity .3s}
 .ov{touch-action:manipulation}.ov.hide{opacity:0;cursor:none;transition:opacity .25s}.ov:not(.hide){transition:opacity .12s}.ov.hide *{pointer-events:none}
@@ -513,7 +518,7 @@ const TP='M9 21h9c.8 0 1.5-.5 1.8-1.2l3-7c.1-.3.2-.5.2-.8v-2c0-1.1-.9-2-2-2h-6.3
 const RL={'-1':'Tidak cocok','1':'Suka','2':'Suka banget!'},RI={'-1':TDOWN,'1':THUP,'2':LOVE},dlUrl=id=>`https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
 function rateBtns(sid,attr){const r=rates[sid];return ['-1','1','2'].map(k=>`<button class="${String(r)===k?'on':''}" data-srate="${k}" aria-label="${RL[k]}">${attr?`<i>${RI[k]}</i>${RL[k]}`:RI[k]}</button>`).join('')}
 function renderPrate(){if(curS)$('prate').innerHTML=rateBtns(curS.id)}
-function setRate(sid,v){const k=String(v);if(String(rates[sid])===k)delete rates[sid];else rates[sid]=+k;ratesAt=Date.now();sv('lk2_rate',rates);sv('lk2_rateAt',ratesAt);syncSoon();toast(rates[sid]!=null?RL[k]:'Penilaian dihapus');if($('player').classList.contains('on'))renderPrate();else{if($('modal').classList.contains('on')&&curSid===sid)redraw();renderHome()}}
+function setRate(sid,v){const k=String(v);if(String(rates[sid])===k)delete rates[sid];else rates[sid]=+k;ratesAt=Date.now();sv('lk2_rate',rates);sv('lk2_rateAt',ratesAt);syncSoon();toast(rates[sid]!=null?RL[k]:'Penilaian dihapus');if($('player').classList.contains('on')){renderPrate();renderPinfo()}else{if($('modal').classList.contains('on')&&curSid===sid)redraw();renderHome()}}
 let CL=[],clMuted=true,clObs=null,clCur=null;const CLIPLEN=60;
 function clipList(){const a=S.filter(s=>s.eps.some(e=>!e.aud)).map(s=>{const ve=s.eps.filter(e=>!e.aud),e=ve[Math.floor(Math.random()*Math.min(ve.length,3))];return[s,e]});for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,30)}
 function clipStart(e){const d=e.dur||0;return d>CLIPLEN*2?Math.floor(d*(.2+Math.random()*.4)):0}
@@ -535,28 +540,36 @@ function clPlayVisible(){if(curView!=='clip')return;const c=$('clip'),i=Math.rou
 // ---------- back navigation (one layer per back press) ----------
 const NS=[],topNav=()=>NS[NS.length-1];
 function navPush(e){NS.push(e);try{history.pushState({n:NS.length},'')}catch(x){}}
-function undo(e){if(e.t==='mp'){mpHide();return}if(e.t==='panel'){$('ppanel').classList.remove('on');return}if(e.t==='player'){closeP();if(e.sheet&&curS)openSeries(curS.id,1)}else if(e.t==='modal'){if(e.prev&&S.some(x=>x.id===e.prev)){openSeries(e.prev,1);$('sheet').scrollTop=0}else $('modal').classList.remove('on')}else if(e.t==='view')showRaw(e.v);if(curView==='clip'&&!$('modal').classList.contains('on')&&!$('player').classList.contains('on'))clPlayVisible()}
+function undo(e){if(e.t==='land'){exitFull();return}if(e.t==='mp'){mpHide();return}if(e.t==='panel'){$('ppanel').classList.remove('on');return}if(e.t==='player'){closeP();if(e.sheet&&curS)openSeries(curS.id,1)}else if(e.t==='modal'){if(e.prev&&S.some(x=>x.id===e.prev)){openSeries(e.prev,1);$('sheet').scrollTop=0}else $('modal').classList.remove('on')}else if(e.t==='view')showRaw(e.v);if(curView==='clip'&&!$('modal').classList.contains('on')&&!$('player').classList.contains('on'))clPlayVisible()}
 let afterPop=null;addEventListener('popstate',ev=>{if(!NS.length&&!afterPop){if(curView!=='home')showRaw('home');else history.back();return}const n=ev.state?.n??0,k=n<NS.length?NS.length-n:1;for(let i=0;i<k&&NS.length;i++)undo(NS.pop());if(afterPop){const f=afterPop;afterPop=null;f()}});
 function show(v){if(v===curView)return;if(v==='home'){if(topNav()?.t==='view')history.back();else showRaw('home');return}if(curView==='home')navPush({t:'view',v:'home'});showRaw(v)}
 function closeModal(){if(!$('modal').classList.contains('on'))return;if(topNav()?.t==='modal')history.back();else $('modal').classList.remove('on')}
-function closePlayer(){if(topNav()?.t==='player')history.back();else closeP()}
+function closePlayer(){if(topNav()?.t==='land'){afterPop=()=>closePlayer();history.back();return}if(topNav()?.t==='player')history.back();else closeP()}
+function leaveFull(){if(topNav()?.t==='land')history.back();else exitFull()}
 
 // ---------- player ----------
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;if(e.aud){playA(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
 $('ptt').innerHTML=`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('player').classList.add('on');renderPrate();
-renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();goFull();
+renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 nxCancel=false;skipDone=false;$('skipi').classList.remove('on');renderNx();V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length)loadSub(e.subs[0]);$('pnext').disabled=!s.eps[s.eps.indexOf(e)+1];closePanel(1);
-V.play().catch(()=>{});wake();if(!au&&!document.fullscreenEnabled&&V.webkitEnterFullscreen){try{V.webkitEnterFullscreen()}catch(x){}}}
+V.play().catch(()=>{});wake()}
 const IS_APP=document.documentElement.classList.contains('appfs');
-function goFull(){$('player').classList.add('land');const d=document.documentElement;if(IS_APP){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
+function goFull(){if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(IS_APP){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
 let quietFs=false;function exitFull(){$('player').classList.remove('land');try{if(document.fullscreenElement&&!IS_APP){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
-function renderPinfo(){const s=curS,e=curE,i=s.eps.indexOf(e),nx=s.eps[i+1];
-$('pinfo').innerHTML=`<h3>${esc(e.name)}</h3><div class="meta"><span>${esc(s.title)}</span><span>Episode ${i+1} dari ${s.eps.length}</span></div><div class="btns">${nx?`<button class="b p" data-play="${esc(nx.id)}">Episode berikutnya ›</button>`:''}<button class="b" data-tog="${esc(s.id)}">${list.includes(s.id)?'✓ Di Daftarku':'+ Daftarku'}</button></div><ul class="eps">${s.eps.map(x=>{const p=prog[x.id],d=x.dur||p?.d||0,pct=p&&d?Math.min(100,p.t/d*100):0;return `<li><button class="ep${x===e?' cur':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||posterSrc(s),'','',posterSrc(s))}${x===e?'':`<span class="pl">${PLAY}</span>`}${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${esc(x.name)}</b><small>${x===e?'Sedang diputar':d?fmt(d):''}${x!==e&&p?.done?' · ✓ ditonton':''}</small></span></button></li>`}).join('')}</ul>`}
+$('pinfo').addEventListener('click',e=>{if(e.target.id==='psyn')e.target.classList.toggle('open')});
+function renderPinfo(){const s=curS,e=curE,i=s.eps.indexOf(e),nx=s.eps[i+1],po=posterSrc(s),inL=list.includes(s.id),d=e.dur||V.duration||0,syn=s.infoText||'';
+const epRow=(x,big)=>{const p=prog[x.id],dd=x.dur||p?.d||0,pct=p&&dd?Math.min(100,p.t/dd*100):0;return `<li><button class="ep${x===e?' cur':''}${big?' nx':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||po,'','',po)||phTag(s,1)}${x===e?'':`<span class="pl">${PLAY}</span>`}${dd?`<span class="dur">${fmt(dd)}</span>`:''}${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${s.eps.length>1?(s.eps.indexOf(x)+1)+'. ':''}${esc(x.name)}</b><small>${x===e?'Sedang diputar':x!==e&&p?.done?'✓ Sudah ditonton':p?.t>15?'Sisa '+fmt(dd-p.t):''}</small></span></button></li>`};
+$('pinfo').innerHTML=`<button class="pser" data-s="${esc(s.id)}">${esc(s.title)}</button><h3>${s.eps.length>1?`E${i+1} - `:''}${esc(e.name)}</h3>
+<div class="meta">${s.cat?`<span class="tag">${esc(s.cat)}</span>`:''}${d?`<span>${fmt(d)}</span>`:''}${s.eps.length>1?`<span>Episode ${i+1} dari ${s.eps.length}</span>`:''}${e.subs?.length?'<span>Takarir tersedia</span>':''}</div>
+<div class="pact">${rateBtns(s.id)}<span class="sp"></span><button data-tog="${esc(s.id)}" aria-label="Daftarku">${inL?CHECK:PLUS}</button><a href="${dlUrl(e.id)}" target="_blank" rel="noopener" aria-label="Download">${DL}</a></div>
+${syn?`<p class="psyn" id="psyn">${esc(syn)}</p>`:''}
+${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
+${s.eps.length>1?`<h4>Semua Episode</h4><ul class="eps">${s.eps.map(x=>epRow(x)).join('')}</ul>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
 prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
 function closeP(){saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');renderHome()}
-document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q)setTimeout(()=>{if($('player').classList.contains('on'))closePlayer()},150)});
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){$('ppp').innerHTML=V.paused?PLAY:PAUSE;$('pcur').textContent=fmt(V.currentTime);$('pdur').textContent=fmt((V.duration||0)-V.currentTime);$('pseek').max=V.duration||100;if(!$('pseek')._drag)$('pseek').value=V.currentTime}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!V.paused&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
 V.addEventListener('timeupdate',()=>{ui();saveProg();updExtras()});
@@ -586,7 +599,7 @@ if(o.classList.contains('hide'))wake();else{clearTimeout(hideT);o.classList.add(
 $('ov').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()});
 $('ppp').onclick=()=>{V.paused?V.play():V.pause()};$('pback').onclick=()=>{V.currentTime=Math.max(0,V.currentTime-10);wake()};$('pfwd').onclick=()=>{V.currentTime=Math.min(V.duration||0,V.currentTime+10);wake()};
 $('pseek').oninput=e=>{$('pseek')._drag=1;$('pcur').textContent=fmt(+e.target.value)};$('pseek').onchange=e=>{V.currentTime=+e.target.value;$('pseek')._drag=0;wake()};
-$('pclose').onclick=()=>closePlayer();
+$('pclose').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else closePlayer()};
 // ---------- kontrol player: kunci, kecepatan, episode, audio & subtitel, kecerahan ----------
 let rate=1,subOn=ld('lk2_sub',0),subCur=null;
 function panel(html){$('ppanel').innerHTML=html;if(!$('ppanel').classList.contains('on')){$('ppanel').classList.add('on');navPush({t:'panel'})}clearTimeout(hideT);$('ov').classList.remove('hide')}
@@ -614,7 +627,7 @@ if(b.dataset.rate){rate=+b.dataset.rate;V.playbackRate=rate;$('pspl').textConten
 if(b.dataset.aud!=null){const at=V.audioTracks;for(let i=0;i<at.length;i++)at[i].enabled=i===+b.dataset.aud;subPanel();return}
 if(b.dataset.sub!=null){if(b.dataset.sub===''){clearSubs();subOn=0}else{loadSub(curE.subs[+b.dataset.sub]);subOn=1}sv('lk2_sub',subOn);closePanel();return}
 if(b.dataset.play){saveProg(1);play(b.dataset.play)}});
-$('pfs').onclick=()=>{if($('player').classList.contains('land'))exitFull();else if(!document.fullscreenEnabled&&V.webkitEnterFullscreen){try{V.webkitEnterFullscreen()}catch(x){}}else goFull();wake()};
+$('pfs').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else if(!document.fullscreenEnabled&&V.webkitEnterFullscreen){try{V.webkitEnterFullscreen()}catch(x){}}else goFull();wake()};
 document.addEventListener('keydown',e=>{if(!$('player').classList.contains('on')){if(e.key==='Escape')closeModal();return}
 if($('player').classList.contains('locked'))return;if(e.key===' '||e.key==='k'){e.preventDefault();$('ppp').click()}else if(e.key==='ArrowLeft')$('pback').click();else if(e.key==='ArrowRight')$('pfwd').click();else if(e.key==='f')$('pfs').click();else if(e.key==='Escape'&&!$('player').classList.contains('land'))closePlayer()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveProg(1);if(syncT)syncPush(1)}else if(token&&!$('app').hidden)syncLoad()});
