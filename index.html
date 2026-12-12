@@ -275,10 +275,10 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .nxc small{display:block;color:#a79fb2;font-size:12px}.nxc b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxc .nxt{display:block;font-size:12.5px;margin-top:1px}
 .nxb{display:flex;gap:8px;margin-top:7px}.nxb button{min-height:34px;padding:0 12px;border-radius:6px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}.nxb .go{background:#fff;color:#111}.nxb .go svg{width:16px;height:16px;fill:#111}.nxb .no{background:#ffffff24;color:#fff}
 .skipi{position:absolute;z-index:4;right:16px;bottom:96px;display:none;min-height:42px;padding:0 18px;border-radius:6px;border:2px solid #fff;background:#0009;color:#fff;font-weight:700;font-size:15px}.skipi.on{display:block}
-.player:not(.land) .nxc,.player:not(.land) .skipi{bottom:64px;right:10px;transform:scale(.85);transform-origin:bottom right}
+.player:not(.land) .nxc,.player:not(.land) .skipi{bottom:96px;right:10px;transform:scale(.85);transform-origin:bottom right}
 .player.land .nxc,.player.land .skipi{bottom:118px;right:24px}
 .player.locked .nxc,.player.locked .skipi{display:none}
-.player.zoom video{object-fit:cover}.player.land{overflow:hidden;touch-action:none}.player:not(.land) .vbox{position:sticky;top:0;z-index:4}.player.land .pinfo{display:none!important}
+.player.zoom video{object-fit:cover}.player.land{overflow:hidden;touch-action:none}.player{--pbg:var(--bg)}.player:not(.land){padding-top:calc(30px + var(--st))}.player:not(.land) .vbox{position:sticky;top:0;z-index:4;margin-top:0;box-shadow:0 calc(-30px - var(--st)) 0 0 var(--pbg)}.player.land .pinfo{display:none!important}
 .mp{position:fixed;inset:0;z-index:58;background:#121212;color:#fff;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 .mp.on{transform:none;visibility:visible}
 .mpbg{position:absolute;inset:0;background:linear-gradient(180deg,rgb(var(--mc,90 60 120)) 0%,rgb(var(--mc,90 60 120) / .55) 38%,#121212 82%);transition:background .6s}
