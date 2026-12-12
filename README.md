@@ -16,3 +16,8 @@ Live: https://layarku-mocha.vercel.app
 - Folder banner terpisah untuk gambar banner dan kartu "Tonton Klip".
 
 Riwayat tonton, Daftarku, nilai, dan klip disinkronkan ke folder data aplikasi (tersembunyi) di Google Drive.
+
+## Aplikasi Android (APK)
+Folder `android/` berisi project Trusted Web Activity yang membuka situs AniDrive di Chrome sebagai aplikasi (layar penuh, tanpa address bar). Verifikasi situs ada di `.well-known/assetlinks.json`. Kunci tanda tangan (`anidrive.keystore`) sengaja tidak disimpan di repo.
+
+Build: `cd android && ANIDRIVE_KS_PASS=<sandi> gradle assembleRelease` (butuh Android SDK, `sdk.dir` di `local.properties`, dan `anidrive.keystore` di folder `android/`).
