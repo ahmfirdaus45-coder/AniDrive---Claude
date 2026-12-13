@@ -279,7 +279,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .nxc small{display:block;color:#a79fb2;font-size:12px}.nxc b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxc .nxt{display:block;font-size:12.5px;margin-top:1px}
 .nxb{display:flex;gap:8px;margin-top:7px}.nxb button{min-height:34px;padding:0 12px;border-radius:6px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}.nxb .go{background:#fff;color:#111}.nxb .go svg{width:16px;height:16px;fill:#111}.nxb .no{background:#ffffff24;color:#fff}
 .skipi{position:absolute;z-index:4;right:16px;bottom:96px;display:none;min-height:42px;padding:0 18px;border-radius:6px;border:2px solid #fff;background:#0009;color:#fff;font-weight:700;font-size:15px}.skipi.on{display:block}
-.player:not(.land) .nxc{bottom:96px;right:10px;transform:scale(.85);transform-origin:bottom right}.player:not(.land) .skipi{bottom:82px;right:10px;min-height:32px;padding:0 12px;font-size:13px;border-width:1.5px;transform:none;transition:bottom .2s}.player:not(.land):has(.ov.hide) .skipi{bottom:14px}
+.player:not(.land) .nxc{bottom:96px;right:10px;transform:scale(.85);transform-origin:bottom right}.player:not(.land) .skipi{bottom:82px;right:10px;min-height:32px;padding:0 12px;font-size:13px;border-width:1.5px;transform:none;transition:bottom .2s}.player:not(.land):has(.ov.hide) .skipi{bottom:10px}.player.land .skipi{bottom:90px;transition:bottom .2s}.player.land:has(.ov.hide) .skipi{bottom:24px}
 .player.land .nxc,.player.land .skipi{bottom:118px;right:24px}
 .player.locked .nxc,.player.locked .skipi{display:none}
 .player.zoom video{object-fit:cover}.player.land{overflow:hidden;touch-action:none}.player{--pbg:var(--bg)}.player:not(.land){padding-top:calc(48px + var(--st))}.player:not(.land) video{object-fit:cover}.player:not(.land) .vbox{position:sticky;top:0;z-index:4;margin-top:0;box-shadow:0 calc(-48px - var(--st)) 0 0 var(--pbg)}.player.land .pinfo{display:none!important}
@@ -600,7 +600,7 @@ const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;if(e.aud){playA(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('player').classList.add('on');renderPrate();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
-nxCancel=false;skipDone=false;$('skipi').classList.remove('on');renderNx();V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length)loadSub(e.subs[0]);$('pnext').disabled=!s.eps[s.eps.indexOf(e)+1];closePanel(1);
+nxCancel=false;skipDone=false;skipAt=0;$('skipi').classList.remove('on');renderNx();V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length)loadSub(e.subs[0]);$('pnext').disabled=!s.eps[s.eps.indexOf(e)+1];closePanel(1);
 V.play().catch(()=>{});wake()}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 function goFull(){$('player').scrollTop=0;if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(appNow()){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
@@ -624,7 +624,7 @@ function ui(){$('ppp').innerHTML=V.paused?PLAY:PAUSE;$('pcur').textContent=fmt(V
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!V.paused&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
 V.addEventListener('timeupdate',()=>{ui();saveProg();updExtras()});
 // ---------- hitung mundur episode berikutnya & lewati intro ----------
-let nxCancel=false,skipDone=false;const SKIPLEN=85;
+let nxCancel=false,skipDone=false,skipAt=0;const SKIPLEN=85;
 const nextOf=()=>curS&&curE?curS.eps[curS.eps.indexOf(curE)+1]:null;
 function suggestFor(s){if(!s)return null;const done=x=>x.eps.every(e=>prog[e.id]?.done),inprog=x=>x.eps.some(e=>prog[e.id]&&!prog[e.id].done&&prog[e.id].t>15);
 const pool=S.filter(x=>x.id!==s.id&&!isAsmr(x)&&!done(x)),same=pool.filter(x=>x.cat===s.cat),src=same.length?same:pool;
@@ -633,7 +633,7 @@ function nxTarget(){const nx=nextOf();if(nx)return{s:curS,e:nx,lab:'Episode beri
 function renderNx(){const T=nxTarget(),c=$('nxc');c.classList.remove('on');if(!T){c.innerHTML='';return}const nx=T.e,po=posterSrc(T.s);c.innerHTML=`${imgTag(T.s===curS?(nx.thumb||po):(po||nx.thumb),'','',po)}<div><small>${T.lab}</small><b>${esc(T.s===curS?nx.name:T.s.title)}</b><span class="nxt" id="nxt"></span><div class="nxb"><button class="go" data-nx="go">${PLAY}Putar sekarang</button><button class="no" data-nx="no">Batal</button></div></div>`}
 function updExtras(){if(!curE||!V.duration)return;const rem=V.duration-V.currentTime,nx=nxTarget(),c=$('nxc');
 if(nx&&!nxCancel&&V.duration>60&&rem>0&&rem<=15){$('nxt').textContent=`Mulai dalam ${Math.ceil(rem)} detik`;c.classList.add('on')}else c.classList.remove('on');
-const im=intro[curS.id],t=V.currentTime;$('skipi').classList.toggle('on',!skipDone&&!curS.wide&&!curE.aud&&(im?t>=Math.max(0,im.s-1)&&t<im.e-2:V.duration>600&&t>=5&&t<180))}
+const im=intro[curS.id],t=V.currentTime,win=!skipDone&&!curS.wide&&!curE.aud&&(im?t>=Math.max(0,im.s-1)&&t<im.e-2:V.duration>600&&t>=5&&t<180);if(win&&!skipAt)skipAt=Date.now();if(!win)skipAt=0;$('skipi').classList.toggle('on',win&&(!$('ov').classList.contains('hide')||Date.now()-skipAt<6000))}
 $('nxc').onclick=e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.stopPropagation();if(b.dataset.nx==='go'){const T=nxTarget();if(T){saveProg(1);play(T.e.id)}}else{nxCancel=true;$('nxc').classList.remove('on');toast('Putar otomatis dibatalkan')}};
 $('skipi').onclick=e=>{e.stopPropagation();const im=intro[curS?.id];V.currentTime=Math.min((V.duration||0)-1,im?im.e:V.currentTime+SKIPLEN);skipDone=true;$('skipi').classList.remove('on');wake()};['play','pause','loadedmetadata','durationchange'].forEach(ev=>V.addEventListener(ev,()=>{ui();wake()}));
 V.addEventListener('waiting',()=>$('buf').classList.add('on'));['playing','canplay','pause'].forEach(ev=>V.addEventListener(ev,()=>$('buf').classList.remove('on')));
