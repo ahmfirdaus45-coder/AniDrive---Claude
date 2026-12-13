@@ -12,7 +12,7 @@ on:
     paths: ['android/**', '.github/workflows/android-apk.yml']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -43,13 +43,6 @@ jobs:
             --out "$OUT/AniDrive.apk" "$OUT/app-release-unsigned.apk"
           "$BT/apksigner" verify --print-certs "$OUT/AniDrive.apk"
           rm -f "$RUNNER_TEMP/anidrive.keystore"
-      - name: TEMP push hasil build ke branch sementara
-        run: |
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          mkdir -p /tmp/o && cp "$BT/lib/apksigner.jar" android/app/build/outputs/apk/release/*.apk /tmp/o/
-          cd /tmp/o && git init -q -b tmp-apk-build && git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -qm tmp
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-apk-build
       - uses: actions/upload-artifact@v4
         with:
           name: AniDrive-apk
