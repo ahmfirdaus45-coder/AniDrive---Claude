@@ -946,7 +946,7 @@ async function thumbsLoad(){try{await ensureToken();const m={};let pt='';do{cons
 const r=await fetch(u,{headers:auth()});if(!r.ok)return;const j=await r.json();for(const f of j.files||[]){const k=f.name.replace(/^thumb-/,'').replace(/\.jpg$/,'');m[k]=f.id}pt=j.nextPageToken}while(pt);
 THUMB=m;sv('lk2_thumbs',THUMB);thLoaded=true;setTimeout(thAll,4000);if(applyThumbs()){renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw()}}catch(e){}}
 function thumbQueueFor(sid){const s=S.find(x=>x.id===sid);if(!s||saver||isAsmr(s))return;for(const e of s.eps)if(!e.aud&&!THUMB[e.id]&&!thTried.has(e.id)&&!thQ.includes(e.id))thQ.push(e.id);thRun()}
-const thNetOk=()=>{const c=navigator.connection;if(!c)return true;if(c.saveData)return false;return c.type?!/cellular/.test(c.type):true};
+const thNetOk=()=>!navigator.connection?.saveData;
 // antre semua judul (yang sedang ditonton & Daftarku duluan) saat aplikasi terbuka dan tidak dipakai menonton
 function thAll(){if(saver||!thLoaded)return;const ord=S.filter(s=>!isAsmr(s)).map(s=>[s,(s.eps.some(e=>prog[e.id]&&!prog[e.id].done)?2:0)+(list.includes(s.id)?1:0)]).sort((a,b)=>b[1]-a[1]);
 for(const[s]of ord)for(const e of s.eps)if(!e.aud&&!THUMB[e.id]&&!thTried.has(e.id)&&!thQ.includes(e.id))thQ.push(e.id);thRun()}
