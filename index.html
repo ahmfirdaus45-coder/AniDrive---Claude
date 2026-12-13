@@ -47,7 +47,7 @@ body{position:relative}html:not(.light) body{background:linear-gradient(180deg,#
 .fin h2{font-size:22px;line-height:1.15;margin:0 0 6px;text-wrap:balance;text-shadow:0 2px 12px #000}
 .fin .meta{justify-content:center;color:#d9d2e2;margin-bottom:14px}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px max(4vw,16px) 10px}.chips::-webkit-scrollbar{display:none}.chips button{flex:none;padding:0 12px;min-height:28px;border-radius:14px;border:1px solid #ffffff38;background:#ffffff12;font-weight:600;color:#ddd;font-size:12.5px}
-.fs{border:1.5px solid #ffffff38}.fin .b{border-radius:5px!important}.fin .b.p{background:#fff;color:#111}.fin .meta span+span::before{content:"\2022";margin-right:10px;color:#ffffff80}.fin .meta{gap:10px}
+.fs{border:1.5px solid #ffffff38}.fin .b{border-radius:5px!important}.fin .b.p{background:#fff;color:#111}.fin .meta span+span::before{content:"\2022";margin-right:10px;color:#ffffff80}.alsc{color:#ffd166;font-weight:700}.gnr{text-align:center;color:var(--mute);font-size:12.5px;margin:-8px 0 12px}.fin .meta{gap:10px}
 .ccard{flex:none;width:clamp(118px,29vw,170px);scroll-snap-align:start}.cc{display:block;width:100%;padding:0;text-align:left}.cc .im{position:relative;display:block;aspect-ratio:2/3;border-radius:6px 6px 0 0;overflow:hidden;background:var(--card)}.cc .im img{width:100%;height:100%;object-fit:cover;display:block}
 .cc .pc{position:absolute;left:8px;bottom:12px;width:34px;height:34px;border-radius:50%;border:1.5px solid #fff;background:#0009;display:grid;place-items:center}.cc .pc svg{width:17px;height:17px;fill:#fff;margin-left:2px}
 .card .im:has(>img:not(.ok)),.cc .im:has(>img:not(.ok)),.eps .th:has(>img:not(.ok)){background:linear-gradient(100deg,#ffffff0c 30%,#ffffff1e 50%,#ffffff0c 70%) 0 0/300% 100%;animation:shim 1.2s linear infinite}html.light .card .im:has(>img:not(.ok)),html.light .cc .im:has(>img:not(.ok)){background-image:linear-gradient(100deg,#0000000a 30%,#00000017 50%,#0000000a 70%)}.card .im>img,.cc .im>img{transition:opacity .25s}.card .im>img:not(.ok),.cc .im>img:not(.ok){opacity:0}@keyframes shim{to{background-position:-150% 0}}
@@ -462,7 +462,7 @@ const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({
 const lab=n=>{const b=base(n).split(/[\s._-]+/).filter(Boolean),l=b[b.length-1]||'';return (/^[a-z]{2,3}$/i.test(l)?l.toUpperCase():b.join(' ').replace(/^./,c=>c.toUpperCase()))||'Subtitel'};
 const mk=x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:lab(x.name)});
 if(eps.length===1)eps[0].subs.push(...lone.map(mk));else lone.forEach(x=>{const n=(x.name.match(/(\d+)/)||[])[1];const e=n&&eps.find(e=>e.n===+n);if(e)e.subs.push(mk(x))})}
-return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoMod:info?.modifiedTime||'',infoText:'',added:f.createdTime,eps}}
+return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),fn:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoMod:info?.modifiedTime||'',infoText:'',added:f.createdTime,eps}}
 const dimg=id=>id?`/drive/${encodeURIComponent(id)}`:'';
 const epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]};
 async function loadInfo(s){if(!s.info||s.infoText)return;try{let t=s.infoRaw;if(t==null){const r=await api('/'+s.info,{alt:'media'});t=(await r.text()).trim().slice(0,6000);s.infoRaw=t}const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){s.title=m[1].trim().slice(0,120);s._tt=1;t=t.replace(m[0],'').trim()}
@@ -496,7 +496,7 @@ const phTag=(s,sm)=>`<span class="ph${sm?' sm':''}" style="--h:${hue(s.title)}">
 let saver=ld('lk2_saver',false);const svSrc=u=>saver&&u?String(u).replace(/=w640$/,'=w320'):u;
 const imgTag=(src,alt,cls,fb)=>src?`<img src="${esc(svSrc(src))}" alt="${esc(alt||'')}" loading="lazy" ${cls?`class="${cls}"`:''} ${fb&&fb!==src?`data-fb="${esc(fb)}"`:''} onload="this.classList.add('ok')" onerror="imgErr(this)">`:'';
 function imgErr(im){const u=im.getAttribute('src')||'',n=+(im.dataset.rt||0);if(u.startsWith('/drive/')&&n<4){im.dataset.rt=n+1;setTimeout(()=>{if(im.isConnected&&!im.classList.contains('ok'))im.src=u.split('?')[0]+'?r='+Date.now()},700*(n+1)*(n+1));return}if(im.dataset.fb){im.src=im.dataset.fb;im.removeAttribute('data-fb');im.dataset.rt=9;return}im.remove()}window.imgErr=imgErr;
-const posterSrc=s=>s.cover?dimg(s.cover):s.eps[0]?.thumb||'';
+const posterSrc=s=>s.cover?dimg(s.cover):alOf(s)?.p||s.eps[0]?.thumb||'';
 const NEWMS=7*864e5,isNew=s=>{const t=Math.max(0,...s.eps.map(e=>Date.parse(e.added||'')||0));return t&&Date.now()-t<NEWMS&&!s.eps.every(e=>prog[e.id]?.done)};
 const sCard=s=>`<button class="card${s.wide?' w':''}" data-s="${esc(s.id)}" aria-label="${esc(s.title)}"><span class="im">${isNew(s)?'<span class="nb">Baru</span>':''}${posterSrc(s)?imgTag(posterSrc(s),'',''):phTag(s)}</span><span class="cap">${esc(s.title)}</span><span class="sm">${s.wide||(s.eps.length===1&&!s.aud)?(s.eps[0]?.dur?fmt(s.eps[0].dur):(s.wide?'Video':'Film')):s.eps.length+(s.aud?' trek':' episode')}</span></button>`;
 const QADD='<svg viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2v-3h2v3h3v2h-3v3h-2v-3h-3v-2z"/></svg>';
@@ -548,14 +548,15 @@ const short=e=>e.n<9999?(e.aud?'Trek ':'Ep ')+e.n:e.name.slice(0,18);
 function nextEp(s){const last=s.eps.map(e=>[e,prog[e.id]]).filter(x=>x[1]).sort((a,b)=>b[1].at-a[1].at)[0];if(!last)return s.eps[0];if(!last[1].done)return last[0];const i=s.eps.indexOf(last[0]);return s.eps[i+1]||s.eps[0]}
 let curSid=null,dtab='eps',sheetKind='';
 function redraw(){const sh=$('sheet'),y=sh.scrollTop;openSeries(curSid,1);sh.scrollTop=y}
-async function openSeries(id,np){setTimeout(()=>thumbQueueFor(id),800);const s=S.find(x=>x.id===id);if(!s)return;const on=$('modal').classList.contains('on');if(id!==curSid||!on)dtab='eps';const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,yr=s.added?new Date(s.added).getFullYear():'',r=rates[s.id],part=p&&!p.done&&p.t>15,hero=s.banner?dimg(s.banner):(s.wide||!posterSrc(s)?nx.thumb||'':''),po=posterSrc(s);
+async function openSeries(id,np){setTimeout(()=>thumbQueueFor(id),800);const s=S.find(x=>x.id===id);if(!s)return;const on=$('modal').classList.contains('on');if(id!==curSid||!on)dtab='eps';const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,al=alOf(s),yr=al?.y||(s.added?new Date(s.added).getFullYear():''),r=rates[s.id],part=p&&!p.done&&p.t>15,hero=s.banner?dimg(s.banner):(s.wide||!posterSrc(s)?nx.thumb||'':''),po=posterSrc(s);
 const sim=S.filter(x=>x.id!==s.id&&x.cat===s.cat).sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(b.added||'').localeCompare(a.added||'')).slice(0,18);
 $('sheet').innerHTML=`<div class="dtop"><button class="dbk" data-close aria-label="Kembali">${BACK}</button></div><div class="art wd${hero||s.wide||!po?'':' tall'}">${!hero&&!po?`<span class="ph" style="--h:${hue(s.title)}"></span>`:hero?imgTag(hero,'','',po):s.wide?imgTag(po,''):`${imgTag(po,'','',hero)}`}</div>
-<div class="in"><h3>${esc(s.title)}</h3><div class="meta">${yr?`<span>${yr}</span>`:''}${s.cat?`<span class="cbadge">${esc(s.cat)}</span>`:''}<span>${one?(d?fmt(d):'Video'):s.eps.length+(s.aud?' Trek':' Episode')}</span>${one&&p?.done?'<span>✓ Sudah ditonton</span>':''}</div>
+<div class="in"><h3>${esc(s.title)}</h3><div class="meta">${yr?`<span>${yr}</span>`:''}${al?.sc?`<span class="alsc">★ ${(al.sc/10).toFixed(1)}</span>`:''}${s.cat?`<span class="cbadge">${esc(s.cat)}</span>`:''}<span>${one?(d?fmt(d):'Video'):s.eps.length+(s.aud?' Trek':' Episode')}</span>${one&&p?.done?'<span>✓ Sudah ditonton</span>':''}</div>
+${al?.g?.length?`<div class="gnr">${al.g.map(esc).join(' · ')}</div>`:''}
 ${r>0?`<div class="rbadge"><span>${THF}</span>${r===2?'Paling kamu sukai':'Kamu suka ini'}</div>`:''}
 <button class="b wb" data-play="${esc(nx.id)}">${PLAY}${part?'Lanjut':'Putar'}</button><a class="b gb" href="${dlUrl(nx.id)}" target="_blank" rel="noopener">${DL}Download${one?'':' '+esc(short(nx))}</a>
 ${one||/^(ep(isode)?|trek|track)?[\s.]*\d+$/i.test(nx.name.trim())?'':`<div class="curep">${esc(short(nx))} “${esc(nx.name)}”</div>`}${part&&d?`<div class="prow"><div class="pbar"><i style="width:${Math.min(100,p.t/d*100)}%"></i></div><span>Tersisa ${Math.max(1,Math.round((d-p.t)/60))}m</span></div>`:''}
-${s.infoText?`<p>${esc(s.infoText)}</p>`:''}
+${s.infoText||al?.d?`<p>${esc(s.infoText||al.d)}</p>`:''}
 <div class="acts"><button data-tog="${esc(s.id)}">${inL?CHECK:PLUS}<span>Daftar Saya</span></button><button data-rpop>${r!=null?RI[r]:THUP}<span>${r!=null?RL[r]:'Nilai'}</span></button>${isAsmr(s)?`<button data-aq="${esc(s.id)}">${QADD}<span>Antrean</span></button>`:`<button data-share>${SHARE}<span>Bagikan</span></button>`}${one?'':`<a href="https://drive.google.com/drive/folders/${esc(s.id)}" target="_blank" rel="noopener">${DL}<span>Download Semua</span></a>`}</div>
 <div class="rpop" id="rpop" hidden>${rateBtns(s.id,1)}</div>
 ${!s.wide&&s.cover?`<button class="pin" data-pin="${esc(s.id)}">${feat.includes(s.id)?'★ Tampil di sorotan beranda':'☆ Tampilkan di sorotan beranda'}</button>`:''}
@@ -816,6 +817,31 @@ if(n.m&&S.some(s=>s.id===n.m)){openSeries(n.m);if(n.dt==='more'&&dtab!=='more'){
 if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n.ao&&!n.p)mpOpen()}if(n.p&&epById(n.p).length)play(n.p)}
 
 // ---------- boot ----------
+// ---------- metadata otomatis dari AniList (poster, sinopsis, genre, skor, tahun) berdasarkan nama folder ----------
+// Hasil disimpan di localStorage 'lk2_al' per folder. Judul yang tidak ketemu tetap tampil dengan nama foldernya.
+const AL_Q='query($q:String){Page(perPage:8){media(search:$q,type:ANIME,sort:SEARCH_MATCH){id title{romaji english native} synonyms coverImage{extraLarge large} description(asHtml:false) genres averageScore seasonYear startDate{year}}}}';
+let AL=ld('lk2_al',{}),alRun=false;
+const alName=s=>s.fn||s.title||'',alSkip=s=>s.aud||s.wide||s.id===cfg.root||[...FLAT_CATS,...AUD_CATS].includes((s.cat||'').trim().toLowerCase());
+const alOf=s=>{const x=AL[s.id];return x&&x.m&&x.n===alName(s)&&!alSkip(s)?x.m:null};
+function alClean(n){const y=(n.match(/(?:^|[^\d])((?:19[5-9]|20[0-4])\d)(?!\d)/)||[])[1]||'';
+const q=n.replace(/\.(mkv|mp4|m4v|webm|mov|avi|ts)\s*$/i,'').replace(/\[[^\]]*\]|\{[^}]*\}|【[^】]*】/g,' ').replace(/\(([^)]*)\)/g,(a,b)=>/\d{3,4}p|\b(bd|web|x26[45]|hevc|sub|dub|batch|(19|20)\d\d)\b/i.test(b)?' ':a)
+.replace(/\b(2160p|1080p|720p|480p|4k|uhd|bd(rip)?|blu-?ray|web(-?dl|rip)?|x26[45]|h\.?26[45]|hevc|avc|aac|flac|10-?bit|8-?bit|dual[ -]audio|batch|complete|sub(title)?s?[ -]?indo(nesia)?|eng(lish)?[ -]?sub|multi[ -]?sub)\b/gi,' ')
+.replace(/[._]+/g,' ').replace(/\s[-–]\s*$/,'').replace(/\s{2,}/g,' ').trim();return{q,y}}
+const alNorm=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,'');
+function alSim(a,b){a=alNorm(a);b=alNorm(b);if(!a||!b)return 0;if(a===b)return 1;if(Math.min(a.length,b.length)>=5&&(a.includes(b)||b.includes(a)))return .8;
+const g=t=>{const m=new Map();for(let i=0;i<t.length-1;i++){const k=t.slice(i,i+2);m.set(k,(m.get(k)||0)+1)}return m},A=g(a),B=g(b);let n=0;A.forEach((v,k)=>{n+=Math.min(v,B.get(k)||0)});return 2*n/Math.max(1,a.length+b.length-2)}
+function alPick(list,q,y){let best=null,bs=0;for(const m of list||[]){let sc=Math.max(0,...[m.title?.romaji,m.title?.english,m.title?.native,...(m.synonyms||[])].map(t=>alSim(q,t)));if(y&&+(m.seasonYear||m.startDate?.year)===+y)sc+=.08;if(sc>bs){bs=sc;best=m}}return bs>=.62?best:null}
+function alDesc(d){const t=document.createElement('textarea');t.innerHTML=String(d||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'');return t.value.replace(/\(\s*Source:[^)]*\)/gi,'').replace(/\n{3,}/g,'\n\n').trim().slice(0,1200)}
+const alMeta=m=>({id:m.id,p:/^https:\/\//.test(m.coverImage?.extraLarge||m.coverImage?.large||'')?(m.coverImage.extraLarge||m.coverImage.large):'',d:alDesc(m.description),g:(m.genres||[]).slice(0,6).map(String),sc:+m.averageScore||0,y:+(m.seasonYear||m.startDate?.year)||0});
+const alWait=ms=>new Promise(z=>setTimeout(z,ms));
+async function alFetch(q){for(let i=0;i<3;i++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:AL_Q,variables:{q}})});
+if(r.status===429){await alWait((+r.headers.get('Retry-After')||61)*1000);continue}if(r.status===404)return[];if(!r.ok)throw new Error('AniList '+r.status);const j=await r.json();return j?.data?.Page?.media||[]}throw new Error('AniList sibuk')}
+function alUi(){if($('app').hidden)return;renderHome();if(curView==='list')renderList();if($('modal').classList.contains('on')&&sheetKind==='series'&&curSid)redraw()}
+// cari metadata untuk judul yang belum punya; yang tidak ketemu dicoba lagi setelah 14 hari
+async function alRunAll(){if(alRun||!SA.length||!navigator.onLine)return;alRun=true;let got=0;try{const ids=new Set(SA.map(s=>s.id));Object.keys(AL).forEach(k=>{if(!ids.has(k))delete AL[k]});
+for(const s of S){if(alSkip(s))continue;const nm=alName(s),x=AL[s.id];if(x&&x.n===nm&&(x.m||Date.now()-x.t<14*864e5))continue;const{q,y}=alClean(nm);let m=null;
+if(q.length>=2){try{m=alPick(await alFetch(q),q,y);const q2=q.replace(/\s*\b(?:season|s)\s*\d+\b.*$/i,'').replace(/\s*\b(?:part|cour)\s*\d+\s*$/i,'').trim();if(!m&&q2&&q2!==q&&q2.length>=3){await alWait(2100);m=alPick(await alFetch(q2),q2,y)}}catch(e){break}}
+AL[s.id]={n:nm,t:Date.now(),m:m?alMeta(m):null};sv('lk2_al',AL);if(m&&++got%6===0)alUi();await alWait(2100)}}finally{alRun=false;sv('lk2_al',AL);if(got%6)alUi()}}
 // ---------- cache daftar judul: cek perubahan Drive dulu, scan ulang hanya kalau ada yang berubah ----------
 const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='',cFD=[],cT=0,libBusy=null,libChk=0;
 function saveCache(){const o={v:2,root:cfg.root,t:cT,S:SA,BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o))}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:SA.map(({infoRaw,...x})=>x)}))}catch(x){}}}
@@ -829,7 +855,7 @@ if(!nt)return true;cTok=nt;return false}
 function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
 if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
-function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}});setTimeout(thAll,2000)}
+function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll()});setTimeout(thAll,2000)}
 async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
 async function boot(){showScr('loading');
