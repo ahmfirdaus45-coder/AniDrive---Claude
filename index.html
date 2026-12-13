@@ -433,27 +433,27 @@ $('signin').onclick=async()=>{$('lerr').textContent='';try{await requestToken(us
 setInterval(()=>{if(token&&Date.now()>tokExp-60000)requestToken('').catch(()=>{})},60000);
 
 // ---------- drive ----------
-async function api(path,params){await ensureToken();const u=new URL(API+path);Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
-const r=await fetch(u,{headers:{Authorization:'Bearer '+token}});if(r.status===401){token=null;await ensureToken();return api(path,params)}if(!r.ok)throw new Error('Drive '+r.status);return path.includes('alt=media')||params?.alt?r:r.json()}
+async function api(path,params,rt){await ensureToken();const u=new URL(/^https:/.test(path)?path:API+path);Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
+const r=await fetch(u,{headers:{Authorization:'Bearer '+token}});if(r.status===401&&!rt){token=null;await ensureToken();return api(path,params,1)}if(!r.ok)throw new Error('Drive '+r.status);return path.includes('alt=media')||params?.alt?r:r.json()}
 async function children(id){let out=[],pt='';do{const j=await api('',{q:`'${id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,createdTime,modifiedTime,thumbnailLink,hasThumbnail,size,videoMediaMetadata(durationMillis))',pageSize:1000,orderBy:'name_natural',...(pt?{pageToken:pt}:{})});out.push(...j.files);pt=j.nextPageToken}while(pt);return out}
 const epNum=n=>{const m=n.match(/(?:ep(?:isode)?|e)\s*\.?\s*(\d+)/i)||n.match(/(\d+)/);return m?+m[1]:9999};
 const big=l=>l?l.replace(/=s\d+$/,'=w640'):'';
-async function scan(){$('ltxt').textContent='Membaca folder Drive…';const CATS=[];const top=await children(cfg.root);const folders=top.filter(f=>f.mimeType==='application/vnd.google-apps.folder');
+async function scan(){$('ltxt').textContent='Membaca folder Drive…';const CATS=[],FD=new Set(),ch=id=>{FD.add(id);return children(id)};let tok='';try{tok=(await api(CHG+'/startPageToken',{fields:'startPageToken'})).startPageToken||''}catch(e){}const top=await ch(cfg.root);const folders=top.filter(f=>f.mimeType==='application/vnd.google-apps.folder');
 const loose=top.filter(f=>f.mimeType.startsWith('video/')||VIDEXT.test(f.name));
 const isVid=x=>x.mimeType.startsWith('video/')||VIDEXT.test(x.name),isDir=x=>x.mimeType==='application/vnd.google-apps.folder';
-const res=(await Promise.all(folders.map(async f=>{const k=await children(f.id);
+const res=(await Promise.all(folders.map(async f=>{const k=await ch(f.id);
 if(FLAT_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/'));
 return k.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name));const s=mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...subsFor(v,k.filter(x=>SUBEXT.test(x.name))).map(x=>k.find(f=>f.id===x.id))],cat);s.wide=1;return s})}
 if(MOVIE_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/')),sub=k.filter(x=>SUBEXT.test(x.name));
 const one=k.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name));return mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[]),...subsFor(v,sub).map(x=>k.find(f=>f.id===x.id))],cat)});
-return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await children(t.id),cat)))]}
+return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))]}
 if(AUD_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/'));
 const one=k.filter(isMedF).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name));return mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').replace(AUDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[])],cat)});
-return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await children(t.id),cat)))]}
-if(!k.some(isVid)&&k.some(isDir)){const cat=f.name.trim();CATS.push(cat);return Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await children(t.id),cat)))}
+return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))]}
+if(!k.some(isVid)&&k.some(isDir)){const cat=f.name.trim();CATS.push(cat);return Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))}
 return[mkSeries(f,k,'')]}))).flat();
 if(loose.length)res.push(mkSeries({id:cfg.root,name:'Video lainnya',createdTime:''},loose,''));
-SA=res.filter(s=>s.eps.length);CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{BN=(await children(BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}sv('lk2_cache',{t:Date.now(),S:SA,BN,CT:CA})}
+const old=SA;SA=res.filter(s=>s.eps.length);CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{BN=(await ch(BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=Date.now();await Promise.all(SA.filter(s=>s.infoRaw!=null).map(loadInfo));saveCache()}
 function mkSeries(f,k,cat){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
 const cover=pick(/^(cover|poster)\b/i)||img[0],banner=null,info=k.find(x=>/^info\.txt$/i.test(x.name.trim()));
 const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
@@ -462,10 +462,10 @@ const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({
 const lab=n=>{const b=base(n).split(/[\s._-]+/).filter(Boolean),l=b[b.length-1]||'';return (/^[a-z]{2,3}$/i.test(l)?l.toUpperCase():b.join(' ').replace(/^./,c=>c.toUpperCase()))||'Subtitel'};
 const mk=x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:lab(x.name)});
 if(eps.length===1)eps[0].subs.push(...lone.map(mk));else lone.forEach(x=>{const n=(x.name.match(/(\d+)/)||[])[1];const e=n&&eps.find(e=>e.n===+n);if(e)e.subs.push(mk(x))})}
-return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoText:'',added:f.createdTime,eps}}
+return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoMod:info?.modifiedTime||'',infoText:'',added:f.createdTime,eps}}
 const dimg=id=>id?`/drive/${encodeURIComponent(id)}`:'';
 const epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]};
-async function loadInfo(s){if(!s.info||s.infoText)return;try{const r=await api('/'+s.info,{alt:'media'});let t=(await r.text()).trim();const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){s.title=m[1].trim().slice(0,120);s._tt=1;t=t.replace(m[0],'').trim()}
+async function loadInfo(s){if(!s.info||s.infoText)return;try{let t=s.infoRaw;if(t==null){const r=await api('/'+s.info,{alt:'media'});t=(await r.text()).trim().slice(0,6000);s.infoRaw=t}const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){s.title=m[1].trim().slice(0,120);s._tt=1;t=t.replace(m[0],'').trim()}
 t=t.replace(/^\s*(?:e|ep|eps|episode|trek|track)\s*\.?\s*(\d+)\s*[:.\-–]\s*(.+)$/gim,(all,n,ti)=>{const ep=s.eps.find(e=>e.n===+n)||s.eps[+n-1];if(ep){ep.name=ti.trim().slice(0,140);s._tt=1;return ''}return all}).replace(/\n{3,}/g,'\n\n').trim();s.infoText=t.slice(0,1200)}catch(e){}}
 
 // ---------- sync riwayat & Daftarku ke Google Drive (folder data aplikasi, tersembunyi) ----------
@@ -798,7 +798,7 @@ $('bkexp').onclick=backupExport;$('thst').onclick=e=>{if(e.target.closest('#thgo
 $('bkimp').onclick=backupImport;if($('offclr'))$('offclr').onclick=async()=>{await dlRemove(Object.keys(offl));$('offinfo').textContent='0 trek · 0 MB';$('offclr').remove();toast('Semua unduhan dihapus')};
 $('tgsafe').onclick=()=>{setSafe(!safe);$('tgsafe').classList.toggle('on',safe)};$('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);$('tgsaver').classList.toggle('on',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
 $('hardrl').onclick=async()=>{toast('Membersihkan cache…');try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='layarku-token').map(k=>caches.delete(k)))}catch(e){}try{saveNav()}catch(e){}location.reload()};
-$('resync').onclick=async()=>{closeModal();toast('Menyinkronkan…');try{await scan();renderHome();syncAt=0;await syncLoad();toast('Sudah terbaru')}catch(x){toast('Gagal sinkron')}};
+$('resync').onclick=async()=>{closeModal();toast('Menyinkronkan…');try{await refreshLib(true);renderHome();if(curView==='list')renderList();afterLib();syncAt=0;await syncLoad();toast('Sudah terbaru')}catch(x){toast('Gagal sinkron')}};
 $('tosetup2').onclick=()=>{closeModal();showSetup()};
 $('logout').onclick=()=>{try{google.accounts.oauth2.revoke(token,()=>{})}catch(x){}token=null;localStorage.removeItem('lk2_tok');localStorage.removeItem('lk2_signed');localStorage.removeItem('lk2_cache');closeModal();showScr('login')}};
 
@@ -816,14 +816,30 @@ if(n.m&&S.some(s=>s.id===n.m)){openSeries(n.m);if(n.dt==='more'&&dtab!=='more'){
 if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n.ao&&!n.p)mpOpen()}if(n.p&&epById(n.p).length)play(n.p)}
 
 // ---------- boot ----------
+// ---------- cache daftar judul: cek perubahan Drive dulu, scan ulang hanya kalau ada yang berubah ----------
+const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='',cFD=[],cT=0,libBusy=null,libChk=0;
+function saveCache(){const o={v:2,root:cfg.root,t:cT,S:SA,BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o))}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:SA.map(({infoRaw,...x})=>x)}))}catch(x){}}}
+function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
+// true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
+async function drvChanged(){if(!cTok)return null;const known=new Set(cFD);SA.forEach(s=>{known.add(s.id);[s.cover,s.banner,s.info].forEach(x=>x&&known.add(x));s.eps.forEach(e=>{known.add(e.id);(e.subs||[]).forEach(x=>known.add(x.id))})});BN.forEach(x=>known.add(x));
+let pt=cTok,nt='';for(let i=0;i<20&&pt;i++){const j=await api(CHG,{pageToken:pt,pageSize:1000,includeRemoved:true,spaces:'drive',fields:'nextPageToken,newStartPageToken,changes(fileId,removed,file(parents))'});
+if((j.changes||[]).some(c=>known.has(c.fileId)||(c.file?.parents||[]).some(p=>known.has(p))))return true;if(j.newStartPageToken){nt=j.newStartPageToken;pt=''}else pt=j.nextPageToken}
+if(!nt)return true;cTok=nt;return false}
+// dipakai saat buka app & di latar belakang: kembalikan true kalau daftar judul diperbarui
+function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
+if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
+await scan();return true}finally{libBusy=null}})();return libBusy}
+function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}});setTimeout(thAll,2000)}
+async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
+setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
 async function boot(){showScr('loading');
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){showScr('login');return}
 sendTok();
 try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}});if(r.ok){const j=await r.json();user=j.email||j.name}}catch(e){}
 $('av').textContent=(user||'?')[0].toUpperCase();
-const c=ld('lk2_cache',null);if(c?.S?.length){SA=c.S;BN=c.BN||[];CA=c.CT||[];safeApply();showScr('app');renderHome();restoreNav()}
-try{await scan();CL=[];if(curView==='clip')renderClips();showScr('app');renderHome();restoreNav();syncLoad();Promise.all(S.map(loadInfo)).then(()=>{if(S.some(s=>s._tt)){renderHome();if(curView==='list')renderList();try{sv('lk2_cache',{t:Date.now(),S,BN,CT})}catch(e){}}})}
+const c=ld('lk2_cache',null);if(c?.S?.length){SA=c.S;BN=c.BN||[];CA=c.CT||[];safeApply();if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
+try{libChk=Date.now();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib()}
 catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}}}
 // ---------- pemutar audio ala Spotify (ASMR) ----------
 const A=$('aud');let AS=null,AE=null,aShuf=ld('lk2_ashuf',false),aRep=ld('lk2_arep',0),aRate=ld('lk2_arate',1),aSave=0,slT=0,slEnd=0,slEOT=false,slFade=0,aShufBag=[];
