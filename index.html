@@ -30,7 +30,7 @@ body{position:relative}html:not(.light) body{background:linear-gradient(180deg,#
 .av{width:36px;height:36px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font-weight:800;overflow:hidden;min-height:36px}
 .av img{width:100%;height:100%}
 .thm{width:40px;height:40px;min-height:40px;border-radius:50%;display:grid;place-items:center;flex:none}.thm svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:700px){.top-nav{display:none}header .thm{margin-left:auto}}
+@media(max-width:700px){.top-nav{display:none}header .thm{margin-left:auto}#sfb+.thm{margin-left:0}#sfb svg{width:21px;height:21px}#sfb.on{color:var(--acc)}}
 .hero{position:relative;margin-top:-60px;width:100%;height:min(56.25vw,78vh);min-height:220px;overflow:hidden;background:#000}
 .hero img{width:100%;height:100%;object-fit:cover;display:block}.hero img.blur{filter:blur(28px) brightness(.6);transform:scale(1.2);position:absolute;inset:0}
 .hero .pc{position:absolute;right:max(4vw,16px);top:70px;bottom:30px;aspect-ratio:2/3;width:auto;height:auto;object-fit:cover;border-radius:10px;box-shadow:0 20px 50px #000a}
@@ -146,7 +146,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 <div class="bgtint" aria-hidden="true"></div>
 <header><div class="logo"><img src="/logo-96.png" alt="" width="34" height="34"><span>Ani<b>Drive</b></span></div>
 <nav class="top-nav"><button data-v="home" class="on">Beranda</button><button data-v="clip">Klip</button><button data-v="search">Cari</button><button data-v="list">Daftarku</button></nav>
-<button class="thm" id="thm" aria-label="Ganti ke mode terang"></button><button class="av" id="av" aria-label="Akun dan pengaturan">?</button></header>
+<button class="thm" id="sfb" aria-pressed="false" aria-label="Mode aman"></button><button class="thm" id="thm" aria-label="Ganti ke mode terang"></button><button class="av" id="av" aria-label="Akun dan pengaturan">?</button></header>
 
 <style>
 .gate{max-width:560px;margin:0 auto;padding:90px 20px 40px}
@@ -408,7 +408,9 @@ function subsFor(v,subf){const b=base(v.name);return subf.filter(x=>{const c=bas
 const base=n=>n.replace(/\.\w{2,5}\s*$/,'').trim().toLowerCase();
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ld=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cfg={cid:DEF_CID,root:DEF_ROOT,...ld('lk2_cfg',{})};if(!cfg.cid)cfg.cid=DEF_CID;if(!cfg.root)cfg.root=DEF_ROOT;let prog=ld('lk2_prog',{}),list=ld('lk2_list',[]),token=null,tokExp=0,tc=null,S=[],BN=[],CT=[],user=null,bi=0,bT=0;
+let cfg={cid:DEF_CID,root:DEF_ROOT,...ld('lk2_cfg',{})};if(!cfg.cid)cfg.cid=DEF_CID;if(!cfg.root)cfg.root=DEF_ROOT;let prog=ld('lk2_prog',{}),list=ld('lk2_list',[]),token=null,tokExp=0,tc=null,S=[],BN=[],CT=[],SA=[],CA=[],user=null,bi=0,bT=0;
+let safe=ld('lk2_safe',false);const SAFE_HIDE=['asmr','hentai','sex'],safeHid=c=>safe&&SAFE_HIDE.includes(String(c||'').trim().toLowerCase());
+function safeApply(){S=SA.filter(s=>!safeHid(s.cat));CT=CA.filter(c=>!safeHid(c))}
 const HEADP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2v-8H5v-1a7 7 0 0 1 14 0v1h-2v8h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>';const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 function toastHtml(m){const e=$('toast');e.innerHTML=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),60000)}
@@ -452,7 +454,7 @@ return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await
 if(!k.some(isVid)&&k.some(isDir)){const cat=f.name.trim();CATS.push(cat);return Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))}
 return[mkSeries(f,k,'')]}))).flat();
 if(loose.length)res.push(mkSeries({id:cfg.root,name:'Video lainnya',createdTime:''},loose,''));
-const old=S;S=res.filter(s=>s.eps.length);CT=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>S.some(s=>s.cat===c));try{BN=(await ch(BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=Date.now();await Promise.all(S.filter(s=>s.infoRaw!=null).map(loadInfo));saveCache()}
+const old=SA;SA=res.filter(s=>s.eps.length);CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{BN=(await ch(BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=Date.now();await Promise.all(SA.filter(s=>s.infoRaw!=null).map(loadInfo));saveCache()}
 function mkSeries(f,k,cat){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
 const cover=pick(/^(cover|poster)\b/i)||img[0],banner=null,info=k.find(x=>/^info\.txt$/i.test(x.name.trim()));
 const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
@@ -787,7 +789,7 @@ const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 $('mic').onclick=()=>{if(rec){rec.stop();return}rec=new SRc();rec.lang='id-ID';rec.interimResults=true;$('mic').classList.add('on');rec.onresult=e=>{$('q').value=[...e.results].map(r=>r[0].transcript).join('');renderSearch()};rec.onerror=e=>{toast(e.error==='not-allowed'?'Izin mikrofon belum diberikan':'Suara nggak kedengeran, coba lagi')};rec.onend=()=>{rec=null;$('mic').classList.remove('on')};try{rec.start()}catch(x){rec=null;$('mic').classList.remove('on')}};$('catback').onclick=()=>show('home');
 $('av').onclick=()=>{sheetKind='acct';$('sheet').innerHTML=`<div class="in acct" style="padding-top:24px"><h3>Akun & pengaturan</h3><p>${user?esc(user):'Masuk dengan Google'}</p>
 ${statsHtml()}
-<h4>Pengaturan</h4><button class="tgl${saver?' on':''}" id="tgsaver"><span><b>Hemat kuota</b><small>Poster lebih kecil, video & klip tidak dimuat sebelum diputar</small></span><i></i></button>
+<h4>Pengaturan</h4><button class="tgl${safe?' on':''}" id="tgsafe"><span><b>Mode aman</b><small>Sembunyikan ASMR, Hentai, dan Sex dari semua halaman</small></span><i></i></button><button class="tgl${saver?' on':''}" id="tgsaver"><span><b>Hemat kuota</b><small>Poster lebih kecil, video & klip tidak dimuat sebelum diputar</small></span><i></i></button>
 <div class="btns" style="flex-direction:column;align-items:stretch"><button class="b" id="resync">Sinkron ulang dari Drive</button><a class="b" href="https://drive.google.com/drive/folders/${esc(cfg.root)}" target="_blank" rel="noopener">Buka folder di Drive</a><button class="b" id="tosetup2">Ubah Client ID / folder</button><button class="b" id="logout">Keluar</button></div>
 <h4>Thumbnail episode</h4><div class="thst" id="thst">${thStatusHtml()}</div>
 <h4>Unduhan offline</h4><p class="pnote" id="offinfo">${Object.keys(offl).length} trek · ${mb(Object.values(offl).reduce((a,b)=>a+b,0))}</p>${Object.keys(offl).length?'<button class="b" id="offclr" style="width:100%">Hapus semua unduhan</button>':''}
@@ -796,7 +798,7 @@ ${statsHtml()}
 <h4>Tentang</h4><p class="ver">AniDrive · versi ${esc(BUILD)}</p><button class="b" id="hardrl" style="width:100%">Muat ulang paksa (bersihkan cache)</button></div>`;if(!$('modal').classList.contains('on'))navPush({t:'modal'});$('modal').classList.add('on');
 $('bkexp').onclick=backupExport;$('thst').onclick=e=>{if(e.target.closest('#thgo')){thForce=true;thTried.clear();thAll();thUi()}};
 $('bkimp').onclick=backupImport;if($('offclr'))$('offclr').onclick=async()=>{await dlRemove(Object.keys(offl));$('offinfo').textContent='0 trek · 0 MB';$('offclr').remove();toast('Semua unduhan dihapus')};
-$('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);$('tgsaver').classList.toggle('on',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
+$('tgsafe').onclick=()=>{setSafe(!safe);$('tgsafe').classList.toggle('on',safe)};$('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);$('tgsaver').classList.toggle('on',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
 $('hardrl').onclick=async()=>{toast('Membersihkan cache…');try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='layarku-token').map(k=>caches.delete(k)))}catch(e){}try{saveNav()}catch(e){}location.reload()};
 $('resync').onclick=async()=>{closeModal();toast('Menyinkronkan…');try{await refreshLib(true);renderHome();if(curView==='list')renderList();afterLib();syncAt=0;await syncLoad();toast('Sudah terbaru')}catch(x){toast('Gagal sinkron')}};
 $('tosetup2').onclick=()=>{closeModal();showSetup()};
@@ -837,21 +839,21 @@ async function alFetch(q){for(let i=0;i<3;i++){const r=await fetch('https://grap
 if(r.status===429){await alWait((+r.headers.get('Retry-After')||61)*1000);continue}if(r.status===404)return[];if(!r.ok)throw new Error('AniList '+r.status);const j=await r.json();return j?.data?.Page?.media||[]}throw new Error('AniList sibuk')}
 function alUi(){if($('app').hidden)return;renderHome();if(curView==='list')renderList();if($('modal').classList.contains('on')&&sheetKind==='series'&&curSid)redraw()}
 // cari metadata untuk judul yang belum punya; yang tidak ketemu dicoba lagi setelah 14 hari
-async function alRunAll(){if(alRun||!S.length||!navigator.onLine)return;alRun=true;let got=0;try{const ids=new Set(S.map(s=>s.id));Object.keys(AL).forEach(k=>{if(!ids.has(k))delete AL[k]});
+async function alRunAll(){if(alRun||!SA.length||!navigator.onLine)return;alRun=true;let got=0;try{const ids=new Set(SA.map(s=>s.id));Object.keys(AL).forEach(k=>{if(!ids.has(k))delete AL[k]});
 for(const s of S){if(alSkip(s))continue;const nm=alName(s),x=AL[s.id];if(x&&x.n===nm&&(x.m||Date.now()-x.t<14*864e5))continue;const{q,y}=alClean(nm);let m=null;
 if(q.length>=2){try{m=alPick(await alFetch(q),q,y);const q2=q.replace(/\s*\b(?:season|s)\s*\d+\b.*$/i,'').replace(/\s*\b(?:part|cour)\s*\d+\s*$/i,'').trim();if(!m&&q2&&q2!==q&&q2.length>=3){await alWait(2100);m=alPick(await alFetch(q2),q2,y)}}catch(e){break}}
 AL[s.id]={n:nm,t:Date.now(),m:m?alMeta(m):null};sv('lk2_al',AL);if(m&&++got%6===0)alUi();await alWait(2100)}}finally{alRun=false;sv('lk2_al',AL);if(got%6)alUi()}}
 // ---------- cache daftar judul: cek perubahan Drive dulu, scan ulang hanya kalau ada yang berubah ----------
 const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='',cFD=[],cT=0,libBusy=null,libChk=0;
-function saveCache(){const o={v:2,root:cfg.root,t:cT,S,BN,CT,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o))}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:S.map(({infoRaw,...x})=>x)}))}catch(x){}}}
-function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));S.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
+function saveCache(){const o={v:2,root:cfg.root,t:cT,S:SA,BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o))}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:SA.map(({infoRaw,...x})=>x)}))}catch(x){}}}
+function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
-async function drvChanged(){if(!cTok)return null;const known=new Set(cFD);S.forEach(s=>{known.add(s.id);[s.cover,s.banner,s.info].forEach(x=>x&&known.add(x));s.eps.forEach(e=>{known.add(e.id);(e.subs||[]).forEach(x=>known.add(x.id))})});BN.forEach(x=>known.add(x));
+async function drvChanged(){if(!cTok)return null;const known=new Set(cFD);SA.forEach(s=>{known.add(s.id);[s.cover,s.banner,s.info].forEach(x=>x&&known.add(x));s.eps.forEach(e=>{known.add(e.id);(e.subs||[]).forEach(x=>known.add(x.id))})});BN.forEach(x=>known.add(x));
 let pt=cTok,nt='';for(let i=0;i<20&&pt;i++){const j=await api(CHG,{pageToken:pt,pageSize:1000,includeRemoved:true,spaces:'drive',fields:'nextPageToken,newStartPageToken,changes(fileId,removed,file(parents))'});
 if((j.changes||[]).some(c=>known.has(c.fileId)||(c.file?.parents||[]).some(p=>known.has(p))))return true;if(j.newStartPageToken){nt=j.newStartPageToken;pt=''}else pt=j.nextPageToken}
 if(!nt)return true;cTok=nt;return false}
 // dipakai saat buka app & di latar belakang: kembalikan true kalau daftar judul diperbarui
-function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!S.length?true:await drvChanged().catch(()=>null);
+function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
 if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
 function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll()});setTimeout(thAll,2000)}
@@ -898,7 +900,7 @@ try{await ensureToken()}catch(e){showScr('login');return}
 sendTok();
 try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}});if(r.ok){const j=await r.json();user=j.email||j.name}}catch(e){}
 $('av').textContent=(user||'?')[0].toUpperCase();
-const c=ld('lk2_cache',null);if(c?.S?.length){S=c.S;BN=c.BN||[];CT=c.CT||[];if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
+const c=ld('lk2_cache',null);if(c?.S?.length){SA=c.S;BN=c.BN||[];CA=c.CT||[];safeApply();if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
 try{libChk=Date.now();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib()}
 catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}}}
 // ---------- pemutar audio ala Spotify (ASMR) ----------
@@ -1063,6 +1065,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&thBusy)th
 (async()=>{if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller&&!sessionStorage.getItem('lk2_r')){sessionStorage.setItem('lk2_r',1);location.reload();return}}catch(e){}}
 navigator.serviceWorker?.addEventListener('controllerchange',sendTok);
 if(!cfg.cid)return showSetup();if(ld('lk2_signed',0))boot();else showScr('login')})();
+function sfIcon(){const b=$('sfb');b.classList.toggle('on',safe);b.setAttribute('aria-pressed',safe);b.setAttribute('aria-label',safe?'Mode aman aktif — ketuk untuk matikan':'Nyalakan mode aman');b.innerHTML=safe?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 5 5.5V11c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V5.5l-7-2.7z"/></svg>'}
+function setSafe(on){safe=on;sv('lk2_safe',safe);safeApply();sfIcon();
+if(safe){if(AS&&safeHid(AS.cat))stopA();if(curS&&safeHid(curS.cat)&&$('player').classList.contains('on'))closePlayer();if(curView==='cat'&&safeHid(catC))showRaw('home');if(curView==='list'&&!CT.includes(ltab))ltab='';}
+renderHome();if(curView==='list')renderList();if(curView==='cat'&&catC)showCat(catC);if(curView==='clip')try{renderClips()}catch(e){}
+toast(safe?'Mode aman aktif':'Mode aman mati')}
+$('sfb').onclick=()=>setSafe(!safe);sfIcon();
 }
 </script>
 <script>document.getElementById('pseek').addEventListener('input',e=>{const t=e.target;t.style.setProperty('--p',(t.value/(t.max||1)*100)+'%')})</script>
