@@ -278,6 +278,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .nxc img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none;background:#000}.nxc>div{min-width:0}
 .nxc small{display:block;color:#a79fb2;font-size:12px}.nxc b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxc .nxt{display:block;font-size:12.5px;margin-top:1px}
 .nxb{display:flex;gap:8px;margin-top:7px}.nxb button{min-height:34px;padding:0 12px;border-radius:6px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}.nxb .go{background:#fff;color:#111}.nxb .go svg{width:16px;height:16px;fill:#111}.nxb .no{background:#ffffff24;color:#fff}
+.cdn{position:absolute;z-index:4;left:50%;top:64px;transform:translateX(-50%);width:min(460px,92vw);background:#000d;color:#fff;border-radius:10px;padding:10px 38px 10px 14px;font-size:14px;line-height:1.45;display:none}.cdn.on{display:block}.cdn .x{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;color:#fff;font-size:18px}.cdn button.lnk{color:#ffd27a;font-weight:700;margin-top:4px}.cdhb{text-align:left;font-size:13px;color:#d9d2e2;margin-top:8px}.cdhb ol{padding-left:18px;margin:4px 0}.msg .cdhb{margin:10px 0}
 .skipi{position:absolute;z-index:4;right:16px;bottom:96px;display:none;min-height:42px;padding:0 18px;border-radius:6px;border:2px solid #fff;background:#0009;color:#fff;font-weight:700;font-size:15px}.skipi.on{display:block}
 .player:not(.land) .nxc{bottom:96px;right:10px;transform:scale(.85);transform-origin:bottom right}.player:not(.land) .skipi{bottom:82px;right:10px;min-height:32px;padding:0 12px;font-size:13px;border-width:1.5px;transform:none;transition:bottom .2s}.player:not(.land):has(.ov.hide) .skipi{bottom:10px}.player.land .skipi{bottom:90px;transition:bottom .2s}.player.land:has(.ov.hide) .skipi{bottom:24px}
 .player.land .nxc,.player.land .skipi{bottom:118px;right:24px}
@@ -350,7 +351,7 @@ html.light body.clipon .tabs{background:#0b1d21d9;border-color:#ffffff1f}html.li
 .toast{position:fixed;left:50%;bottom:calc(80px + var(--sb));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-weight:600;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}.toast.on{opacity:1}
 </style>
 <div class="player" id="player"><div class="vbox" id="vbox"><video id="vid" playsinline preload="metadata"></video><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small>Video mulai otomatis begitu buffer awal siap</small></div>
-<div class="msg" id="pmsg"></div>
+<div class="msg" id="pmsg"></div><div class="cdn" id="pcdn"></div>
 <div class="ov" id="ov">
 <div class="ptop"><button class="ic" id="pclose" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="tt" id="ptt"></div><div class="prate" id="prate"></div><button class="ic" id="plock" aria-label="Kunci layar" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0z"/></svg></button></div>
 <label class="bright" aria-label="Kecerahan"><svg viewBox="0 0 24 24"><path d="M20 15.3 23.3 12 20 8.7V4h-4.7L12 .7 8.7 4H4v4.7L.7 12 4 15.3V20h4.7l3.3 3.3 3.3-3.3H20zM12 18V6a6 6 0 0 1 0 12z"/></svg><span class="brw"><input type="range" id="pbr" min="30" max="150" step="1" value="100"></span></label>
@@ -605,10 +606,10 @@ function leaveFull(){if(topNav()?.t==='land')history.back();else exitFull()}
 // ---------- player ----------
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;if(e.aud){playA(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
-$('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('player').classList.add('on');renderPrate();
+$('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 nxCancel=false;skipDone=false;skipAt=0;$('skipi').classList.remove('on');renderNx();V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}$('pnext').disabled=!s.eps[s.eps.indexOf(e)+1];closePanel(1);
-V.play().catch(()=>{});wake()}
+V.play().catch(()=>{});wake();cdCheck(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 function goFull(){setTimeout(applySubSt,50);$('player').scrollTop=0;if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(appNow()){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
 let quietFs=false;function exitFull(){setTimeout(applySubSt,50);$('player').classList.remove('land','zoom');$('player').scrollLeft=0;try{if(document.fullscreenElement&&!appNow()){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
@@ -645,7 +646,7 @@ $('nxc').onclick=e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.stopPr
 $('skipi').onclick=e=>{e.stopPropagation();const im=intro[curS?.id];V.currentTime=Math.min((V.duration||0)-1,im?im.e:V.currentTime+SKIPLEN);skipDone=true;$('skipi').classList.remove('on');wake()};['play','pause','loadedmetadata','durationchange'].forEach(ev=>V.addEventListener(ev,()=>{ui();wake()}));
 V.addEventListener('waiting',()=>$('buf').classList.add('on'));['playing','canplay','pause'].forEach(ev=>V.addEventListener(ev,()=>$('buf').classList.remove('on')));
 V.addEventListener('ended',()=>{saveProg(1);const T=nxTarget();$('nxc').classList.remove('on');if(T&&!nxCancel){toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}});
-V.addEventListener('error',()=>{$('buf').classList.remove('on');$('pmsg').innerHTML=`<b>Video ini nggak bisa diputar di browser.</b><p style="color:#d9d2e2;font-size:15px">Biasanya karena codec HEVC/x265, atau Drive belum selesai memproses file. Coba buka langsung di Drive, atau convert ke MP4 (H.264).</p><a class="b p" href="https://drive.google.com/file/d/${esc(curE.id)}/view" target="_blank" rel="noopener">Buka di Drive</a>`;$('pmsg').classList.add('on')});
+V.addEventListener('error',()=>{$('buf').classList.remove('on');if(curE)cdFail(curE)});
 let lastTap=0;
 // ---------- cubit layar: perbesar mengisi layar / kembali ke ukuran asli ----------
 let pz=null,pinchAt=0;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -857,6 +858,41 @@ await scan();return true}finally{libBusy=null}})();return libBusy}
 function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();thRun()})}
 async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
+// ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
+// atau Drive lagi membatasi unduhan, tampilkan pesan yang menyebut masalahnya plus cara memperbaikinya.
+const CD=ld('lk2_cdc',{}),CDV=1;
+const CDN={hvc1:'HEVC',hev1:'HEVC',av01:'AV1','ac-3':'AC3','ec-3':'EAC3',dtsc:'DTS',dtsh:'DTS',dtsl:'DTS',dtse:'DTS','dtsx':'DTS',mlpa:'TrueHD',avc1:'H264',avc3:'H264',vp09:'VP9',mp4a:'AAC',Opus:'Opus',fLaC:'FLAC','.mp3':'MP3'};
+const CDK={'V_MPEGH/ISO/HEVC':'HEVC',V_AV1:'AV1','V_MPEG4/ISO/AVC':'H264',V_VP9:'VP9',V_VP8:'VP8',A_AC3:'AC3',A_EAC3:'EAC3',A_DTS:'DTS',A_TRUEHD:'TrueHD',A_AAC:'AAC',A_OPUS:'Opus',A_FLAC:'FLAC',A_VORBIS:'Vorbis',A_MPEG:'MP3'};
+const CDT={HEVC:['v','video/mp4; codecs="hvc1.1.6.L120.90"'],AV1:['v','video/mp4; codecs="av01.0.08M.08"'],AC3:['a','audio/mp4; codecs="ac-3"'],EAC3:['a','audio/mp4; codecs="ec-3"'],DTS:['a',''],TrueHD:['a','']};
+const cdOk=c=>{const t=CDT[c];return !t||(!!t[1]&&V.canPlayType(t[1])!=='')};
+async function cdGet(id,a,b){const r=await fetch(dimg(id),{headers:{Range:`bytes=${a}-${b}`}});if(r.status!==206&&r.status!==200)throw new Error('http '+r.status);return new Uint8Array(await r.arrayBuffer())}
+const u32=(d,i)=>((d[i]<<24)>>>0)+(d[i+1]<<16)+(d[i+2]<<8)+d[i+3],str=(d,i,n)=>String.fromCharCode(...d.subarray(i,i+n));
+// MP4: codec diambil dari entri pertama tiap kotak stsd di dalam moov (moov bisa ada di awal atau di akhir file)
+function cdMp4(m){const out=[];for(let i=4;i+24<m.length;i++){if(m[i]===115&&m[i+1]===116&&m[i+2]===115&&m[i+3]===100){const t=str(m,i+16,4);if(/^[\w.\- ]{4}$/.test(t))out.push(t.trim())}}return out}
+async function cdMoov(id,d){let o=0,buf=d,base=0;for(let k=0;k<200;k++){if(o+16>base+buf.length){buf=await cdGet(id,o,o+65535);base=o;if(buf.length<16)return null}
+const r=o-base;let sz=u32(buf,r);const ty=str(buf,r+4,4);if(sz===1)sz=u32(buf,r+8)*4294967296+u32(buf,r+12);if(sz<8)return null;
+if(ty==='moov')return r+sz<=buf.length?buf.subarray(r,r+sz):cdGet(id,o,o+Math.min(sz,8388608)-1);o+=sz}return null}
+async function cdProbe(id){let d=await cdGet(id,0,1048575);
+if(d.length>=8&&u32(d,0)===0x1A45DFA3){const out=[];for(let i=0;i+3<d.length;i++){if(d[i]===0x86&&d[i+1]>0x80&&d[i+1]<0xC0){const n=d[i+1]&0x7f,t=str(d,i+2,n);if(/^[VA]_[A-Z0-9_/]+$/.test(t))out.push(t)}}return out.map(t=>CDK[t]||CDK[t.split('/')[0]]||t)}
+if(d.length>=8&&str(d,4,4)==='ftyp'){const mo=await cdMoov(id,d);return mo?cdMp4(mo).map(t=>CDN[t]||t):[]}
+return []}
+async function cdInfo(e){const c=CD[e.id];if(c&&c.v===CDV)return c;try{const k=await cdProbe(e.id),r={v:CDV,k:[...new Set(k)]};CD[e.id]=r;const ks=Object.keys(CD);if(ks.length>800)ks.slice(0,ks.length-800).forEach(x=>delete CD[x]);sv('lk2_cdc',CD);return r}catch(x){return null}}
+const cdBad=r=>{const b={v:[],a:[]};(r?.k||[]).forEach(c=>{if(!cdOk(c))b[CDT[c][0]].push(c)});return b};
+const CDHB=`<div class="cdhb"><b>Cara memperbaikinya (sekali saja, di komputer):</b><ol><li>Buka file-nya di HandBrake.</li><li>Format: MP4. Video: H.264, atau H.265 kalau perangkatmu kuat. Resolusi dan framerate biarkan sama dengan sumber.</li><li>Audio: AAC stereo atau 5.1.</li><li>Ganti file lama di folder Drive yang sama dengan hasilnya. AniDrive otomatis ambil versi baru.</li></ol></div>`;
+const cdName=c=>({HEVC:'HEVC (H.265)',EAC3:'E-AC3',AC3:'AC3 (Dolby Digital)',DTS:'DTS',TrueHD:'Dolby TrueHD',AV1:'AV1'}[c]||c);
+function cdNote(html){const n=$('pcdn');n.innerHTML=`<button class="x" aria-label="Tutup">×</button>${html}`;n.classList.add('on');n.querySelector('.x').onclick=ev=>{ev.stopPropagation();n.classList.remove('on')};const l=n.querySelector('.lnk');if(l)l.onclick=ev=>{ev.stopPropagation();l.outerHTML=CDHB}}
+function cdMsg(title,body,id){$('pcdn').classList.remove('on');$('pmsg').innerHTML=`<b>${title}</b><p style="color:#d9d2e2;font-size:15px">${body}</p>${CDHB}<a class="b p" href="https://drive.google.com/file/d/${esc(id)}/view" target="_blank" rel="noopener">Buka di Drive</a>`;$('pmsg').classList.add('on')}
+async function cdCheck(e){const r=await cdInfo(e);if(curE!==e||!r)return;const b=cdBad(r);
+if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id);return}
+if(b.a.length)cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
+async function cdFail(e){let why='',st=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
+if(/downloadQuota|quotaExceeded|rateLimit|userRateLimit/i.test(why)||st===429)return cdMsg('Drive lagi membatasi unduhan file ini.','File ini terlalu sering diputar atau diunduh hari ini, jadi Google Drive menahannya sementara. Biasanya pulih sendiri dalam 24 jam. Bisa juga bikin salinan file di Drive lalu putar salinannya.',e.id);
+if(st===401||st===403&&!why)return cdMsg('Akses ke file ini ditolak Drive.','Coba keluar lalu masuk lagi. Kalau masih sama, cek apakah file-nya masih ada di folder AniDrive.',e.id);
+if(st===404)return cdMsg('File ini nggak ketemu di Drive.','Mungkin sudah dipindah atau dihapus. Tekan Sinkronkan ulang di menu supaya daftarnya diperbarui.',e.id);
+const r=await cdInfo(e),b=cdBad(r);if(curE!==e)return;
+if(b.v.length||b.a.length)return cdMsg('Codec file ini nggak didukung di perangkat ini.',`File ini pakai ${[...b.v,...b.a].map(cdName).join(', ')}, yang nggak bisa diputar browser di perangkat ini.`,e.id);
+cdMsg('Video ini nggak bisa diputar di browser.','Biasanya karena codec yang nggak didukung (misalnya HEVC 10-bit), atau Drive belum selesai memproses file yang baru diunggah.',e.id)}
+
 async function boot(){showScr('loading');await thLoad();thMap();
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){showScr('login');return}
