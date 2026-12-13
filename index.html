@@ -437,7 +437,7 @@ if(loose.length)res.push(mkSeries({id:cfg.root,name:'Video lainnya',createdTime:
 const old=S;S=res.filter(s=>s.eps.length);CT=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>S.some(s=>s.cat===c));try{BN=(await ch(BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=Date.now();await Promise.all(S.filter(s=>s.infoRaw!=null).map(loadInfo));saveCache()}
 function mkSeries(f,k,cat){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
 const cover=pick(/^(cover|poster)\b/i)||img[0],banner=null,info=k.find(x=>/^info\.txt$/i.test(x.name.trim()));
-const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),thumb:isAudF(x)?big(x.thumbnailLink):'/thumb/'+x.id,dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
+const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
 // subtitel yang namanya tidak cocok dengan video mana pun (mis. "eng.ass"): satu video → pakai untuk video itu; banyak video → cocokkan nomor episode
 {const used=new Set(eps.flatMap(e=>e.subs.map(x=>x.id)));const lone=subf.filter(x=>!used.has(x.id)&&!k.some(v=>isMedF(v)&&base(x.name).startsWith(base(v.name))));
 const lab=n=>{const b=base(n).split(/[\s._-]+/).filter(Boolean),l=b[b.length-1]||'';return (/^[a-z]{2,3}$/i.test(l)?l.toUpperCase():b.join(' ').replace(/^./,c=>c.toUpperCase()))||'Subtitel'};
@@ -810,38 +810,6 @@ async function alRunAll(){if(alRun||!S.length||!navigator.onLine)return;alRun=tr
 for(const s of S){if(alSkip(s))continue;const nm=alName(s),x=AL[s.id];if(x&&x.n===nm&&(x.m||Date.now()-x.t<14*864e5))continue;const{q,y}=alClean(nm);let m=null;
 if(q.length>=2){try{m=alPick(await alFetch(q),q,y);const q2=q.replace(/\s*\b(?:season|s)\s*\d+\b.*$/i,'').replace(/\s*\b(?:part|cour)\s*\d+\s*$/i,'').trim();if(!m&&q2&&q2!==q&&q2.length>=3){await alWait(2100);m=alPick(await alFetch(q2),q2,y)}}catch(e){break}}
 AL[s.id]={n:nm,t:Date.now(),m:m?alMeta(m):null};sv('lk2_al',AL);if(m&&++got%6===0)alUi();await alWait(2100)}}finally{alRun=false;sv('lk2_al',AL);if(got%6)alUi()}}
-// ---------- thumbnail otomatis dari frame video ----------
-// Frame diambil di sekitar 15% durasi (lewat opening), disimpan di Cache Storage '/thumb/<id>' dan dibagikan ke perangkat lain
-// lewat folder data aplikasi Drive (th_<id>.jpg). Service worker menyajikan /thumb/<id>; kalau belum ada, ia pakai thumbnail bawaan Drive.
-const TH_C='ad-thumbs';let THL=new Set(),THR=new Map(ld('lk2_thr',[])),thBusy=false,thListed=0,thFail=ld('lk2_thf',{});const thTried=new Set();
-async function thLoad(){try{const c=await caches.open(TH_C);THL=new Set((await c.keys()).map(r=>new URL(r.url).pathname).filter(p=>p.startsWith('/thumb/')).map(p=>decodeURIComponent(p.slice(7))))}catch(e){}}
-function thNorm(){S.forEach(s=>s.eps.forEach(e=>{if(!e.aud)e.thumb='/thumb/'+e.id}))}
-async function thRemote(){if(Date.now()-thListed<30*60000)return;thListed=Date.now();const r=new Map();let pt='';try{do{const j=await api('',{spaces:'appDataFolder',q:"name contains 'th_' and trashed=false",fields:'nextPageToken,files(id,name)',pageSize:1000,...(pt?{pageToken:pt}:{})});(j.files||[]).forEach(f=>{const m=/^th_(.+)\.jpg$/.exec(f.name);if(m)r.set(m[1],f.id)});pt=j.nextPageToken}while(pt);const add=[...r.keys()].some(k=>!THR.has(k));THR=r;sv('lk2_thr',[...THR]);thMap();if(add)thUi()}catch(e){thListed=0}}
-const thMap=()=>navigator.serviceWorker?.controller?.postMessage({type:'thr',map:[...THR]});
-const thWant=e=>e&&!e.aud&&!THL.has(e.id)&&!THR.has(e.id)&&(thFail[e.id]||0)<2;
-const thAt=d=>d>60?Math.min(d*.15,d-5):d*.3;
-function thCapture(v,w=480){const h=Math.max(1,Math.round(w*v.videoHeight/v.videoWidth));const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let sum=0,n=0;for(let i=0;i<d.length;i+=4*61){sum+=d[i]+d[i+1]+d[i+2];n++}return{cv,lum:n?sum/n/3:0}}
-const thBlob=cv=>new Promise(r=>cv.toBlob(r,'image/jpeg',.78));
-async function thSave(id,blob){const c=await caches.open(TH_C);await c.put('/thumb/'+id,new Response(blob,{headers:{'Content-Type':'image/jpeg'}}));THL.add(id);document.querySelectorAll('img').forEach(im=>{const u=im.getAttribute('src')||'';if(u.split('?')[0]==='/thumb/'+id)im.src='/thumb/'+id+'?v='+Date.now()});thUp(id,blob)}
-async function thUp(id,blob){if(THR.has(id))return;try{await ensureToken();const b='th'+Date.now(),body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:`th_${id}.jpg`,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: image/jpeg\r\n\r\n`,blob,`\r\n--${b}--`]);
-const r=await fetch(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{...auth(),'Content-Type':'multipart/related; boundary='+b},body});if(r.ok){THR.set(id,(await r.json()).id);sv('lk2_thr',[...THR]);thMap()}}catch(e){}}
-async function thGen(e){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';
-const ev=(n,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>{v.onerror=null;rej(new Error('timeout'))},ms);v.addEventListener(n,()=>{clearTimeout(t);res()},{once:true});v.onerror=()=>{clearTimeout(t);rej(new Error('media'))}});
-try{sendTok();v.src=dimg(e.id);await ev('loadedmetadata',30000);if(!v.videoWidth)throw new Error('novideo');const d=isFinite(v.duration)&&v.duration>0?v.duration:(e.dur||0);
-const T=d?[thAt(d),thAt(d)+d*.12,thAt(d)+d*.24].map(t=>Math.min(t,Math.max(0,d-1))):[5,30,90];let best=null;
-for(const t of T){v.currentTime=t;await ev('seeked',30000);await new Promise(r=>setTimeout(r,150));const c=thCapture(v);if(!best||c.lum>best.lum)best=c;if(c.lum>28)break}
-const b=await thBlob(best.cv);if(!b)throw new Error('blob');await thSave(e.id,b);return true}
-catch(err){thFail[e.id]=(thFail[e.id]||0)+1;sv('lk2_thf',thFail);return false}
-finally{v.onerror=null;v.removeAttribute('src');v.load()}}
-function thUi(){if($('app').hidden||$('player').classList.contains('on'))return;renderHome();if(curView==='list')renderList();if($('modal').classList.contains('on')&&sheetKind==='series'&&curSid)redraw()}
-const thBusyNow=()=>document.hidden||($('player').classList.contains('on')&&!V.paused)||(AE&&!A.paused);
-// antrean latar belakang: episode terbaru dulu; berhenti sementara saat video/audio diputar; mati saat mode hemat kuota
-async function thRun(){if(thBusy||!S.length||saver||navigator.connection?.saveData)return;thBusy=true;let n=0;try{await thRemote();
-const eps=S.flatMap(s=>s.eps).filter(thWant).sort((a,b)=>(b.added||'').localeCompare(a.added||''));
-for(const e of eps){while(thBusyNow())await new Promise(r=>setTimeout(r,5000));if(!thWant(e))continue;if(await thGen(e)&&++n%8===0)thUi();await new Promise(r=>setTimeout(r,1200))}}
-finally{thBusy=false;if(n%8)thUi()}}
-// saat episode ditonton, ambil frame langsung dari pemutar (tanpa unduhan tambahan)
-V.addEventListener('timeupdate',()=>{const e=curE;if(!e||thTried.has(e.id)||!thWant(e)||!V.videoWidth||!isFinite(V.duration)||V.currentTime<thAt(V.duration))return;thTried.add(e.id);try{const c=thCapture(V);if(c.lum>20)thBlob(c.cv).then(b=>b&&thSave(e.id,b))}catch(x){}});
 // ---------- cache daftar judul: cek perubahan Drive dulu, scan ulang hanya kalau ada yang berubah ----------
 const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='',cFD=[],cT=0,libBusy=null,libChk=0;
 function saveCache(){const o={v:2,root:cfg.root,t:cT,S,BN,CT,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o))}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:S.map(({infoRaw,...x})=>x)}))}catch(x){}}}
@@ -855,7 +823,7 @@ if(!nt)return true;cTok=nt;return false}
 function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!S.length?true:await drvChanged().catch(()=>null);
 if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
-function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();thRun()})}
+function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll()})}
 async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
 // ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
@@ -893,13 +861,13 @@ const r=await cdInfo(e),b=cdBad(r);if(curE!==e)return;
 if(b.v.length||b.a.length)return cdMsg('Codec file ini nggak didukung di perangkat ini.',`File ini pakai ${[...b.v,...b.a].map(cdName).join(', ')}, yang nggak bisa diputar browser di perangkat ini.`,e.id);
 cdMsg('Video ini nggak bisa diputar di browser.','Biasanya karena codec yang nggak didukung (misalnya HEVC 10-bit), atau Drive belum selesai memproses file yang baru diunggah.',e.id)}
 
-async function boot(){showScr('loading');await thLoad();thMap();
+async function boot(){showScr('loading');
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){showScr('login');return}
 sendTok();
 try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}});if(r.ok){const j=await r.json();user=j.email||j.name}}catch(e){}
 $('av').textContent=(user||'?')[0].toUpperCase();
-const c=ld('lk2_cache',null);if(c?.S?.length){S=c.S;BN=c.BN||[];CT=c.CT||[];thNorm();if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
+const c=ld('lk2_cache',null);if(c?.S?.length){S=c.S;BN=c.BN||[];CT=c.CT||[];if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
 try{libChk=Date.now();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib()}
 catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}}}
 // ---------- pemutar audio ala Spotify (ASMR) ----------
