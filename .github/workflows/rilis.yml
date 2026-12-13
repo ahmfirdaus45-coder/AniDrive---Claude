@@ -1,0 +1,38 @@
+name: Rilis APK
+
+# Disetujui pemilik repo: setiap ada APK baru di folder rilis/, buat GitHub Release (tag vX.Y) dan lampirkan APK-nya.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'rilis/*.apk'
+      - '.github/workflows/rilis.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rilis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buat atau perbarui release untuk setiap APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          for apk in rilis/AniDrive-*.apk; do
+            [ -f "$apk" ] || continue
+            ver=$(basename "$apk" .apk | sed 's/^AniDrive-//')
+            tag="v$ver"
+            sum=$(sha256sum "$apk" | cut -d' ' -f1)
+            printf 'Aplikasi Android AniDrive versi %s.\n\n**Pasang:** unduh `%s` di bagian Assets, buka di HP, izinkan pemasangan dari sumber ini.\n\n- Isi aplikasi diambil langsung dari https://layarku-mocha.vercel.app, jadi fitur dan perbaikan terbaru masuk otomatis tanpa APK baru.\n- SHA-256 file: `%s`\n- Sertifikat penandatangan: `AE:4C:42:BF:2D:89:F9:56:5B:8D:D3:AA:14:E5:35:C9:B7:81:30:18:B4:7A:A5:17:81:D3:BA:B8:F2:32:BB:A2`\n' "$ver" "$(basename "$apk")" "$sum" > notes.md
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" "$apk" --clobber
+            else
+              gh release create "$tag" "$apk" --title "AniDrive $ver" --notes-file notes.md --target "$GITHUB_SHA"
+            fi
+          done
+          latest=$(ls rilis/AniDrive-*.apk | sed 's/.*AniDrive-//;s/\.apk$//' | sort -V | tail -1)
+          gh release edit "v$latest" --latest

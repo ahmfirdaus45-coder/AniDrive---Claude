@@ -1,0 +1,32 @@
+name: Ekstrak subtitle
+
+# Robot subtitle AniDrive (disetujui pemilik repo): keluarkan subtitel teks dari video di Drive
+# menjadi file .ass/.srt terpisah di folder yang sama.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      max_files:
+        description: 'Jumlah video maksimal per putaran'
+        default: '8'
+
+concurrency:
+  group: ekstrak-subtitle
+  cancel-in-progress: false
+
+jobs:
+  ekstrak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - name: Jalankan robot
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          MAX_FILES: ${{ github.event.inputs.max_files || '8' }}
+        run: pip install -q requests && python scripts/extract_subs.py
