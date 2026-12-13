@@ -436,6 +436,11 @@ S=res.filter(s=>s.eps.length);CT=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeri
 function mkSeries(f,k,cat){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
 const cover=pick(/^(cover|poster)\b/i)||img[0],banner=null,info=k.find(x=>/^info\.txt$/i.test(x.name.trim()));
 const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
+// subtitel yang namanya tidak cocok dengan video mana pun (mis. "eng.ass"): satu video → pakai untuk video itu; banyak video → cocokkan nomor episode
+{const used=new Set(eps.flatMap(e=>e.subs.map(x=>x.id)));const lone=subf.filter(x=>!used.has(x.id)&&!k.some(v=>isMedF(v)&&base(x.name).startsWith(base(v.name))));
+const lab=n=>{const b=base(n).split(/[\s._-]+/).filter(Boolean),l=b[b.length-1]||'';return (/^[a-z]{2,3}$/i.test(l)?l.toUpperCase():b.join(' ').replace(/^./,c=>c.toUpperCase()))||'Subtitel'};
+const mk=x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:lab(x.name)});
+if(eps.length===1)eps[0].subs.push(...lone.map(mk));else lone.forEach(x=>{const n=(x.name.match(/(\d+)/)||[])[1];const e=n&&eps.find(e=>e.n===+n);if(e)e.subs.push(mk(x))})}
 return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoText:'',added:f.createdTime,eps}}
 const dimg=id=>id?`/drive/${encodeURIComponent(id)}`:'';
 const epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]};
