@@ -8,12 +8,14 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/icon-64.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script>try{if((document.referrer||'').startsWith('android-app://com.anidrive.app'))sessionStorage.setItem('lk2_app','1');if(sessionStorage.getItem('lk2_app')||matchMedia('(display-mode: fullscreen)').matches)document.documentElement.classList.add('appfs')}catch(e){}</script>
+<script>(function(){const H=document.documentElement,chk=()=>{try{const sc=window.screen,full=!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches&&sc&&sc.height>0&&Math.max(innerHeight,innerWidth)>=Math.max(sc.height,sc.width)-2&&Math.min(innerHeight,innerWidth)>=Math.min(sc.height,sc.width)-2;
+if((document.referrer||'').startsWith('android-app://com.anidrive.app')||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||full)sessionStorage.setItem('lk2_app','1');
+if(sessionStorage.getItem('lk2_app'))H.classList.add('appfs')}catch(e){}};chk();addEventListener('resize',chk);addEventListener('load',chk)})()</script>
 <script>try{if(localStorage.getItem('lk2_theme')==='"light"')document.documentElement.classList.add('light')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}html.appfs{--st:0px;--sb:0px}
+:root{--st:0px;--sb:0px}@supports(-webkit-touch-callout:none){:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}}html.appfs{--st:0px;--sb:0px}
 :root{--bg:#0f0c14;--card:#1b1622;--ink:#f4eff8;--mute:#bcb4c6;--acc:#ff5a4e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(80px + var(--sb))}
@@ -556,9 +558,9 @@ $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.t
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 nxCancel=false;skipDone=false;$('skipi').classList.remove('on');renderNx();V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length)loadSub(e.subs[0]);$('pnext').disabled=!s.eps[s.eps.indexOf(e)+1];closePanel(1);
 V.play().catch(()=>{});wake()}
-const IS_APP=document.documentElement.classList.contains('appfs');
-function goFull(){$('player').scrollTop=0;if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(IS_APP){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
-let quietFs=false;function exitFull(){$('player').classList.remove('land','zoom');$('player').scrollLeft=0;try{if(document.fullscreenElement&&!IS_APP){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
+const appNow=()=>document.documentElement.classList.contains('appfs');
+function goFull(){$('player').scrollTop=0;if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(appNow()){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
+let quietFs=false;function exitFull(){$('player').classList.remove('land','zoom');$('player').scrollLeft=0;try{if(document.fullscreenElement&&!appNow()){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
 $('pinfo').addEventListener('click',e=>{if(e.target.id==='psyn'){e.target.classList.toggle('open');return}const b=e.target.closest('[data-s]');if(!b)return;e.stopPropagation();const id=b.dataset.s;saveProg(1);if(topNav()?.t==='player'){afterPop=()=>openSeries(id);history.back()}else{closeP();openSeries(id)}});
 function renderPinfo(){const s=curS,e=curE,i=s.eps.indexOf(e),nx=s.eps[i+1],po=posterSrc(s),inL=list.includes(s.id),d=e.dur||V.duration||0,syn=s.infoText||'';
 const epRow=(x,big)=>{const p=prog[x.id],dd=x.dur||p?.d||0,pct=p&&dd?Math.min(100,p.t/dd*100):0;return `<li><button class="ep${x===e?' cur':''}${big?' nx':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||po,'','',po)||phTag(s,1)}${x===e?'':`<span class="pl">${PLAY}</span>`}${dd?`<span class="dur">${fmt(dd)}</span>`:''}${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${s.eps.length>1?(s.eps.indexOf(x)+1)+'. ':''}${esc(x.name)}</b><small>${x===e?'Sedang diputar':x!==e&&p?.done?'✓ Sudah ditonton':p?.t>15?'Sisa '+fmt(dd-p.t):''}</small></span></button></li>`};
@@ -738,9 +740,9 @@ if(navigator.mediaSession){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setA
 addEventListener('pagehide',()=>saveA(1));
 // ---------- aplikasi: pulihkan layar penuh setelah balik dari aplikasi lain ----------
 // Chrome di dalam aplikasi kadang memunculkan status bar lagi setelah di-resume; muat ulang halaman memperbaikinya.
-if(IS_APP){const gap=()=>{const sw=window.screen.width,sh=window.screen.height,iw=innerWidth,ih=innerHeight;return Math.max(0,Math.max(sw,sh)-Math.max(iw,ih))+Math.max(0,Math.min(sw,sh)-Math.min(iw,ih))};
+{const gap=()=>{const sw=window.screen.width,sh=window.screen.height,iw=innerWidth,ih=innerHeight;return Math.max(0,Math.max(sw,sh)-Math.max(iw,ih))+Math.max(0,Math.min(sw,sh)-Math.min(iw,ih))};
 let minGap=gap(),chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'');
-const fix=()=>{if(document.hidden||typing()||(AE&&!A.paused))return;const g=gap();if(g<=minGap+16)return;const last=+(sessionStorage.getItem('lk2_rl')||0);if(Date.now()-last<15000)return;sessionStorage.setItem('lk2_rl',Date.now());saveNav();location.reload()};
+const fix=()=>{if(!appNow()||document.hidden||typing()||(AE&&!A.paused))return;const g=gap();if(g<=minGap+16)return;const last=+(sessionStorage.getItem('lk2_rl')||0);if(Date.now()-last<15000)return;sessionStorage.setItem('lk2_rl',Date.now());saveNav();location.reload()};
 const watch=d=>{clearTimeout(chkT);chkT=setTimeout(fix,d)};
 addEventListener('resize',()=>{const g=gap();if(g<minGap)minGap=g;if(!typing())watch(3500)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch(1200)});
