@@ -944,9 +944,14 @@ let THUMB=ld('lk2_thumbs',{}),thQ=[],thBusy=false,thTried=new Set(),thLoaded=fal
 function applyThumbs(){let ch=false;for(const s of S)for(const e of s.eps){const id=THUMB[e.id];if(id&&e.thumb!==dimg(id)){e.thumb=dimg(id);ch=true}}return ch}
 async function thumbsLoad(){try{await ensureToken();const m={};let pt='';do{const u=new URL(API);u.searchParams.set('spaces','appDataFolder');u.searchParams.set('q',"name contains 'thumb-' and trashed=false");u.searchParams.set('fields','nextPageToken,files(id,name)');u.searchParams.set('pageSize','1000');if(pt)u.searchParams.set('pageToken',pt);
 const r=await fetch(u,{headers:auth()});if(!r.ok)return;const j=await r.json();for(const f of j.files||[]){const k=f.name.replace(/^thumb-/,'').replace(/\.jpg$/,'');m[k]=f.id}pt=j.nextPageToken}while(pt);
-THUMB=m;sv('lk2_thumbs',THUMB);thLoaded=true;if(applyThumbs()){renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw()}}catch(e){}}
+THUMB=m;sv('lk2_thumbs',THUMB);thLoaded=true;setTimeout(thAll,4000);if(applyThumbs()){renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw()}}catch(e){}}
 function thumbQueueFor(sid){const s=S.find(x=>x.id===sid);if(!s||saver||isAsmr(s))return;for(const e of s.eps)if(!e.aud&&!THUMB[e.id]&&!thTried.has(e.id)&&!thQ.includes(e.id))thQ.push(e.id);thRun()}
-async function thRun(){if(thBusy||!thQ.length)return;thBusy=true;while(thQ.length){if($('player').classList.contains('on')||(AE&&!A.paused)){await new Promise(r=>setTimeout(r,5000));continue}const id=thQ.shift();thTried.add(id);try{await thMake(id)}catch(e){}}thBusy=false}
+const thNetOk=()=>{const c=navigator.connection;if(!c)return true;if(c.saveData)return false;return c.type?!/cellular/.test(c.type):true};
+// antre semua judul (yang sedang ditonton & Daftarku duluan) saat aplikasi terbuka dan tidak dipakai menonton
+function thAll(){if(saver||!thLoaded)return;const ord=S.filter(s=>!isAsmr(s)).map(s=>[s,(s.eps.some(e=>prog[e.id]&&!prog[e.id].done)?2:0)+(list.includes(s.id)?1:0)]).sort((a,b)=>b[1]-a[1]);
+for(const[s]of ord)for(const e of s.eps)if(!e.aud&&!THUMB[e.id]&&!thTried.has(e.id)&&!thQ.includes(e.id))thQ.push(e.id);thRun()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(thAll,3000)});
+async function thRun(){if(thBusy||!thQ.length)return;thBusy=true;while(thQ.length){if(saver||document.hidden||!thNetOk()||$('player').classList.contains('on')||(AE&&!A.paused)||curView==='clip'){if(document.hidden||saver||!thNetOk())break;await new Promise(r=>setTimeout(r,5000));continue}const id=thQ.shift();thTried.add(id);try{await thMake(id)}catch(e){}await new Promise(r=>setTimeout(r,1500))}thBusy=false}
 function thGrab(id){return new Promise((res,rej)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';let tries=0;const done=x=>{clearTimeout(to);v.removeAttribute('src');v.load();x};const to=setTimeout(()=>done(rej('timeout')),25000);
 v.onerror=()=>done(rej('err'));v.onloadedmetadata=()=>{if(!v.duration||!isFinite(v.duration)||!v.videoWidth)return done(rej('meta'));v.currentTime=v.duration*.3};
 v.onseeked=()=>{const w=480,h=Math.round(w*v.videoHeight/v.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(v,0,0,w,h);
