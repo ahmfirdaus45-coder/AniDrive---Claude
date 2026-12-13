@@ -1,6 +1,9 @@
-// Layarku service worker: streams Drive files into <video>/<img> with the user's OAuth token.
+// AniDrive service worker: streams Drive files into <video>/<img>/<audio> with the user's OAuth token,
+// serves downloaded (offline) files from cache with Range support, and keeps the app shell for offline use.
 let TOKEN = '';
 const TOK_CACHE = 'layarku-token';
+const OFF = 'ad-offline';
+const SHELL = 'ad-shell';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -22,11 +25,44 @@ async function getToken() {
   return TOKEN;
 }
 
+async function fromOffline(id, req) {
+  try {
+    const c = await caches.open(OFF);
+    const hit = await c.match('/drive/' + id);
+    if (!hit) return null;
+    const range = req.headers.get('Range');
+    const blob = await hit.blob();
+    const type = hit.headers.get('Content-Type') || blob.type || 'application/octet-stream';
+    if (!range) return new Response(blob, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(blob.size), 'Accept-Ranges': 'bytes' } });
+    const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+    let a = m[1] ? +m[1] : 0, b = m[2] ? +m[2] : blob.size - 1;
+    if (!m[1] && m[2]) { a = Math.max(0, blob.size - +m[2]); b = blob.size - 1; }
+    b = Math.min(b, blob.size - 1);
+    return new Response(blob.slice(a, b + 1, type), { status: 206, headers: { 'Content-Type': type, 'Content-Range': `bytes ${a}-${b}/${blob.size}`, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } });
+  } catch (e) { return null; }
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith('/drive/')) return;
+  if (url.origin !== self.location.origin) return;
+  if (e.request.mode === 'navigate' && url.pathname === '/') {
+    e.respondWith((async () => {
+      try {
+        const r = await fetch(e.request);
+        if (r.ok) { const c = await caches.open(SHELL); c.put('/', r.clone()); }
+        return r;
+      } catch (err) {
+        const c = await caches.open(SHELL);
+        return (await c.match('/')) || Response.error();
+      }
+    })());
+    return;
+  }
+  if (!url.pathname.startsWith('/drive/')) return;
   const id = url.pathname.slice(7).replace(/[^\w-]/g, '');
   e.respondWith((async () => {
+    const off = await fromOffline(id, e.request);
+    if (off) return off;
     const tok = await getToken();
     const headers = new Headers({ Authorization: 'Bearer ' + tok });
     const range = e.request.headers.get('Range');
