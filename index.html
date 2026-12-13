@@ -741,12 +741,14 @@ addEventListener('pagehide',()=>saveA(1));
 // ---------- aplikasi: pulihkan layar penuh setelah balik dari aplikasi lain ----------
 // Chrome di dalam aplikasi kadang memunculkan status bar lagi setelah di-resume; muat ulang halaman memperbaikinya.
 {const gap=()=>{const sw=window.screen.width,sh=window.screen.height,iw=innerWidth,ih=innerHeight;return Math.max(0,Math.max(sw,sh)-Math.max(iw,ih))+Math.max(0,Math.min(sw,sh)-Math.min(iw,ih))};
-let minGap=gap(),chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'');
-const fix=()=>{if(!appNow()||document.hidden||typing()||(AE&&!A.paused))return;const g=gap();if(g<=minGap+16)return;const last=+(sessionStorage.getItem('lk2_rl')||0);if(Date.now()-last<15000)return;sessionStorage.setItem('lk2_rl',Date.now());saveNav();location.reload()};
+// Di aplikasi, layar seharusnya penuh (gap ~0). Kalau status bar tetap tampil (gap besar) beberapa detik, muat ulang — itu yang memulihkan mode penuh.
+let chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''),ss=sessionStorage;
+const fix=()=>{if(!appNow()||document.hidden||document.fullscreenElement)return;const g=gap();if(g<=16){ss.setItem('lk2_rlc','0');return}if(typing()||(AE&&!A.paused))return;
+const n=+(ss.getItem('lk2_rlc')||0),last=+(ss.getItem('lk2_rl')||0);if(n>=3||Date.now()-last<8000)return;ss.setItem('lk2_rlc',n+1);ss.setItem('lk2_rl',Date.now());saveNav();location.reload()};
 const watch=d=>{clearTimeout(chkT);chkT=setTimeout(fix,d)};
-addEventListener('resize',()=>{const g=gap();if(g<minGap)minGap=g;if(!typing())watch(3500)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch(1200)});
-addEventListener('pageshow',()=>watch(1200));setTimeout(()=>{minGap=Math.min(minGap,gap());watch(400)},2500)}
+addEventListener('resize',()=>{if(!typing())watch(3000)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch(1500)});
+addEventListener('pageshow',()=>watch(1500));setTimeout(()=>watch(0),2000)}
 (async()=>{if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller&&!sessionStorage.getItem('lk2_r')){sessionStorage.setItem('lk2_r',1);location.reload();return}}catch(e){}}
 navigator.serviceWorker?.addEventListener('controllerchange',sendTok);
 if(!cfg.cid)return showSetup();if(ld('lk2_signed',0))boot();else showScr('login')})();
