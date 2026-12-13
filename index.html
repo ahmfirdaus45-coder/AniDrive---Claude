@@ -223,7 +223,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 
 <style>
 .player{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}.player.on{display:flex}
-.vbox{position:relative;overflow:hidden;flex:none;width:100%;aspect-ratio:16/9;max-height:100vh;background:#000;margin-top:var(--st)}
+.vbox{position:relative;overflow:hidden;flex:none;width:100%;aspect-ratio:16/10;max-height:100vh;background:#000;margin-top:var(--st)}
 .vbox video{position:absolute;inset:0;width:100%;height:100%;background:#000}
 .player.land{overflow:hidden}
 .player.land .vbox{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;max-height:none;margin:0;z-index:5}
@@ -282,7 +282,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .player:not(.land) .nxc,.player:not(.land) .skipi{bottom:96px;right:10px;transform:scale(.85);transform-origin:bottom right}
 .player.land .nxc,.player.land .skipi{bottom:118px;right:24px}
 .player.locked .nxc,.player.locked .skipi{display:none}
-.player.zoom video{object-fit:cover}.player.land{overflow:hidden;touch-action:none}.player{--pbg:var(--bg)}.player:not(.land){padding-top:calc(48px + var(--st))}.player:not(.land) .vbox{position:sticky;top:0;z-index:4;margin-top:0;box-shadow:0 calc(-48px - var(--st)) 0 0 var(--pbg)}.player.land .pinfo{display:none!important}
+.player.zoom video{object-fit:cover}.player.land{overflow:hidden;touch-action:none}.player{--pbg:var(--bg)}.player:not(.land){padding-top:calc(48px + var(--st))}.player:not(.land) video{object-fit:cover}.player:not(.land) .vbox{position:sticky;top:0;z-index:4;margin-top:0;box-shadow:0 calc(-48px - var(--st)) 0 0 var(--pbg)}.player.land .pinfo{display:none!important}
 .mp{position:fixed;inset:0;z-index:58;background:#121212;color:#fff;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 .mp.on{transform:none;visibility:visible}
 .mpbg{position:absolute;inset:0;background:linear-gradient(180deg,rgb(var(--mc,90 60 120)) 0%,rgb(var(--mc,90 60 120) / .55) 38%,#121212 82%);transition:background .6s}
