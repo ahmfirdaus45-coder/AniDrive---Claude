@@ -504,7 +504,7 @@ const loose=top.filter(f=>f.mimeType.startsWith('video/')||VIDEXT.test(f.name));
 const isVid=x=>x.mimeType.startsWith('video/')||VIDEXT.test(x.name),isDir=x=>x.mimeType==='application/vnd.google-apps.folder';
 const res=(await Promise.all(folders.map(async f=>{const k=await ch(f.id);
 if(FLAT_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/'));
-return k.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name));const s=mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...subsFor(v,k.filter(x=>SUBEXT.test(x.name))).map(x=>k.find(f=>f.id===x.id))],cat);s.wide=1;return s})}
+return k.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name));const s=mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[]),...subsFor(v,k.filter(x=>SUBEXT.test(x.name))).map(x=>k.find(f=>f.id===x.id))],cat);s.wide=1;return s})}
 if(MOVIE_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/')),sub=k.filter(x=>SUBEXT.test(x.name));
 const one=k.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name));return mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[]),...subsFor(v,sub).map(x=>k.find(f=>f.id===x.id))],cat)});
 return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))]}
@@ -770,7 +770,7 @@ ${al?.g?.length?`<div class="gch">${al.g.map(g=>`<button data-gen="${esc(g)}">${
 ${r>0?`<div class="rbadge"><span>${THF}</span>${r===2?'Paling kamu sukai':'Kamu suka ini'}</div>`:''}
 <button class="b wb" data-play="${esc(nx.id)}">${PLAY}${part?'Lanjut':'Putar'}</button>${s.yt?`<a class="b gb" href="https://www.youtube.com/playlist?list=${esc(s.id.slice(4))}" target="_blank" rel="noopener">Buka di YouTube</a>`:`<a class="b gb" href="${dlUrl(nx.id)}" target="_blank" rel="noopener">${DL}Download${one?'':' '+esc(short(nx))}</a>`}
 ${one||/^(ep(isode)?|trek|track)?[\s.]*\d+$/i.test(nx.name.trim())?'':`<div class="curep">${esc(short(nx))} “${esc(nx.name)}”</div>`}${part&&d?`<div class="prow"><div class="pbar"><i style="width:${Math.min(100,p.t/d*100)}%"></i></div><span>Tersisa ${Math.max(1,Math.round((d-p.t)/60))}m</span></div>`:''}
-${s.infoText||al?.d?`<div class="dsyn${synOpen===s.id?' open':''}"><p id="dsynp">${esc(s.infoText||al.d)}</p><button class="dsynb" data-synt hidden>${synOpen===s.id?'Lebih sedikit':'Selengkapnya'}</button></div>`:''}${al?.st?.length||AL_STS[al?.ss]?`<div class="dstu">${al.st?.length?`<span>Studio <b>${al.st.map(esc).join(', ')}</b></span>`:''}${AL_STS[al.ss]?`<span>${AL_STS[al.ss]}</span>`:''}</div>`:''}
+${s.infoText||al?.d?`<div class="dsyn${synOpen===s.id?' open':''}"><p id="dsynp">${esc(s.infoText||al.d)}</p><button class="dsynb" data-synt hidden>${synOpen===s.id?'Lebih sedikit':'Selengkapnya'}</button></div>`:''}${al?.st?.length||AL_STS[al?.ss]?`<div class="dstu">${al.st?.length?`<span>Studio <b>${al.st.map(esc).join(', ')}</b></span>`:''}${AL_STS[al.ss]?`<span>${AL_STS[al.ss]}</span>`:''}</div>`:''}${al?.cs?.length?`<div class="dstu"><span>Pemeran <b>${al.cs.map(esc).join(', ')}</b></span></div>`:''}
 <div class="acts"><button data-tog="${esc(s.id)}">${inL?CHECK:PLUS}<span>Daftar Saya</span></button><button data-rpop>${r!=null?RI[r]:THUP}<span>${r!=null?RL[r]:'Nilai'}</span></button>${isAsmr(s)?`<button data-aq="${esc(s.id)}">${QADD}<span>Antrean</span></button>`:`<button data-share>${SHARE}<span>Bagikan</span></button>`}${one||s.yt?'':`<a href="https://drive.google.com/drive/folders/${esc(s.id)}" target="_blank" rel="noopener">${DL}<span>Download Semua</span></a>`}</div>
 <div class="rpop" id="rpop" hidden>${rateBtns(s.id,1)}</div>
 ${!s.wide&&s.cover?`<button class="pin" data-pin="${esc(s.id)}">${feat.includes(s.id)?'★ Tampil di sorotan beranda':'☆ Tampilkan di sorotan beranda'}</button>`:''}
@@ -1089,7 +1089,11 @@ if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n
 const AL_F='id idMal title{romaji english native} synonyms coverImage{extraLarge large} description(asHtml:false) genres averageScore seasonYear startDate{year} format episodes status studios(isMain:true){nodes{name}}',AL_Q='query($q:String){Page(perPage:8){media(search:$q,type:ANIME,sort:SEARCH_MATCH){'+AL_F+'}}}';
 let AL=ld('lk2_al',{}),alRun=false,alAgain=false;
 const alName=s=>s.fn||s.title||'',alSkip=s=>s.aud||s.wide||s.id===cfg.root||[...FLAT_CATS,...AUD_CATS].includes((s.cat||'').trim().toLowerCase());
-const alOf=s=>{const x=AL[s.id];return x&&x.m&&x.n===alName(s)&&!alSkip(s)?x.m:null};
+// kategori Sex: keterangan dari TMDB lewat fungsi server /api/tmdb (kunci API di Vercel, tidak pernah ke browser)
+let TM=ld('lk2_tm',{}),tmRun=false,tmOff=0;
+const tmCat=s=>!s.aud&&(s.cat||'').trim().toLowerCase()==='sex';
+const tmOf=s=>{const x=TM[s.id],m=x&&x.m&&x.n===alName(s)?x.m:null;return m?{...m,p:s.eps[0]?.thumb?'':(s.wide?m.b||m.p:m.p)}:null};
+const alOf=s=>{if(tmCat(s))return tmOf(s);const x=AL[s.id];return x&&x.m&&x.n===alName(s)&&!alSkip(s)?x.m:null};
 function alClean(n){const y=(n.match(/(?:^|[^\d])((?:19[5-9]|20[0-4])\d)(?!\d)/)||[])[1]||'';
 const q=n.replace(/\.(mkv|mp4|m4v|webm|mov|avi|ts)\s*$/i,'').replace(/\[[^\]]*\]|\{[^}]*\}|【[^】]*】/g,' ').replace(/\(([^)]*)\)/g,(a,b)=>/\d{3,4}p|\b(bd|web|x26[45]|hevc|sub|dub|batch|(19|20)\d\d)\b/i.test(b)?' ':a)
 .replace(/\b(2160p|1080p|720p|480p|4k|uhd|bd(rip)?|blu-?ray|web(-?dl|rip)?|x26[45]|h\.?26[45]|hevc|avc|aac|flac|10-?bit|8-?bit|dual[ -]audio|batch|complete|sub(title)?s?[ -]?indo(nesia)?|eng(lish)?[ -]?sub|multi[ -]?sub)\b/gi,' ')
@@ -1141,6 +1145,14 @@ const pre2=new Map();if(pre.size)for(const s of yq){if(alDone(s)||!pre.has(s.id)
 for(const s of todo){if(alDone(s))continue;const nm=alName(s);let m=null,stop=false;if(s.alq?.length){try{m=await ytFind(s,pre.get(s.id),pre2.get(s.id))}catch(e){stop=true}}else for(const cn of [nm]){const{q,y}=alClean(cn);
 if(q.length>=2){try{m=alPick(await alFetch(q),q,y);const q2=q.replace(/\s*\b(?:season|s)\s*\d+\b.*$/i,'').replace(/\s*\b(?:part|cour)\s*\d+\s*$/i,'').trim();if(!m&&q2&&q2!==q&&q2.length>=3){await alWait(2100);m=alPick(await alFetch(q2),q2,y)}}catch(e){stop=true;break}}if(m)break;await alWait(2100)}if(stop)break;
 AL[s.id]={n:nm,t:Date.now(),v:5,m:m?alMeta(m):null};sv('lk2_al',AL);if(s.yt&&m)ytFixTitles([s]);if(m&&++got%6===0)alUi();await alWait(2100)}}finally{alRun=false;sv('lk2_al',AL);if(got%6)alUi();if(alAgain){alAgain=false;setTimeout(alRunAll,1500)}}}
+const tmS=(v,n)=>typeof v==='string'?v.slice(0,n):'',tmA=(v,n)=>Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,n).map(x=>x.slice(0,80)):[],tmU=v=>/^https:\/\/image\.tmdb\.org\/t\/p\/\w+\/[\w.-]+$/.test(v||'')?v:'';
+const tmClean=m=>({id:tmS(m.id,20),t:tmS(m.t,120),p:tmU(m.p),b:tmU(m.b),d:tmS(m.d,3000),g:tmA(m.g,6),sc:+m.sc||0,y:+m.y||0,st:tmA(m.st,2),cs:tmA(m.cs,5),f:'MOVIE',ep:0,ss:'',x:1});
+// yang tidak ketemu dicoba lagi setelah 7 hari; kalau kunci belum dipasang, istirahat 6 jam
+async function tmRunAll(){if(tmRun||!SA.length||!navigator.onLine||Date.now()<tmOff)return;tmRun=true;let got=0;try{const ids=new Set(SA.map(s=>s.id));Object.keys(TM).forEach(k=>{if(!ids.has(k))delete TM[k]});
+for(const s of S.filter(tmCat)){const nm=alName(s),x=TM[s.id];if(x&&x.n===nm&&(x.m||Date.now()-x.t<7*864e5))continue;const{q,y}=alClean(nm);if(q.length<2)continue;
+let r;try{r=await fetch('/api/tmdb?q='+encodeURIComponent(q)+(y?'&y='+y:''))}catch(e){break}
+if(r.status===503||r.status===404||r.status===403){tmOff=Date.now()+6*36e5;break}if(!r.ok)break;const j=await r.json().catch(()=>null);if(!j)break;
+TM[s.id]={n:nm,t:Date.now(),m:j.m&&typeof j.m==='object'?tmClean(j.m):null};sv('lk2_tm',TM);if(TM[s.id].m&&++got%6===0)alUi();await alWait(250)}}finally{tmRun=false;if(got%6)alUi()}}
 // ---------- cache daftar judul: cek perubahan Drive dulu, scan ulang hanya kalau ada yang berubah ----------
 const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='',cFD=[],cT=0,libBusy=null,libChk=0;
 function saveCache(){const o={v:2,root:cfg.root,t:cT,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o))}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}))}catch(x){}}}
@@ -1154,7 +1166,7 @@ if(!nt)return true;cTok=nt;return false}
 function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
 if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
-function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll()});setTimeout(thAll,2000)}
+function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000)}
 async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();thlRefresh().catch(()=>{});try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
 // ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
