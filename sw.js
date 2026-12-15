@@ -4,6 +4,7 @@ let TOKEN = '';
 const TOK_CACHE = 'layarku-token';
 const OFF = 'ad-offline';
 const SHELL = 'ad-shell';
+const DRIVE_DEST = new Set(['', 'video', 'audio', 'image', 'track']);
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -59,6 +60,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (!url.pathname.startsWith('/drive/')) return;
+  // File Drive hanya boleh dimuat sebagai video/audio/gambar/subtitel atau lewat fetch() aplikasi,
+  // jangan pernah dibuka sebagai halaman (dokumen/iframe/objek). Kalau dibuka sebagai halaman, file HTML
+  // di Drive akan berjalan di domain AniDrive dan bisa membaca token login.
+  if (!DRIVE_DEST.has(e.request.destination) || e.request.mode === 'navigate') return;
   const id = url.pathname.slice(7).replace(/[^\w-]/g, '');
   e.respondWith((async () => {
     const off = await fromOffline(id, e.request);

@@ -1,2 +1,6 @@
 android
 rilis
+scripts
+.github
+*.md
+.gitignore
