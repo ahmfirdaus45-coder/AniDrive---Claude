@@ -12,8 +12,10 @@
 if((document.referrer||'').startsWith('android-app://com.anidrive.app')||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||full)sessionStorage.setItem('lk2_app','1');
 if(sessionStorage.getItem('lk2_app'))H.classList.add('appfs')}catch(e){}};chk();addEventListener('resize',chk);addEventListener('load',chk)})()</script>
 <script>try{if(localStorage.getItem('lk2_theme')==='"light"')document.documentElement.classList.add('light')}catch(e){}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://www.googleapis.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.googleapis.com" crossorigin><link rel="preconnect" href="https://lh3.googleusercontent.com">
+<!-- font dimuat tanpa menahan tampilan pertama: teks langsung muncul dengan font cadangan, lalu berganti ke Outfit -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--st:0px;--sb:0px}@supports(-webkit-touch-callout:none){:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}}html.appfs{--st:10px;--sb:0px}
 :root{--bg:#050b0d;--card:#12242a;--ink:#f2f6f7;--mute:#a9babd;--acc:#ff5a4e}
@@ -180,6 +182,17 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#222;border-radius:24px;padding:0 22px;font-weight:600;min-height:48px}
 .spin{width:36px;height:36px;border:3px solid #ffffff30;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:40vh auto 12px}
 @keyframes sp{to{transform:rotate(1turn)}}
+/* kerangka beranda saat memuat pertama kali (gantinya spinner) */
+.lsk-t{margin:0;padding:calc(env(safe-area-inset-top) + 74px) 16px 10px;color:var(--mute);font-size:14px}
+#loading:not([hidden]){height:100vh;height:100dvh;overflow:hidden}
+.lsk{padding:0 16px;overflow:hidden}
+.lsk-h,.lsk-l,.lsk-r i{display:block;border-radius:10px;background:linear-gradient(100deg,#ffffff0c 30%,#ffffff1e 50%,#ffffff0c 70%) 0 0/300% 100%;animation:shim 1.2s linear infinite}
+html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-gradient(100deg,#0000000a 30%,#00000017 50%,#0000000a 70%)}
+.lsk-h{aspect-ratio:16/9;max-height:52vh;width:100%;margin-bottom:22px}
+.lsk-l{width:140px;height:18px;margin:6px 0 12px}
+.lsk-r{display:flex;gap:10px;margin-bottom:24px}
+.lsk-r i{flex:0 0 clamp(104px,28vw,170px);aspect-ratio:2/3}
+@media (min-width:760px){.lsk{padding:0 4vw}.lsk-t{padding-left:4vw}.lsk-h{max-height:60vh}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <section class="gate" id="setup" hidden>
@@ -202,7 +215,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 <button class="gbtn" id="signin"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Masuk dengan Google</button>
 <p style="font-size:14px;color:var(--mute);margin-top:18px"><button class="b" id="tosetup" style="min-height:40px;padding:0 14px">Ubah pengaturan</button></p>
 </section>
-<div id="loading" hidden><div class="spin"></div><p style="text-align:center;color:var(--mute)" id="ltxt">Memuat Drive…</p></div>
+<div id="loading" hidden aria-busy="true"><p class="lsk-t" id="ltxt" role="status">Memuat Drive…</p><div class="lsk" aria-hidden="true"><div class="lsk-h"></div><div class="lsk-l"></div><div class="lsk-r"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="lsk-l"></div><div class="lsk-r"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
 
 <main id="app" hidden>
 <section id="home"><div class="chips" id="chips"></div><div id="hero"></div><div id="rows"></div><div class="note" id="sync"></div></section>
@@ -524,8 +537,14 @@ $('signin').onclick=async()=>{$('lerr').textContent='';try{await requestToken(us
 setInterval(()=>{if(token&&Date.now()>tokExp-60000)requestToken('').catch(()=>{})},60000);
 
 // ---------- drive ----------
-async function api(path,params,rt){await ensureToken();const u=new URL(/^https:/.test(path)?path:API+path);Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
-const r=await fetch(u,{headers:{Authorization:'Bearer '+token}});if(r.status===401&&!rt){token=null;await ensureToken();return api(path,params,1)}if(!r.ok)throw new Error('Drive '+r.status);return path.includes('alt=media')||params?.alt?r:r.json()}
+// Drive kadang membalas 429/5xx atau 403 rateLimit kalau banyak folder dibaca bersamaan, atau koneksi putus sebentar:
+// coba lagi otomatis (maks. 3x, jeda makin lama) supaya satu permintaan gagal tidak menggagalkan seluruh sinkron.
+const apiWait=n=>new Promise(r=>setTimeout(r,500*2**n+Math.random()*300));
+async function apiRL(r){try{const j=await r.clone().json();return /rateLimit|backendError/i.test(j?.error?.errors?.[0]?.reason||'')}catch(e){return false}}
+async function api(path,params,rt,n=0){await ensureToken();const u=new URL(/^https:/.test(path)?path:API+path);Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
+let r;try{r=await fetch(u,{headers:{Authorization:'Bearer '+token}})}catch(e){if(n<3&&navigator.onLine!==false){await apiWait(n);return api(path,params,rt,n+1)}throw e}
+if(r.status===401&&!rt){token=null;await ensureToken();return api(path,params,1,n)}
+if(!r.ok){if(n<3&&(r.status===429||r.status>=500||r.status===403&&await apiRL(r))){await apiWait(n);return api(path,params,rt,n+1)}throw new Error('Drive '+r.status)}return path.includes('alt=media')||params?.alt?r:r.json()}
 async function children(id){let out=[],pt='';do{const j=await api('',{q:`'${id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,createdTime,modifiedTime,thumbnailLink,hasThumbnail,size,videoMediaMetadata(durationMillis))',pageSize:1000,orderBy:'name_natural',...(pt?{pageToken:pt}:{})});out.push(...j.files);thlAdd(j.files);pt=j.nextPageToken}while(pt);return out}
 // file Drive bernama S02E05: season 2 episode 5, supaya season tidak tercampur
 const seOf=n=>{const m=n.match(/\bS(\d{1,2})\s*[._ -]?\s*E(\d{1,3})\b/i);return m?{ss:+m[1],n:+m[2]}:{}};
@@ -977,7 +996,7 @@ const pool=S.filter(x=>x.id!==s.id&&!isAsmr(x)&&!done(x)),same=pool.filter(x=>x.
 return src.slice().sort((a,b)=>(inprog(b)-inprog(a))||((rates[b.id]||0)-(rates[a.id]||0))||(sAdded(b)-sAdded(a)))[0]||null}
 function nxTarget(){const nx=nextOf();if(nx)return{s:curS,e:nx,lab:'Episode berikutnya'};const g=suggestFor(curS);return g?{s:g,e:nextEp(g),lab:'Tonton berikutnya'}:null}
 function renderNx(){const T=nxTarget(),c=$('nxc');c.classList.remove('on');if(!T){c.innerHTML='';return}const nx=T.e,po=posterSrc(T.s);c.innerHTML=`${imgTag(T.s===curS?(nx.thumb||po):(po||nx.thumb),'','',po)}<div><small>${T.lab}</small><b>${esc(T.s===curS?nx.name:T.s.title)}</b><span class="nxt" id="nxt"></span><div class="nxb"><button class="go" data-nx="go">${PLAY}Putar sekarang</button><button class="no" data-nx="no">Batal</button></div></div>`}
-function updExtras(){if(!curE||!V.duration)return;const rem=V.duration-V.currentTime,nx=nxTarget(),c=$('nxc');
+function updExtras(){if(!curE||!V.duration)return;const rem=V.duration-V.currentTime,nx=nxTarget(),c=$('nxc');nxWarm(nx,rem);
 const cs=nxStart(),left=cs==null?0:cs+NXS-V.currentTime;
 if(nx&&!nxCancel&&!nxFired&&cs!=null&&V.currentTime>=cs&&left>0){$('nxt').textContent=`Mulai dalam ${Math.ceil(left)} detik`;c.style.setProperty('--nxp',Math.min(100,(NXS-left)/NXS*100).toFixed(1)+'%');c.classList.add('on');nxShown=true}else c.classList.remove('on');
 if(nx&&nxShown&&!nxCancel&&!nxFired&&cs!=null&&left<=0&&left>-3&&rem>1&&!V.paused){nxFired=true;c.classList.remove('on');saveProg(1);toast(nx.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+nx.s.title);play(nx.e.id);return}
@@ -988,6 +1007,9 @@ if(!skipDone){if(im){if(t>=Math.max(0,im.s-1)&&t<im.e-2)return{k:'op',to:im.e,la
 if(!skipEd&&ed&&t>=ed.s&&t<ed.e-2&&!edCountdown())return{k:'ed',to:ed.e,lab:'Lewati Outro'};return null}
 // hitung mundur 10 detik mulai dari awal ending (data AniSkip, kalau ending-nya di ujung video) atau 10 detik sebelum video habis
 function nxStart(){const d=V.duration;if(!curE||!d||d<=60)return null;const ed=askPart('ed');return ed&&ed.e>=d-30&&ed.s<d-NXS?ed.s:Math.max(0,d-NXS)}
+// 60 detik sebelum episode habis: cek awal file episode berikutnya sekarang (sekalian menyimpan info codec-nya),
+// jadi saat episode berikutnya mulai, pemutar tidak berebut koneksi dengan pengecekan itu dan Drive sudah "hangat".
+let nxWarmed=null;function nxWarm(nx,rem){const e=nx?.e;if(!e||e.yt||e.aud||saver||rem>60||nxWarmed===e.id||!navigator.onLine)return;nxWarmed=e.id;cdInfo(e).catch(()=>{})}
 const edCountdown=()=>{const cs=nxStart();return!!nxTarget()&&!nxCancel&&!nxFired&&cs!=null&&V.currentTime>=cs};
 $('nxc').onclick=e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.stopPropagation();if(b.dataset.nx==='go'){const T=nxTarget();if(T){nxFired=true;saveProg(1);play(T.e.id)}}else{nxCancel=true;$('nxc').classList.remove('on');toast('Putar otomatis dibatalkan')}};
 $('skipi').onclick=e=>{e.stopPropagation();const sk=curS&&skipNow(V.currentTime);if(sk){if(sk.k==='ed'){skipEd=true;const T=nxTarget();if(sk.to>=(V.duration||0)-3&&T&&!nxCancel){saveProg(1);play(T.e.id);return}}else skipDone=true;V.currentTime=Math.min((V.duration||0)-1,sk.to)}$('skipi').classList.remove('on');wake()};['play','pause','loadedmetadata','durationchange'].forEach(ev=>V.addEventListener(ev,()=>{ui();wake()}));
@@ -1285,11 +1307,11 @@ async function boot(){showScr('loading');setTimeout(ytBg,5000);
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){showScr('login');return}
 sendTok();
-try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}});if(r.ok){const j=await r.json();user=j.email||j.name}}catch(e){}
-$('av').textContent=(user||'?')[0].toUpperCase();aiCheck();
+// daftar judul tersimpan langsung ditampilkan; nama akun diambil di latar supaya tidak menambah waktu tunggu saat buka app
 const c=ld('lk2_cache',null);if(c?.S?.length){SA=c.S.filter(s=>!s.yt);BN=c.BN||[];CA=c.CT||[];safeApply();if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
+fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j)user=j.email||j.name}).catch(()=>{}).finally(()=>{$('av').textContent=(user||'?')[0].toUpperCase();aiCheck()});
 try{libChk=Date.now();thlRefresh().catch(()=>{});const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg)}
-catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}}}
+catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}else toast(navigator.onLine===false?'Sedang offline. Menampilkan daftar tersimpan.':'Daftar belum bisa diperbarui. Menampilkan daftar tersimpan.')}}
 // ---------- pemutar audio ala Spotify (ASMR) ----------
 const A=$('aud');let AS=null,AE=null,aShuf=ld('lk2_ashuf',false),aRep=ld('lk2_arep',0),aRate=ld('lk2_arate',1),aSave=0,slT=0,slEnd=0,slEOT=false,slFade=0,aShufBag=[];
 const ART0=HEADP,REP0='<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>',REP1='<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2zm-4-2V9h-1l-2 1v1h1.5v4z"/></svg>';
