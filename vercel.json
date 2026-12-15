@@ -55,5 +55,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/asisten.js": {
+      "maxDuration": 60
+    }
+  }
 }
