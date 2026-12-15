@@ -4,10 +4,21 @@ Aplikasi streaming pribadi ala Netflix yang memutar video langsung dari folder G
 Live: https://layarku-mocha.vercel.app
 
 ## Isi repo
-- `index.html` — seluruh aplikasi (HTML, CSS, JS dalam satu file)
-- `sw.js` — service worker yang meneruskan `/drive/<id>` ke Google Drive API pakai token login
-- `manifest.webmanifest`, `icon-*.png`, `icon.svg` — supaya bisa dipasang sebagai aplikasi (PWA)
-- `vercel.json` — header cache untuk Vercel
+- `index.html`: seluruh aplikasi (HTML, CSS, JS dalam satu file)
+- `sw.js`: service worker yang meneruskan `/drive/<id>` ke Google Drive API pakai token login, memutar file unduhan offline, dan menyimpan kerangka aplikasi
+- `manifest.webmanifest`, `ad-192.png`, `ad-512.png`, `ad-maskable-512.png`, `icon-64.png`, `apple-touch-icon.png`, `logo-96.png`: ikon dan manifest supaya bisa dipasang sebagai aplikasi (PWA)
+- `api/`: fungsi server Vercel (`tmdb.js` keterangan kategori Sex, `asisten.js` dan `admin.js` asisten AI, `_ai.js` bagian bersama)
+- `vercel.json`: header keamanan (CSP) dan cache. Layanan luar baru yang dipanggil dari browser wajib ditambahkan ke `connect-src`, kalau tidak akan diblokir. Yang dipanggil lewat `api/` tidak perlu.
+- `tests/`: tes otomatis tanpa dependensi (lihat bagian Tes)
+- `android/`, `rilis/`: aplikasi Android (APK)
+- `scripts/`: robot ekstrak subtitle (lihat `scripts/README-subtitle.md`)
+
+## Tes
+Jalankan `npm test` (Node 18 ke atas, tanpa `npm install`). Tes juga jalan otomatis di GitHub Actions untuk setiap Pull Request. Yang dicek:
+- semua skrip di `index.html`, `sw.js`, dan `api/` bisa diparse (tidak ada salah ketik yang bikin aplikasi kosong)
+- pembacaan nomor season/episode dari nama file, pencocokan subtitel, escape teks, format durasi
+- potongan file offline di service worker sesuai permintaan Range
+- setiap host yang dipanggil dari browser ada di CSP, dan file yang dirujuk `index.html`, manifest, serta README benar-benar ada
 
 ## Struktur folder Drive
 - Folder kategori (misalnya `Anime/`, `Hentai/`) berisi satu subfolder per judul; tiap subfolder berisi file video (episode), `cover.jpg`, dan `info.txt` opsional untuk sinopsis.

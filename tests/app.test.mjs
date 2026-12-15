@@ -1,0 +1,74 @@
+// Tes dasar AniDrive. Jalankan: npm test (atau node --test tests/). Tanpa dependensi.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT, read, html, inlineScripts, load } from './_util.mjs';
+
+test('semua <script> di index.html bisa diparse (tidak ada salah ketik)', () => {
+  const s = inlineScripts(html());
+  assert.ok(s.length >= 2);
+  s.forEach((code, i) => assert.doesNotThrow(() => new vm.Script(code, { filename: `index.html#script${i}` }), `script ke-${i}`));
+});
+
+test('sw.js dan fungsi api/ bisa diparse', () => {
+  for (const f of ['sw.js', 'api/tmdb.js', 'api/asisten.js', 'api/admin.js', 'api/_ai.js'])
+    assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }), f);
+});
+
+test('nomor season/episode dari nama file', () => {
+  const { seOf, epNum } = load(['VIDEXT', 'AUDEXT', 'seOf', 'epNum']);
+  assert.deepEqual(seOf('Judul S02E05 1080p.mkv'), { ss: 2, n: 5 });
+  assert.deepEqual(seOf('judul s1.e12.mp4'), { ss: 1, n: 12 });
+  assert.deepEqual(seOf('Episode 3.mp4'), {});
+  assert.equal(epNum('Episode 12.mp4'), 12);
+  assert.equal(epNum('Ep.07 [1080p].mkv'), 7);
+  assert.equal(epNum('[Grup] Judul - 09.mkv'), 9);
+  assert.equal(epNum('Film.mp4'), 9999);
+  assert.equal(epNum('Lagu.mp3'), 9999);
+  assert.equal(epNum('Judul Ep.12'), 12);
+});
+
+test('subtitel dicocokkan ke video yang benar (Ep 1 tidak mengambil subtitel Ep 10)', () => {
+  const { subsFor } = load(['base', 'subsFor']);
+  const subs = ['Ep 1.srt', 'Ep 1.id.vtt', 'Ep 10.srt', 'Ep 1 - eng.ass'].map((name, i) => ({ id: 's' + i, name }));
+  const r = subsFor({ name: 'Ep 1.mkv' }, subs);
+  assert.deepEqual(r.map(x => x.id), ['s0', 's1', 's3']);
+  assert.deepEqual(r.map(x => x.fmt), ['srt', 'vtt', 'ass']);
+  assert.equal(r[1].label, 'ID');
+  assert.equal(r[2].label, 'ENG');
+});
+
+test('teks dari Drive di-escape sebelum masuk HTML', () => {
+  const { esc } = load(['esc']);
+  assert.equal(esc(`<img src=x onerror="a('b')">&`), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;');
+  assert.equal(esc(null), '');
+});
+
+test('format durasi', () => {
+  const { fmt } = load(['fmt']);
+  assert.equal(fmt(65), '1:05');
+  assert.equal(fmt(3725), '1:02:05');
+  assert.equal(fmt(-4), '0:00');
+  assert.equal(fmt(NaN), '0:00');
+});
+
+test('service worker memotong file offline sesuai Range', async () => {
+  const data = new Blob(['0123456789'], { type: 'video/mp4' });
+  const ctx = {
+    self: { addEventListener() {}, location: { origin: 'https://x' } },
+    caches: { open: async () => ({ match: async () => new Response(data, { headers: { 'Content-Type': 'video/mp4' } }) }) },
+    Response, Headers, URL, fetch: () => { throw new Error('tidak boleh ke jaringan'); },
+  };
+  vm.runInNewContext(read('sw.js') + '\nself.fromOffline=fromOffline;', ctx);
+  const get = async range => {
+    const r = await ctx.self.fromOffline('abc', new Request('https://x/drive/abc', range ? { headers: { Range: range } } : {}));
+    return [r.status, r.headers.get('Content-Range'), await r.text()];
+  };
+  assert.deepEqual(await get(), [200, null, '0123456789']);
+  assert.deepEqual(await get('bytes=2-4'), [206, 'bytes 2-4/10', '234']);
+  assert.deepEqual(await get('bytes=7-'), [206, 'bytes 7-9/10', '789']);
+  assert.deepEqual(await get('bytes=-3'), [206, 'bytes 7-9/10', '789']);
+  assert.deepEqual(await get('bytes=5-99'), [206, 'bytes 5-9/10', '56789']);
+});

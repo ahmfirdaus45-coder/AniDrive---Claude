@@ -143,7 +143,7 @@ html.light .rpop button{color:var(--mute)}html.light .rpop i{background:#0000000
 html.light .dtabs{border-color:#0000001a}html.light .dtabs button.on{color:var(--ink)}
 html.light .in p,html.light .gate p,html.light .gate ol{color:#3c3644}
 html.light .pbar{background:#0000001a}html.light .ep:hover{background:#0000000a}
-html.light .gate code{background:#0000000f}html.light .fld input{border-color:#00000026}html.light .spin{border-color:#00000026;border-top-color:var(--acc)}
+html.light .gate code{background:#0000000f}html.light .fld input{border-color:#00000026}
 html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.light #mic svg{fill:#5f5866}html.light #mic.on svg{fill:#fff}html.light .sbar input::placeholder{color:#7a7381}
 #aib.on+#sfb{margin-left:0}
 #aib{display:none}#aib.on{display:grid}#aib svg{width:21px;height:21px}
@@ -180,9 +180,8 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .fld input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #ffffff30;background:var(--card);font-size:16px}
 .err{color:#ff9b93;font-size:15px;min-height:1.5em}
 .gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#222;border-radius:24px;padding:0 22px;font-weight:600;min-height:48px}
-.spin{width:36px;height:36px;border:3px solid #ffffff30;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:40vh auto 12px}
 @keyframes sp{to{transform:rotate(1turn)}}
-/* kerangka beranda saat memuat pertama kali (gantinya spinner) */
+/* kerangka beranda saat memuat pertama kali (gantinya ikon berputar) */
 .lsk-t{margin:0;padding:calc(env(safe-area-inset-top) + 74px) 16px 10px;color:var(--mute);font-size:14px}
 #loading:not([hidden]){height:100vh;height:100dvh;overflow:hidden}
 .lsk{padding:0 16px;overflow:hidden}
@@ -548,7 +547,8 @@ if(!r.ok){if(n<3&&(r.status===429||r.status>=500||r.status===403&&await apiRL(r)
 async function children(id){let out=[],pt='';do{const j=await api('',{q:`'${id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,createdTime,modifiedTime,thumbnailLink,hasThumbnail,size,videoMediaMetadata(durationMillis))',pageSize:1000,orderBy:'name_natural',...(pt?{pageToken:pt}:{})});out.push(...j.files);thlAdd(j.files);pt=j.nextPageToken}while(pt);return out}
 // file Drive bernama S02E05: season 2 episode 5, supaya season tidak tercampur
 const seOf=n=>{const m=n.match(/\bS(\d{1,2})\s*[._ -]?\s*E(\d{1,3})\b/i);return m?{ss:+m[1],n:+m[2]}:{}};
-const epNum=n=>{const m=n.match(/(?:ep(?:isode)?|e)\s*\.?\s*(\d+)/i)||n.match(/(\d+)/);return m?+m[1]:9999};
+// ekstensi video/audio dibuang dulu supaya angka di .mp4/.m4v/.mp3 tidak terbaca sebagai nomor episode
+const epNum=n=>{n=n.replace(VIDEXT,'').replace(AUDEXT,'');const m=n.match(/(?:ep(?:isode)?|e)\s*\.?\s*(\d+)/i)||n.match(/(\d+)/);return m?+m[1]:9999};
 const big=l=>l?l.replace(/=s\d+$/,'=w640'):'';
 async function scan(){$('ltxt').textContent='Membaca folder Drive…';const CATS=[],FD=new Set(),ch=id=>{FD.add(id);return children(id)};let tok='';try{tok=(await api(CHG+'/startPageToken',{fields:'startPageToken'})).startPageToken||''}catch(e){}const top=await ch(cfg.root);const folders=top.filter(f=>f.mimeType==='application/vnd.google-apps.folder');
 const loose=top.filter(f=>f.mimeType.startsWith('video/')||VIDEXT.test(f.name));
@@ -804,7 +804,8 @@ MOB.addEventListener?.('change',()=>{if(S.length&&!$('app').hidden){bi=0;renderB
 function dots(){document.querySelectorAll('[data-dot]').forEach(b=>b.classList.toggle('on',+b.dataset.dot===bi));updTint()}
 // ---------- warna latar mengikuti gambar sorotan (ala Netflix) ----------
 const TINTS=new Map();
-function setTint(c){const r=document.documentElement.style;try{const L=document.documentElement.classList.contains('light');{const m0=document.querySelector('meta[name=theme-color]');if(m0)m0.content=L?'#ffffff':'#000000';throw 0}const b=L?[245,243,247]:[15,12,20],a=L?.42:.78,m=document.querySelector('meta[name=theme-color]');if(m)m.content='#'+c.slice(0,3).map((v,i)=>Math.round(v*a+b[i]*(1-a)).toString(16).padStart(2,'0')).join('')}catch(e){}r.setProperty('--tr',c[0]);r.setProperty('--tg',c[1]);r.setProperty('--tb',c[2])}
+// warna bilah status tetap hitam/putih sesuai tema; warna poster hanya dipakai untuk latar (--tr/--tg/--tb)
+function setTint(c){const r=document.documentElement.style,m=document.querySelector('meta[name=theme-color]');if(m)m.content=document.documentElement.classList.contains('light')?'#ffffff':'#000000';r.setProperty('--tr',c[0]);r.setProperty('--tg',c[1]);r.setProperty('--tb',c[2])}
 function tintFrom(src){if(!src)return;if(TINTS.has(src)){setTint(TINTS.get(src));return}const im=new Image();im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=cv.height=14;const x=cv.getContext('2d');x.drawImage(im,0,0,14,14);const d=x.getImageData(0,0,14,14).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){const w=1+Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}r/=n;g/=n;b/=n;const m=(r+g+b)/3,k=1.15;let c=[r,g,b].map(v=>m+(v-m)*k);const mx=Math.max(...c,1),sc=Math.min(1.4,128/mx);c=c.map(v=>Math.round(Math.max(0,Math.min(255,v*sc))));TINTS.set(src,c);setTint(c)}catch(e){}};im.src=src}
 function updTint(){const sl=$('slides'),el=sl?.children[bi];if(!el)return;const im=el.tagName==='IMG'?el:el.querySelector('img');if(im)tintFrom(im.currentSrc||im.getAttribute('src'))}
 addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>8),{passive:true});
