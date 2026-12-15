@@ -27,3 +27,10 @@ Build: `cd android && ANIDRIVE_KS_PASS=<sandi> gradle assembleRelease` (butuh An
 - `←` / `J` dan `→` / `L`: mundur atau maju 10 detik (juga saat bilah posisi sedang dipilih)
 - `F`: layar penuh, `M`: bisukan suara, `N`: episode berikutnya, `Esc`: tutup pemutar
 - Kombinasi dengan Ctrl/Cmd/Alt dibiarkan untuk browser (misalnya Ctrl+F tidak lagi membuka layar penuh)
+
+## Asisten AI
+Tombol bintang di header membuka panel obrolan (muncul hanya kalau kunci AI terpasang dan akunnya diizinkan).
+- **Asisten** (`api/asisten.js`): bantu cari judul, rekomendasi, sinopsis, dan buka/putar episode. Hanya membaca katalog.
+- **Admin** (`api/admin.js`, khusus `ANIDRIVE_ADMIN_EMAIL`): AI mengubah `index.html`, `manifest.webmanifest`, atau `README.md` lewat branch `ai/admin-*` dan Pull Request. PR hanya bisa digabung dari aplikasi kalau status build Vercel commit itu lolos. Login, token, service worker, CSP, folder `api/`, workflow, dan Android tidak bisa diubah dari sini.
+
+Environment variable di Vercel: `ANTHROPIC_API_KEY`, `ANIDRIVE_ADMIN_EMAIL`, `ANIDRIVE_GITHUB_TOKEN` (fine-grained, hanya repo ini: Contents read/write, Pull requests read/write, Commit statuses read). Opsional: `ANIDRIVE_ALLOWED_EMAILS`, `ANIDRIVE_AI_MODEL`, `ANIDRIVE_GITHUB_REPO`, batas pemakaian `ANIDRIVE_AI_LIMIT_JAM`/`_HARI` dan `ANIDRIVE_ADMIN_LIMIT_JAM`/`_HARI`.
