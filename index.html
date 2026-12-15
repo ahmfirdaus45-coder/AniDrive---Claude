@@ -12,7 +12,7 @@
 if((document.referrer||'').startsWith('android-app://com.anidrive.app')||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||full)sessionStorage.setItem('lk2_app','1');
 if(sessionStorage.getItem('lk2_app'))H.classList.add('appfs')}catch(e){}};chk();addEventListener('resize',chk);addEventListener('load',chk)})()</script>
 <script>try{if(localStorage.getItem('lk2_theme')==='"light"')document.documentElement.classList.add('light')}catch(e){}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://www.googleapis.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--st:0px;--sb:0px}@supports(-webkit-touch-callout:none){:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}}html.appfs{--st:10px;--sb:0px}
@@ -853,7 +853,7 @@ $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.t
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
 nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}$('pnext').disabled=!epNext(s,e);closePanel(1);
-V.play().catch(()=>{});wake();cdCheck(e)}
+V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 let YP=null,YE=null,ytT=0,ytU=0,ytApi=null;
 const ytOn=()=>!!(curE?.yt&&YP?.getPlayerState),mPaused=()=>ytOn()?YP.getPlayerState()!==1&&YP.getPlayerState()!==3:V.paused,mT=()=>{try{return ytOn()?YP.getCurrentTime()||0:V.currentTime}catch(x){return 0}},mD=()=>{try{return ytOn()?YP.getDuration()||0:V.duration}catch(x){return 0}};
@@ -1157,7 +1157,7 @@ async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)retur
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
 // ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
 // atau Drive lagi membatasi unduhan, tampilkan pesan yang menyebut masalahnya plus cara memperbaikinya.
-const CD=ld('lk2_cdc',{}),CDV=1;
+const CD=ld('lk2_cdc',{}),CDV=2;
 const CDN={hvc1:'HEVC',hev1:'HEVC',av01:'AV1','ac-3':'AC3','ec-3':'EAC3',dtsc:'DTS',dtsh:'DTS',dtsl:'DTS',dtse:'DTS','dtsx':'DTS',mlpa:'TrueHD',avc1:'H264',avc3:'H264',vp09:'VP9',mp4a:'AAC',Opus:'Opus',fLaC:'FLAC','.mp3':'MP3'};
 const CDK={'V_MPEGH/ISO/HEVC':'HEVC',V_AV1:'AV1','V_MPEG4/ISO/AVC':'H264',V_VP9:'VP9',V_VP8:'VP8',A_AC3:'AC3',A_EAC3:'EAC3',A_DTS:'DTS',A_TRUEHD:'TrueHD',A_AAC:'AAC',A_OPUS:'Opus',A_FLAC:'FLAC',A_VORBIS:'Vorbis',A_MPEG:'MP3'};
 const CDT={HEVC:['v','video/mp4; codecs="hvc1.1.6.L120.90"'],AV1:['v','video/mp4; codecs="av01.0.08M.08"'],AC3:['a','audio/mp4; codecs="ac-3"'],EAC3:['a','audio/mp4; codecs="ec-3"'],DTS:['a',''],TrueHD:['a','']};
@@ -1166,22 +1166,33 @@ async function cdGet(id,a,b){const r=await fetch(dimg(id),{headers:{Range:`bytes
 const u32=(d,i)=>((d[i]<<24)>>>0)+(d[i+1]<<16)+(d[i+2]<<8)+d[i+3],str=(d,i,n)=>String.fromCharCode(...d.subarray(i,i+n));
 // MP4: codec diambil dari entri pertama tiap kotak stsd di dalam moov (moov bisa ada di awal atau di akhir file)
 function cdMp4(m){const out=[];for(let i=4;i+24<m.length;i++){if(m[i]===115&&m[i+1]===116&&m[i+2]===115&&m[i+3]===100){const t=str(m,i+16,4);if(/^[\w.\- ]{4}$/.test(t))out.push(t.trim())}}return out}
-async function cdMoov(id,d){let o=0,buf=d,base=0;for(let k=0;k<200;k++){if(o+16>base+buf.length){buf=await cdGet(id,o,o+65535);base=o;if(buf.length<16)return null}
+async function cdMoov(id,d,f){let o=0,buf=d,base=0;for(let k=0;k<200;k++){if(o+16>base+buf.length){buf=await cdGet(id,o,o+65535);base=o;if(buf.length<16)return null}
 const r=o-base;let sz=u32(buf,r);const ty=str(buf,r+4,4);if(sz===1)sz=u32(buf,r+8)*4294967296+u32(buf,r+12);if(sz<8)return null;
-if(ty==='moov')return r+sz<=buf.length?buf.subarray(r,r+sz):cdGet(id,o,o+Math.min(sz,8388608)-1);o+=sz}return null}
-async function cdProbe(id){let d=await cdGet(id,0,1048575);
+if(ty==='mdat')f.late=1;if(ty==='moov')return r+sz<=buf.length?buf.subarray(r,r+sz):cdGet(id,o,o+Math.min(sz,8388608)-1);o+=sz}return null}
+async function cdProbe(id,f){let d=await cdGet(id,0,1048575);
 if(d.length>=8&&u32(d,0)===0x1A45DFA3){const out=[];for(let i=0;i+3<d.length;i++){if(d[i]===0x86&&d[i+1]>0x80&&d[i+1]<0xC0){const n=d[i+1]&0x7f,t=str(d,i+2,n);if(/^[VA]_[A-Z0-9_/]+$/.test(t))out.push(t)}}return out.map(t=>CDK[t]||CDK[t.split('/')[0]]||t)}
-if(d.length>=8&&str(d,4,4)==='ftyp'){const mo=await cdMoov(id,d);return mo?cdMp4(mo).map(t=>CDN[t]||t):[]}
+if(d.length>=8&&str(d,4,4)==='ftyp'){f.mp4=1;const mo=await cdMoov(id,d,f);return mo?cdMp4(mo).map(t=>CDN[t]||t):[]}
 return []}
-async function cdInfo(e){const c=CD[e.id];if(c&&c.v===CDV)return c;try{const k=await cdProbe(e.id),r={v:CDV,k:[...new Set(k)]};CD[e.id]=r;const ks=Object.keys(CD);if(ks.length>800)ks.slice(0,ks.length-800).forEach(x=>delete CD[x]);sv('lk2_cdc',CD);return r}catch(x){return null}}
+async function cdInfo(e){const c=CD[e.id];if(c&&c.v===CDV)return c;try{const f={},k=await cdProbe(e.id,f),r={v:CDV,k:[...new Set(k)]};if(f.mp4)r.fs=f.late?0:1;CD[e.id]=r;const ks=Object.keys(CD);if(ks.length>800)ks.slice(0,ks.length-800).forEach(x=>delete CD[x]);sv('lk2_cdc',CD);return r}catch(x){return null}}
 const cdBad=r=>{const b={v:[],a:[]};(r?.k||[]).forEach(c=>{if(!cdOk(c))b[CDT[c][0]].push(c)});return b};
 const CDHB=`<div class="cdhb"><b>Cara memperbaikinya (sekali saja, di komputer):</b><ol><li>Buka file-nya di HandBrake.</li><li>Format: MP4. Video: H.264, atau H.265 kalau perangkatmu kuat. Resolusi dan framerate biarkan sama dengan sumber.</li><li>Audio: AAC stereo atau 5.1.</li><li>Ganti file lama di folder Drive yang sama dengan hasilnya. AniDrive otomatis ambil versi baru.</li></ol></div>`;
 const cdName=c=>({HEVC:'HEVC (H.265)',EAC3:'E-AC3',AC3:'AC3 (Dolby Digital)',DTS:'DTS',TrueHD:'Dolby TrueHD',AV1:'AV1'}[c]||c);
-function cdNote(html){const n=$('pcdn');n.innerHTML=`<button class="x" aria-label="Tutup">×</button>${html}`;n.classList.add('on');n.querySelector('.x').onclick=ev=>{ev.stopPropagation();n.classList.remove('on')};const l=n.querySelector('.lnk');if(l)l.onclick=ev=>{ev.stopPropagation();l.outerHTML=CDHB}}
+function cdNote(html,fix){const n=$('pcdn');n.innerHTML=`<button class="x" aria-label="Tutup">×</button>${html}`;n.classList.add('on');n.querySelector('.x').onclick=ev=>{ev.stopPropagation();n.classList.remove('on')};const l=n.querySelector('.lnk');if(l)l.onclick=ev=>{ev.stopPropagation();l.outerHTML=fix||CDHB}}
 function cdMsg(title,body,id){$('pcdn').classList.remove('on');$('pmsg').innerHTML=`<b>${title}</b><p style="color:#d9d2e2;font-size:15px">${body}</p>${CDHB}<a class="b p" href="https://drive.google.com/file/d/${esc(id)}/view" target="_blank" rel="noopener">Buka di Drive</a>`;$('pmsg').classList.add('on')}
+// Cek codec baru jalan setelah video mulai main (atau macet lama), supaya unduhan cek codec tidak berebut
+// koneksi dengan potongan awal video. Hasil yang sudah tersimpan langsung dipakai.
+let cdT=0,stT=0,stE=null;
+function cdArm(e){clearTimeout(cdT);stT=performance.now();stE=e;const c=CD[e.id];if(c&&c.v===CDV){cdCheck(e);return}
+const go=()=>{clearTimeout(cdT);V.removeEventListener('playing',pl);if(curE===e)cdCheck(e)},pl=()=>{clearTimeout(cdT);cdT=setTimeout(go,1500)};
+V.addEventListener('playing',pl,{once:true});cdT=setTimeout(go,15000)}
+const CDFS=`<div class="cdhb"><b>Cara bikin file ini cepat mulai (sekali saja, di komputer, kualitas tetap sama):</b><ol><li>HandBrake: centang <b>Web Optimized</b> (atau Fast Start) di tab Summary, lalu simpan sebagai MP4.</li><li>Atau ffmpeg tanpa encode ulang: <code>ffmpeg -i lama.mp4 -c copy -movflags +faststart baru.mp4</code></li><li>Ganti file lama di folder Drive yang sama dengan hasilnya.</li></ol></div>`;
+let stDt=new WeakMap();
+function stSlow(e){const dt=stDt.get(e);const c=CD[e.id];if(curE!==e||!dt||dt<5000||!c||c.fs!==0||c.n||$('pcdn').classList.contains('on'))return;c.n=1;sv('lk2_cdc',CD);
+cdNote(`Episode ini lambat mulai karena daftar isi videonya ada di akhir file, jadi pemutar harus loncat ke ujung file dulu sebelum bisa main.<br><button class="lnk">Cara memperbaiki</button>`,CDFS)}
+V.addEventListener('playing',()=>{const e=stE;if(!e)return;stE=null;stDt.set(e,performance.now()-stT);stSlow(e)});
 async function cdCheck(e){const r=await cdInfo(e);if(curE!==e||!r)return;const b=cdBad(r);
 if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id);return}
-if(b.a.length)cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
+if(!b.a.length)return stSlow(e);cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
 async function cdFail(e){let why='',st=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
 if(/downloadQuota|quotaExceeded|rateLimit|userRateLimit/i.test(why)||st===429)return cdMsg('Drive lagi membatasi unduhan file ini.','File ini terlalu sering diputar atau diunduh hari ini, jadi Google Drive menahannya sementara. Biasanya pulih sendiri dalam 24 jam. Bisa juga bikin salinan file di Drive lalu putar salinannya.',e.id);
 if(st===401||st===403&&!why)return cdMsg('Akses ke file ini ditolak Drive.','Coba keluar lalu masuk lagi. Kalau masih sama, cek apakah file-nya masih ada di folder AniDrive.',e.id);
