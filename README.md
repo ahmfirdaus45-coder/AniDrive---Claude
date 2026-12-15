@@ -21,3 +21,9 @@ Riwayat tonton, Daftarku, nilai, dan klip disinkronkan ke folder data aplikasi (
 Folder `android/` berisi project Trusted Web Activity yang membuka situs AniDrive di Chrome sebagai aplikasi (layar penuh, tanpa address bar). Verifikasi situs ada di `.well-known/assetlinks.json`. Kunci tanda tangan (`anidrive.keystore`) sengaja tidak disimpan di repo.
 
 Build: `cd android && ANIDRIVE_KS_PASS=<sandi> gradle assembleRelease` (butuh Android SDK, `sdk.dir` di `local.properties`, dan `anidrive.keystore` di folder `android/`).
+
+## Pintasan keyboard di pemutar
+- `Spasi` / `K`: putar atau jeda
+- `←` / `J` dan `→` / `L`: mundur atau maju 10 detik (juga saat bilah posisi sedang dipilih)
+- `F`: layar penuh, `M`: bisukan suara, `N`: episode berikutnya, `Esc`: tutup pemutar
+- Kombinasi dengan Ctrl/Cmd/Alt dibiarkan untuk browser (misalnya Ctrl+F tidak lagi membuka layar penuh)

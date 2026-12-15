@@ -911,7 +911,14 @@ if(b.dataset.subtr!=null){subTrPref=1;sv('lk2_subtr',1);subOn=1;sv('lk2_sub',1);
 if(b.dataset.play){saveProg(1);play(b.dataset.play)}});
 $('pfs').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else if(!curE?.yt&&!document.fullscreenEnabled&&V.webkitEnterFullscreen){try{V.webkitEnterFullscreen()}catch(x){}}else goFull();wake()};
 document.addEventListener('keydown',e=>{if(!$('player').classList.contains('on')){if(e.key==='Escape')closeModal();return}
-if($('player').classList.contains('locked'))return;if(e.key===' '||e.key==='k'){e.preventDefault();$('ppp').click()}else if(e.key==='ArrowLeft')$('pback').click();else if(e.key==='ArrowRight')$('pfwd').click();else if(e.key==='f')$('pfs').click();else if(e.key==='Escape'&&!$('player').classList.contains('land'))closePlayer()});
+if($('player').classList.contains('locked'))return;if(e.key==='Escape'){if(!$('player').classList.contains('land'))closePlayer();return}
+// pintasan keyboard: abaikan Ctrl/Cmd/Alt (Ctrl+F dsb. tetap milik browser) dan kolom isian; di bilah posisi, panah memakai lompatan 10 detik
+if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target,tn=tg&&tg.tagName;if(tg&&tg.isContentEditable||tn==='TEXTAREA'||tn==='SELECT'||(tn==='INPUT'&&tg.id!=='pseek'))return;
+const k=e.key.length===1?e.key.toLowerCase():e.key;
+if(k===' '||k==='k'){e.preventDefault();if(e.repeat)return;if(tn==='BUTTON')tg.blur();$('ppp').click()}
+else if(k==='ArrowLeft'||k==='j'){e.preventDefault();$('pback').click()}else if(k==='ArrowRight'||k==='l'){e.preventDefault();$('pfwd').click()}
+else if(k==='f'){if(!e.repeat)$('pfs').click()}else if(k==='m'){if(!e.repeat)pMute()}else if(k==='n'){if(!e.repeat&&!$('pnext').disabled)$('pnext').click()}});
+function pMute(){if(ytOn()){try{const m=!YP.isMuted();m?YP.mute():YP.unMute();gInd('v',m?0:(YP.getVolume()||100)/100)}catch(x){}}else{V.muted=!V.muted;if(!V.muted&&!V.volume)V.volume=1;gInd('v',V.muted?0:V.volume)}wake()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveProg(1);ytSave();if(syncT)syncPush(1)}else if(token&&!$('app').hidden)syncLoad()});
 
 // ---------- events ----------
