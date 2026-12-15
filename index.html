@@ -158,6 +158,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 @keyframes aidot{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 .aif{display:flex;gap:8px;padding:8px 12px 12px;align-items:flex-end}.aif textarea{flex:1;resize:none;max-height:140px;min-height:42px;padding:10px 12px;border-radius:14px;background:var(--card);color:var(--ink);border:0;font:inherit;font-size:15px}
 .aif button{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}.aif button:disabled{opacity:.5}.aif button svg{width:20px;height:20px}
+.aiau{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.aiau[hidden]{display:none}.aiau input{width:18px;height:18px;accent-color:var(--acc)}
 .aisg{display:flex;flex-wrap:wrap;gap:6px}.aisg button{padding:6px 12px;border-radius:99px;background:var(--card);color:var(--ink);font-size:13px;min-height:32px}
 </style>
 </head>
@@ -481,7 +482,7 @@ html.light .rnav{background:#ffffffeb;border-color:#0000001a;box-shadow:0 6px 18
 
 <div class="aip" id="aip" role="dialog" aria-modal="true" aria-label="Asisten AI"><div class="aiw">
 <div class="aih"><b id="aiht">Asisten</b><button class="aix" id="aiclr" aria-label="Mulai obrolan baru" title="Obrolan baru">⟲</button><button class="aix" id="aicl" aria-label="Tutup">✕</button></div>
-<div class="aitb" id="aitb" hidden><button data-m="t" class="on">Asisten</button><button data-m="a" hidden>Admin</button></div>
+<div class="aitb" id="aitb" hidden><button data-m="t" class="on">Asisten</button><button data-m="a" hidden>Admin</button><label class="aiau" id="aiaul" hidden><input type="checkbox" id="aiau"> Gabung otomatis kalau build lolos</label></div>
 <div class="ail" id="ail" aria-live="polite"></div>
 <form class="aif" id="aif"><textarea id="aiin" rows="1" maxlength="2000" placeholder="Tanya atau minta sesuatu…"></textarea><button id="aisend" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6l-.1 6.5L15 12 3.3 13.9z"/></svg></button></form>
 </div></div>
@@ -1427,7 +1428,7 @@ $('sfb').onclick=()=>setSafe(!safe);sfIcon();
 // ---------- asisten AI ----------
 let aiOk=false,aiAdm=false,aiMode='t',aiBusy=false;const aiLog={t:[],a:[]};
 $('aib').innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2.5l1.9 5.6 5.6 1.9-5.6 1.9L11 17.5l-1.9-5.6L3.5 10l5.6-1.9zM18.5 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>';
-async function aiCheck(){try{const t=await ensureToken();const r=await fetch('/api/asisten',{headers:{Authorization:'Bearer '+t}});if(!r.ok)return;const j=await r.json();aiOk=!!j.ai;aiAdm=!!j.admin;$('aib').classList.toggle('on',aiOk);document.querySelector('#aitb [data-m="a"]').hidden=!aiAdm;$('aitb').hidden=!aiAdm;if(!aiAdm&&aiMode==='a')aiMode='t'}catch(e){}}
+async function aiCheck(){try{const t=await ensureToken();const r=await fetch('/api/asisten',{headers:{Authorization:'Bearer '+t}});if(!r.ok)return;const j=await r.json();aiOk=!!j.ai;aiAdm=!!j.admin;$('aib').classList.toggle('on',aiOk);document.querySelector('#aitb [data-m="a"]').hidden=!aiAdm;$('aitb').hidden=!aiAdm;if(!aiAdm&&aiMode==='a')aiMode='t';if(aiAdm&&!admR){admR=1;admResume()}}catch(e){}}
 function aiShow(){if($('aip').classList.contains('on'))return;$('aip').classList.add('on');navPush({t:'ai'});aiRender();if(matchMedia('(hover:hover)').matches)setTimeout(()=>$('aiin').focus(),50)}
 function aiHide(){$('aip').classList.remove('on')}
 function aiClose(){if(topNav()?.t==='ai')history.back();else aiHide()}
@@ -1435,7 +1436,7 @@ function aiAct(f){if(topNav()?.t==='ai'){afterPop=f;history.back()}else{aiHide()
 const aiFmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 function aiEmpty(){if(aiMode==='a')return typeof admEmpty==='function'?admEmpty():'';return`<div class="aim s">Tanya apa saja soal tontonan di AniDrive: cari judul, minta rekomendasi, ringkasan cerita, atau suruh putar episode.</div><div class="aisg">${['Rekomendasi buat malam ini','Lanjutkan tontonanku','Apa yang baru ditambahkan?'].map(s=>`<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}
 function aiRender(){const L=aiLog[aiMode],el=$('ail');el.innerHTML=L.length?L.map(m=>`<div class="aim ${m.r}${m.w?' wait':''}">${m.h||aiFmt(m.t)}</div>`).join(''):aiEmpty();el.scrollTop=el.scrollHeight;
-$('aiht').textContent=aiMode==='a'?'Admin AI':'Asisten';$('aiin').placeholder=aiMode==='a'?'Minta perubahan di aplikasi…':'Tanya atau minta sesuatu…';document.querySelectorAll('#aitb button').forEach(b=>b.classList.toggle('on',b.dataset.m===aiMode));$('aisend').disabled=aiBusy}
+$('aiht').textContent=aiMode==='a'?'Admin AI':'Asisten';$('aiin').placeholder=aiMode==='a'?'Minta perubahan di aplikasi…':'Tanya atau minta sesuatu…';document.querySelectorAll('#aitb button').forEach(b=>b.classList.toggle('on',b.dataset.m===aiMode));$('aiaul').hidden=aiMode!=='a';$('aisend').disabled=aiBusy}
 function aiKat(){return S.map(s=>{const al=alOf(s)||{},o={id:s.id,j:s.title,k:s.cat,n:s.eps.length};if(al.g?.length)o.g=al.g;const y=al.y||(s.added?new Date(s.added).getFullYear():0);if(y)o.th=y;if(al.sc)o.sk=al.sc;if(s.added)o.tb=String(s.added).slice(0,10);const d=s.infoText||al.d;if(d)o.s=String(d).replace(/\s+/g,' ').slice(0,240);if(list.includes(s.id))o.dl=1;if(s.eps.some(e=>prog[e.id])){const i=s.eps.indexOf(nextEp(s));if(i>=0)o.lanjut=i+1}if(rates[s.id])o.nilai=rates[s.id];return o})}
 function aiErr(st,e){return e==='batas'?'Batas pemakaian asisten tercapai. Coba lagi nanti.':e==='nokey'||e==='badkey'?'Kunci API AI belum dipasang atau tidak berlaku di Vercel.':e==='akun'?'Akun ini belum diizinkan memakai asisten.':st===401?'Sesi login habis. Coba lagi.':e==='sibuk'?'Layanan AI sedang sibuk. Coba sebentar lagi.':'Asisten lagi bermasalah. Coba lagi.'}
 function aiDo(A){const a=A.find(x=>x.t==='putar')||A.find(x=>x.t==='buka');if(!a)return;const s=S.find(x=>x.id===a.id);if(!s)return;
@@ -1453,6 +1454,23 @@ $('aitb').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b||b.hidden
 $('ail').onclick=e=>{const b=e.target.closest('button[data-q]');if(b)aiSend(b.dataset.q)};
 $('aif').onsubmit=e=>{e.preventDefault();aiSend($('aiin').value)};
 $('aiin').oninput=aiGrow;$('aiin').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();aiSend($('aiin').value)}};
+// ---------- mode admin AI ----------
+const admPR={};let admAuto=ld('lk2_aimrg',true),admR=0;
+function admEmpty(){return`<div class="aim s">Tulis perubahan yang kamu mau di aplikasi, misalnya "tambah tombol acak di Beranda". AI mengubah kodenya lewat PR di GitHub, tidak pernah langsung ke main. Login, keamanan, dan isi Drive tidak bisa diubah dari sini.</div>`}
+function admErr(st,e){return e==='nogh'?'Token GitHub belum dipasang di Vercel.':e==='ghkey'?'Token GitHub ditolak. Cek izin dan masa berlakunya.':e==='github'?'GitHub sedang bermasalah. Coba lagi.':e==='akun'?'Mode admin hanya untuk akun pemilik.':e==='batas'?'Batas pemakaian mode admin tercapai. Coba lagi nanti.':aiErr(st,e)}
+async function admApi(b){const t=await ensureToken(),r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(b)});return[r,await r.json().catch(()=>({}))]}
+function admLine(n){const p=admPR[n];if(!p)return'';const st=p.keadaan==='digabung'?'Sudah digabung. Perubahannya tayang setelah deploy selesai, lalu muat ulang aplikasi.':p.keadaan==='ditutup'?'PR ditutup tanpa digabung.':p.draft?'PR draf: periksa dulu di GitHub sebelum digabung.':p.build==='gagal'?'Build Vercel gagal, jadi tidak digabung.':p.build==='lolos'?(admAuto?'Build lolos, sedang digabung…':'Build lolos, siap digabung.'):'Menunggu build Vercel…';
+const open=p.keadaan==='terbuka';return`<a href="${esc(p.url)}" target="_blank" rel="noopener">PR #${n}</a>${p.log?` · <a href="${esc(p.log)}" target="_blank" rel="noopener">build</a>`:''}\n${esc(st)}${open?`<div class="aisg" style="margin-top:8px">${p.build==='lolos'&&!p.draft&&!admAuto?`<button type="button" data-g="${n}">Gabungkan</button>`:''}<button type="button" data-c="${n}">Tutup PR</button></div>`:''}`}
+function admUpd(n){const m=aiLog.a.find(x=>x.pr===n);if(m)m.h=admLine(n);if(aiMode==='a'&&$('aip').classList.contains('on'))aiRender();const keep=Object.keys(admPR).filter(k=>admPR[k].keadaan==='terbuka').map(Number);sv('lk2_admpr',keep)}
+async function admPoll(n,tries=0){const p=admPR[n];if(!p||p.keadaan!=='terbuka'||p.busy)return;p.busy=1;try{let[r,j]=await admApi({aksi:'status',pr:n});if(r.ok){Object.assign(p,j);if(j.build==='lolos'&&admAuto&&!j.draft&&j.keadaan==='terbuka'){[r,j]=await admApi({aksi:'gabung',pr:n});if(j.nomor)Object.assign(p,j);if(r.ok)toast('PR #'+n+' digabung')}}}catch(e){}p.busy=0;admUpd(n);
+if(p.keadaan==='terbuka'&&p.build!=='gagal'&&!p.draft&&tries<60)setTimeout(()=>admPoll(n,tries+1),20000)}
+function admTrack(pr){const n=pr.number||pr.nomor;if(!n)return;admPR[n]=admPR[n]||{url:pr.url,keadaan:'terbuka',build:'menunggu',draft:!!pr.draft};if(!aiLog.a.some(x=>x.pr===n))aiLog.a.push({r:'a',t:'',pr:n,keep:1});admUpd(n);setTimeout(()=>admPoll(n),pr.draft?0:15000)}
+async function admSend(q){const L=aiLog.a,riwayat=L.filter(m=>(m.r==='u'||m.r==='a')&&!m.w&&!m.x&&!m.pr).slice(-7,-1).map(m=>({r:m.r,t:m.t})),w={r:'a',t:'Sedang mengerjakan, biasanya 1 sampai 4 menit',w:1};L.push(w);aiBusy=true;aiRender();
+try{const[r,j]=await admApi({perintah:q,riwayat});w.w=0;if(!r.ok){w.x=1;w.t=admErr(r.status,j.e)}else{w.t=j.teks||'';if(j.pr)admTrack(j.pr)}}catch(e){w.w=0;w.x=1;w.t='Koneksi terputus. Cek GitHub, mungkin PR-nya tetap dibuat.'}aiBusy=false;aiRender()}
+function admResume(){for(const n of ld('lk2_admpr',[]))if(Number.isInteger(n)&&!admPR[n])admTrack({number:n,url:'#'})}
+$('ail').addEventListener('click',async e=>{const g=e.target.closest('button[data-g],button[data-c]');if(!g)return;const n=+(g.dataset.g||g.dataset.c),gab=!!g.dataset.g;if(!gab&&!confirm('Tutup PR #'+n+' tanpa digabung?'))return;g.disabled=true;
+try{const[r,j]=await admApi({aksi:gab?'gabung':'tutup',pr:n});if(j.nomor)Object.assign(admPR[n],j);if(!r.ok)toast(j.e==='build'?'Build belum lolos':'Gagal: '+admErr(r.status,j.e))}catch(x){toast('Koneksi terputus')}admUpd(n)});
+$('aiau').checked=admAuto;$('aiau').onchange=e=>{admAuto=e.target.checked;sv('lk2_aimrg',admAuto);Object.keys(admPR).forEach(n=>{admUpd(+n);admPoll(+n)})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('aip').classList.contains('on')){e.stopImmediatePropagation();aiClose()}},true);
 }
 </script>

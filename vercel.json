@@ -59,6 +59,9 @@
   "functions": {
     "api/asisten.js": {
       "maxDuration": 60
+    },
+    "api/admin.js": {
+      "maxDuration": 300
     }
   }
 }
