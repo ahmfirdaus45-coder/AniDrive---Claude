@@ -17,6 +17,16 @@ self.addEventListener('message', e => {
   }
 });
 
+// beri tahu halaman (yang baru dibuka) bahwa ada versi baru; dicoba beberapa kali karena halaman mungkin belum siap mendengar
+async function notifyNew(id) {
+  for (let i = 0; i < 6; i++) {
+    const list = await self.clients.matchAll({ type: 'window' });
+    const t = list.filter(x => !id || x.id === id);
+    (t.length ? t : list).forEach(x => x.postMessage({ type: 'shell-new' }));
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+
 async function getToken() {
   if (TOKEN) return TOKEN;
   try {
@@ -48,15 +58,21 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   if (e.request.mode === 'navigate' && url.pathname === '/') {
+    // Buka app langsung dari salinan tersimpan (tanpa menunggu jaringan), lalu ambil versi terbaru di latar.
+    // Kalau versinya berubah, halaman diberi tahu supaya muncul tombol "Muat ulang".
     e.respondWith((async () => {
-      try {
-        const r = await fetch(e.request);
-        if (r.ok) { const c = await caches.open(SHELL); c.put('/', r.clone()); }
+      const c = await caches.open(SHELL);
+      const hit = await c.match('/');
+      const net = fetch(e.request).then(async r => {
+        if (!r.ok || r.type === 'opaqueredirect') return r;
+        const fresh = await r.clone().text();
+        const old = hit ? await hit.clone().text() : null;
+        await c.put('/', r.clone());
+        if (old != null && old !== fresh) await notifyNew(e.resultingClientId || e.clientId);
         return r;
-      } catch (err) {
-        const c = await caches.open(SHELL);
-        return (await c.match('/')) || Response.error();
-      }
+      });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      try { return await net; } catch (err) { return Response.error(); }
     })());
     return;
   }

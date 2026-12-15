@@ -72,3 +72,28 @@ test('service worker memotong file offline sesuai Range', async () => {
   assert.deepEqual(await get('bytes=-3'), [206, 'bytes 7-9/10', '789']);
   assert.deepEqual(await get('bytes=5-99'), [206, 'bytes 5-9/10', '56789']);
 });
+
+test('service worker membuka app dari salinan tersimpan dan memberi tahu kalau ada versi baru', async () => {
+  const store = new Map([['/', new Response('versi-lama')]]), msgs = [], L = {};
+  let netBody = 'versi-baru';
+  const ctx = {
+    self: { addEventListener: (t, f) => { L[t] = f; }, location: { origin: 'https://x' }, clients: { matchAll: async () => [{ id: 'c1', postMessage: m => msgs.push(m) }] } },
+    caches: { open: async () => ({ match: async k => store.get(k)?.clone(), put: async (k, r) => { store.set(k, r); } }) },
+    Response, Headers, URL, setTimeout: f => setTimeout(f, 0),
+    fetch: async () => new Response(netBody),
+  };
+  vm.runInNewContext(read('sw.js'), ctx);
+  const open = async () => {
+    let resp, bg = [];
+    L.fetch({ request: { url: 'https://x/', mode: 'navigate', headers: new Headers() }, resultingClientId: 'c1', respondWith: p => { resp = p; }, waitUntil: p => bg.push(p) });
+    const r = await resp; await Promise.all(bg); return r.text();
+  };
+  assert.equal(await open(), 'versi-lama');          // langsung dari cache
+  assert.equal(await store.get('/').clone().text(), 'versi-baru'); // cache diperbarui di latar
+  assert.ok(msgs.some(m => m.type === 'shell-new'));
+  msgs.length = 0;
+  assert.equal(await open(), 'versi-baru');           // buka berikutnya sudah versi baru
+  assert.equal(msgs.length, 0);                        // tidak ada yang berubah, tidak ada pemberitahuan
+  store.clear();
+  assert.equal(await open(), 'versi-baru');           // belum ada cache: ambil dari jaringan
+});
