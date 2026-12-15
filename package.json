@@ -1,0 +1,8 @@
+{
+  "name": "anidrive",
+  "private": true,
+  "description": "AniDrive: fungsi server di Vercel (TMDB, asisten AI)",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
+}
