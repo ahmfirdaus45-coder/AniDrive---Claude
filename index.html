@@ -181,6 +181,12 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 .err{color:#ff9b93;font-size:15px;min-height:1.5em}
 .gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#222;border-radius:24px;padding:0 22px;font-weight:600;min-height:48px}
 @keyframes sp{to{transform:rotate(1turn)}}
+/* transisi halus: halaman detail naik pelan, pindah tab dan buka pemutar memudar (dimatikan kalau "kurangi gerakan" aktif) */
+@keyframes shIn{from{opacity:0;transform:translateY(18px)}}
+@keyframes vIn{from{opacity:0}}
+.modal.on>.sheet{animation:shIn .24s cubic-bezier(.2,.8,.2,1)}
+.view.on,#home{animation:vIn .18s ease-out}
+.player.on{animation:vIn .16s ease-out}
 /* kerangka beranda saat memuat pertama kali (gantinya ikon berputar) */
 .lsk-t{margin:0;padding:calc(env(safe-area-inset-top) + 74px) 16px 10px;color:var(--mute);font-size:14px}
 #loading:not([hidden]){height:100vh;height:100dvh;overflow:hidden}
