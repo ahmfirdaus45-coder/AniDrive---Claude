@@ -1415,7 +1415,7 @@ V.addEventListener('enterpictureinpicture',()=>b.classList.add('on'));V.addEvent
 // ---------- pemberitahuan versi baru ----------
 (()=>{let base=null;const h=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x};
 const chk=async()=>{try{const r=await fetch('/?_v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=h(await r.text());if(base==null)base=v;else if(v!==base)$('upd').classList.add('on')}catch(e){}};
-$('updb').onclick=()=>{saveA?.(1);try{saveNav()}catch(e){}location.reload()};
+$('updb').onclick=()=>{saveA?.(1);try{saveNav()}catch(e){}location.reload()};navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='shell-new')$('upd').classList.add('on')});
 setTimeout(chk,4000);setInterval(()=>{if(!document.hidden)chk()},10*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 // ---------- statistik nonton ----------
 const BUILD=(()=>{try{const d=new Date(document.lastModified);return isNaN(d)?'-':d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}catch(e){return '-'}})();
