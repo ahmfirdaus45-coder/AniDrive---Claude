@@ -12,7 +12,8 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'token') {
     TOKEN = e.data.token || '';
-    e.waitUntil(caches.open(TOK_CACHE).then(c => c.put('/__token', new Response(TOKEN))));
+    // token kosong (keluar akun): hapus juga salinan di cache, jangan simpan string kosong
+    e.waitUntil(caches.open(TOK_CACHE).then(c => TOKEN ? c.put('/__token', new Response(TOKEN)) : c.delete('/__token')));
   }
 });
 

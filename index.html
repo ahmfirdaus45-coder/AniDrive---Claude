@@ -1004,7 +1004,7 @@ $('ytsave')&&($('ytsave').onclick=()=>{const v=$('ytkey').value.trim();ytKey=v;s
 $('hardrl').onclick=async()=>{toast('Membersihkan cache…');try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='layarku-token').map(k=>caches.delete(k)))}catch(e){}try{saveNav()}catch(e){}location.reload()};
 $('resync').onclick=async()=>{closeModal();toast('Menyinkronkan…');try{await refreshLib(true);renderHome();if(curView==='list')renderList();afterLib();syncAt=0;await syncLoad();toast('Sudah terbaru')}catch(x){toast('Gagal sinkron')}};
 $('tosetup2').onclick=()=>{closeModal();showSetup()};
-$('logout').onclick=()=>{try{google.accounts.oauth2.revoke(token,()=>{})}catch(x){}token=null;localStorage.removeItem('lk2_tok');localStorage.removeItem('lk2_signed');localStorage.removeItem('lk2_cache');closeModal();showScr('login')}};
+$('logout').onclick=()=>{try{google.accounts.oauth2.revoke(token,()=>{})}catch(x){}token=null;sendTok();localStorage.removeItem('lk2_tok');localStorage.removeItem('lk2_signed');localStorage.removeItem('lk2_cache');closeModal();showScr('login')}};
 
 // ---------- simpan posisi supaya refresh tetap di tempat yang sama ----------
 try{history.scrollRestoration='manual'}catch(e){}
