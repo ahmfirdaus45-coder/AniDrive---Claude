@@ -466,8 +466,10 @@ return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await
 if(!k.some(isVid)&&k.some(isDir)){const cat=f.name.trim();CATS.push(cat);return Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))}
 return[mkSeries(f,k,'')]}))).flat();
 if(loose.length)res.push(mkSeries({id:cfg.root,name:'Video lainnya',createdTime:''},loose,''));
-const old=SA;try{const y=await ytScan();if(y.length){res.push(...y);for(const c of new Set(y.map(x=>x.cat)))if(!CATS.includes(c))CATS.push(c)}ytErr=''}catch(e){ytErr=e.reason||e.message||'gagal';console.warn('yt',e);const yc=await ytGet('lib');if(ytLibOk(yc))res.push(...ytFixTitles(yc.S))}sv('lk2_yterr',ytErr);
-SA=res.filter(s=>s.eps.length);CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{BN=(await ch(BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=Date.now();await Promise.all(SA.filter(s=>s.infoRaw!=null).map(loadInfo));saveCache()}
+const old=SA;
+// Judul YouTube diambil dari yang sudah ada/tersimpan, jadi judul baru di Drive langsung muncul tanpa menunggu katalog YouTube dipindai ulang (itu jalan sendiri di latar lewat ytBg).
+let y=old.filter(s=>s.yt);if(!y.length){const yc=await ytGet('lib');if(ytLibOk(yc)&&yc.S?.length)y=ytFixTitles(yc.S)}if(y.length){res.push(...y);for(const c of new Set(y.map(x=>x.cat)))if(!CATS.includes(c))CATS.push(c)}
+SA=res.filter(s=>s.eps.length);CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{BN=(await ch(BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=Date.now();await Promise.all(SA.filter(s=>s.infoRaw!=null).map(loadInfo));saveCache();setTimeout(ytBg,0)}
 function mkSeries(f,k,cat){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
 const cover=pick(/^(cover|poster)\b/i)||img[0],banner=null,info=k.find(x=>/^info\.txt$/i.test(x.name.trim()));
 const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
