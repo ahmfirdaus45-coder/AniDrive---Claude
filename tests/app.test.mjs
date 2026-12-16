@@ -127,3 +127,12 @@ test('pemutar ASMR: ikon Daftarku ikut berubah, tombol Berikutnya hidup kalau an
   assert.match(h, /\$\('mpnext'\)\.disabled=[^;]*!aQ\.length/);
   assert.match(h, /one\?\(d\?fmt\(d\):s\.aud\?'Audio':'Video'\)/);
 });
+
+test('ASMR: sampul utuh di kartu/pemutar, keyboard pemutar penuh, rak Episode terbaru tanpa ASMR', () => {
+  const h = html();
+  assert.match(h, /const aArt=s=>\{const p=posterSrc\(s\);return p\?acImg\(p\)/);
+  assert.match(h, /isAsmr\(s\)\?acImg\(posterSrc\(s\)\)/);
+  assert.match(h, /function mpKey\(e\)\{[^}]*'Escape'/);
+  assert.match(h, /classList\.contains\('mp'\)|\$\('mp'\)\.classList\.contains\('on'\)\)\{mpKey\(e\)/);
+  assert.match(h, /const latest=S\.filter\(s=>!isAsmr\(s\)\)/);
+});
