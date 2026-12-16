@@ -764,15 +764,17 @@ return `<button class="card w" data-e="${esc(e.id)}" aria-label="${esc(s.title+'
 const NEWROW=30*864e5;
 // ---------- Top 10 Minggu Ini: judul di koleksi yang paling ramai di AniList 7 hari terakhir ----------
 // Dasar urutan: jumlah angka tren harian AniList (aktivitas pengguna AniList per hari) selama 7 hari terakhir, hanya untuk judul yang sudah cocok dengan AniList.
-// Diperbarui di latar paling sering tiap 6 jam, 10 judul per permintaan.
-let TOP=ld('lk2_top',{t:0,r:{}}),topRun=false;
+// Tiap judul diperbarui paling sering tiap 6 jam, 10 judul per permintaan. Hasil disimpan per batch, jadi kalau app ditutup di tengah jalan
+// (sering di HP) lanjut dari yang belum, dan rak langsung muncul begitu ada 3 judul. Tidak menunggu pencarian metadata AniList selesai.
+let TOP=ld('lk2_top',{t:0,r:{}}),topRun=false;if(!TOP.f)TOP.f={};
 const alIdOf=s=>{if(tmCat(s))return 0;const m=alOf(s),i=m&&+m.id;return i>0?i:0};
-async function topRunAll(){if(topRun||alRun||!navigator.onLine||Date.now()-TOP.t<6*36e5)return;const ids=[...new Set(S.map(alIdOf).filter(Boolean))];if(!ids.length)return;topRun=true;const r={},wk=Date.now()/1000-7*864e2;let ok=0,n=0;
-try{for(let i=0;i<ids.length;i+=10){n++;const body=JSON.stringify({query:'query($i:[Int]){Page(perPage:10){media(id_in:$i,type:ANIME){id trending trends(sort:DATE_DESC,perPage:7){nodes{date trending}}}}}',variables:{i:ids.slice(i,i+10)}});let j=null;
+async function topRunAll(){if(topRun||!navigator.onLine)return;const now=Date.now(),ids=[...new Set(S.map(alIdOf).filter(Boolean))].filter(i=>!TOP.f[i]||now-TOP.f[i]>6*36e5);if(!ids.length)return;topRun=true;const wk=now/1000-7*864e2;let shown=$('rows')?.querySelector('.card.tp')?1:0;
+try{for(let i=0;i<ids.length;i+=10){const g=ids.slice(i,i+10),body=JSON.stringify({query:'query($i:[Int]){Page(perPage:10){media(id_in:$i,type:ANIME){id trending trends(sort:DATE_DESC,perPage:7){nodes{date trending}}}}}',variables:{i:g}});let j=null;
 for(let k=0;k<3;k++){const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body});if(res.status===429){await alWait((+res.headers.get('Retry-After')||61)*1000);continue}if(!res.ok)break;j=await res.json().catch(()=>null);break}
-if(!j?.data)break;ok++;for(const m of j.data.Page?.media||[]){const w=(m.trends?.nodes||[]).filter(x=>x.date>=wk).reduce((a,x)=>a+(+x.trending||0),0);r[m.id]=w||+m.trending||0}await alWait(2100)}}catch(e){}finally{topRun=false}
-// kalau terputus di tengah, simpan yang sudah didapat dan coba lagi sejam lagi
-if(ok){TOP={t:ok===n&&n*10>=ids.length?Date.now():Date.now()-5*36e5,r:ok===n?r:{...TOP.r,...r}};sv('lk2_top',TOP);if(!$('app').hidden)renderHome()}}
+if(!j?.data)break;const t=Date.now();g.forEach(id=>{TOP.f[id]=t;delete TOP.r[id]});for(const m of j.data.Page?.media||[]){const w=(m.trends?.nodes||[]).filter(x=>x.date>=wk).reduce((a,x)=>a+(+x.trending||0),0);if(w||m.trending)TOP.r[m.id]=w||+m.trending}TOP.t=t;sv('lk2_top',TOP);
+// rak muncul begitu cukup data, lalu diperbarui sekali lagi di akhir
+if(!shown&&!$('app').hidden&&topRow()){shown=1;renderHome()}await alWait(2100)}}catch(e){}finally{topRun=false}
+if(!$('app').hidden)renderHome()}
 function topRow(){const seen=new Set(),L=S.map(s=>[s,alIdOf(s)]).filter(([s,i])=>i&&TOP.r[i]>0&&!isAsmr(s)&&!(safe&&sGen(s).some(g=>/^(hentai|ecchi)$/i.test(g))))
 .sort((a,b)=>TOP.r[b[1]]-TOP.r[a[1]]||(b[0].eps.some(e=>prog[e.id])?1:0)-(a[0].eps.some(e=>prog[e.id])?1:0)).filter(([s,i])=>!seen.has(i)&&seen.add(i)).slice(0,10).map(x=>x[0]);
 if(L.length<3)return'';return row('Top 10 Minggu Ini',L.map((s,i)=>sCard(s).replace('class="card','class="card tp').replace('<span class="im">',`<span class="tn" aria-hidden="true">${i+1}</span><span class="im">`).replace(`aria-label="${esc(s.title)}"`,`aria-label="Nomor ${i+1}: ${esc(s.title)}"`)).join(''))}
@@ -1268,8 +1270,8 @@ if(!nt)return true;cTok=nt;return false}
 function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
 if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
-function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000)}
-async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();thlRefresh().catch(()=>{});try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
+function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000);setTimeout(topRunAll,6000)}
+async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();thlRefresh().catch(()=>{});topRunAll();try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
 // ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
 // atau Drive lagi membatasi unduhan, tampilkan pesan yang menyebut masalahnya plus cara memperbaikinya.
@@ -1324,7 +1326,7 @@ sendTok();
 // daftar judul tersimpan langsung ditampilkan; nama akun diambil di latar supaya tidak menambah waktu tunggu saat buka app
 const c=ld('lk2_cache',null);if(c?.S?.length){SA=c.S.filter(s=>!s.yt);BN=c.BN||[];CA=c.CT||[];safeApply();if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
 fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j)user=j.email||j.name}).catch(()=>{}).finally(()=>{$('av').textContent=(user||'?')[0].toUpperCase();aiCheck()});
-try{libChk=Date.now();thlRefresh().catch(()=>{});const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg)}
+try{libChk=Date.now();thlRefresh().catch(()=>{});topRunAll();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg)}
 catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}else toast(navigator.onLine===false?'Sedang offline. Menampilkan daftar tersimpan.':'Daftar belum bisa diperbarui. Menampilkan daftar tersimpan.')}}
 // ---------- pemutar audio ala Spotify (ASMR) ----------
 const A=$('aud');let AS=null,AE=null,aShuf=ld('lk2_ashuf',false),aRep=ld('lk2_arep',0),aRate=ld('lk2_arate',1),aSave=0,slT=0,slEnd=0,slEOT=false,slFade=0,aShufBag=[];
