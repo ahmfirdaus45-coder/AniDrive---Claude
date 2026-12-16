@@ -120,3 +120,10 @@ test('tombol media diarahkan ke video saat pemutar video terbuka', () => {
   assert.match(h, /classList\.add\('on'\);renderPrate\(\);msVidMeta\(\);/);
   assert.match(h, /\$\('player'\)\.classList\.remove\('on'\);msRestore\(\);/);
 });
+
+test('pemutar ASMR: ikon Daftarku ikut berubah, tombol Berikutnya hidup kalau antrean berisi', () => {
+  const h = html();
+  assert.ok(!h.includes("ltab==='a'"), 'tab Daftarku ASMR tidak lagi bernama "a"');
+  assert.match(h, /\$\('mpnext'\)\.disabled=[^;]*!aQ\.length/);
+  assert.match(h, /one\?\(d\?fmt\(d\):s\.aud\?'Audio':'Video'\)/);
+});
