@@ -97,3 +97,26 @@ test('service worker membuka app dari salinan tersimpan dan memberi tahu kalau a
   store.clear();
   assert.equal(await open(), 'versi-baru');           // belum ada cache: ambil dari jaringan
 });
+
+test('judul di layar kunci/notifikasi saat menonton video', () => {
+  const { msMeta } = load(['msMeta']);
+  const seri = { title: 'Frieren', cat: 'Anime', eps: [{ name: 'Ep 1' }, { name: 'Ep 2' }] };
+  const m = msMeta(seri, seri.eps[1], 'https://x/p.jpg');
+  assert.equal(m.title, 'Ep 2');
+  assert.equal(m.artist, 'Frieren');
+  assert.equal(m.album, 'Anime');
+  assert.equal(m.artwork[0].src, 'https://x/p.jpg');
+  const film = { title: 'Titanic', eps: [{ name: 'Titanic.mp4' }] };
+  const f = msMeta(film, film.eps[0], '');
+  assert.equal(f.title, 'Titanic');
+  assert.equal(f.artist, 'AniDrive');
+  assert.equal(f.artwork[0].src, '/ad-512.png');
+});
+
+test('tombol media diarahkan ke video saat pemutar video terbuka', () => {
+  const h = html();
+  for (const a of ['play', 'pause', 'nexttrack', 'previoustrack', 'seekbackward', 'seekforward', 'seekto'])
+    assert.match(h, new RegExp(`h\\('${a}',[^\\n]{0,60}msVid\\(\\)`), a);
+  assert.match(h, /classList\.add\('on'\);renderPrate\(\);msVidMeta\(\);/);
+  assert.match(h, /\$\('player'\)\.classList\.remove\('on'\);msRestore\(\);/);
+});
