@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, read, html, inlineScripts, load } from './_util.mjs';
+import { ROOT, read, html, inlineScripts, load, extractConst } from './_util.mjs';
 
 test('semua <script> di index.html bisa diparse (tidak ada salah ketik)', () => {
   const s = inlineScripts(html());
@@ -119,4 +119,28 @@ test('tombol media diarahkan ke video saat pemutar video terbuka', () => {
     assert.match(h, new RegExp(`h\\('${a}',[^\\n]{0,60}msVid\\(\\)`), a);
   assert.match(h, /classList\.add\('on'\);renderPrate\(\);msVidMeta\(\);/);
   assert.match(h, /\$\('player'\)\.classList\.remove\('on'\);msRestore\(\);/);
+});
+
+test('requestToken: permintaan paralel menunggu satu popup, tanpa ketukan tidak membuka popup', async () => {
+  const src = html();
+  const fn = n => extractConst(src, n);
+  let calls = 0, client = {};
+  const mk = (active) => new Function('navigator', 'client', 'onReq', `
+    let tokW=null,tokTm=0,token=null,tokExp=0;const SCV=3;
+    const ld=()=> '';const localStorage={setItem(){}};const sendTok=()=>{};
+    const getTC=async()=>client;client.requestAccessToken=o=>onReq(o);
+    ${fn('tokEnd')}
+    ${fn('requestToken')}
+    return {requestToken, get token(){return token}};`)({ userActivation: { isActive: active } }, client, () => { calls++; });
+  const a = mk(true);
+  const p1 = a.requestToken(''), p2 = a.requestToken(''), p3 = a.requestToken('');
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(calls, 1);
+  client.callback({ access_token: 'T', expires_in: 3600 });
+  assert.deepEqual(await Promise.all([p1, p2, p3]), ['T', 'T', 'T']);
+  assert.equal(a.token, 'T');
+  calls = 0; client = {};
+  const b = mk(false);
+  await assert.rejects(b.requestToken(''), e => e.type === 'need_gesture');
+  assert.equal(calls, 0);
 });
