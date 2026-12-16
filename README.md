@@ -18,6 +18,7 @@ Jalankan `npm test` (Node 18 ke atas, tanpa `npm install`). Tes juga jalan otoma
 - semua skrip di `index.html`, `sw.js`, dan `api/` bisa diparse (tidak ada salah ketik yang bikin aplikasi kosong)
 - pembacaan nomor season/episode dari nama file, pencocokan subtitel, escape teks, format durasi
 - potongan file offline di service worker sesuai permintaan Range
+- saat internet putus di tengah video, pemutar menampilkan pesan koneksi (bukan pesan codec) dan lanjut sendiri dari posisi terakhir
 - setiap host yang dipanggil dari browser ada di CSP, dan file yang dirujuk `index.html`, manifest, serta README benar-benar ada
 
 ## Struktur folder Drive

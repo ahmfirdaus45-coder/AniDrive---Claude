@@ -1053,7 +1053,7 @@ $('nxc').onclick=e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.stopPr
 $('skipi').onclick=e=>{e.stopPropagation();const sk=curS&&skipNow(V.currentTime);if(sk){if(sk.k==='ed'){skipEd=true;const T=nxTarget();if(sk.to>=(V.duration||0)-3&&T&&!nxCancel){saveProg(1);play(T.e.id);return}}else skipDone=true;V.currentTime=Math.min((V.duration||0)-1,sk.to)}$('skipi').classList.remove('on');wake()};['play','pause','loadedmetadata','durationchange'].forEach(ev=>V.addEventListener(ev,()=>{ui();wake()}));
 V.addEventListener('waiting',()=>$('buf').classList.add('on'));['playing','canplay','pause'].forEach(ev=>V.addEventListener(ev,()=>$('buf').classList.remove('on')));
 V.addEventListener('ended',()=>{saveProg(1);const T=nxTarget();$('nxc').classList.remove('on');if(T&&!nxCancel&&!nxFired){nxFired=true;toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}});
-V.addEventListener('error',()=>{$('buf').classList.remove('on');if(curE)cdFail(curE)});
+V.addEventListener('error',()=>{$('buf').classList.remove('on');if(curE)cdFail(curE,V.currentTime||null,V.error?.code||0)});
 let lastTap=0;
 // ---------- cubit layar: perbesar mengisi layar / kembali ke ukuran asli ----------
 let pz=null,pinchAt=0;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -1335,7 +1335,9 @@ V.addEventListener('playing',()=>{const e=stE;if(!e)return;stE=null;stDt.set(e,p
 async function cdCheck(e){const r=await cdInfo(e);if(curE!==e||!r)return;const b=cdBad(r);
 if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id);return}
 if(!b.a.length)return stSlow(e);cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
-async function cdFail(e){let why='',st=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
+async function cdFail(e,at,code){let why='',st=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
+// Drive sama sekali tidak bisa dihubungi = internet putus, bukan masalah file. Kalau cuma putus sebentar (error jaringan tapi Drive sudah bisa dihubungi lagi), langsung lanjutkan.
+if(!st)return netMsg(e,at);if(code===2&&st<400&&netAgain(e))return play(e.id,at);
 if(/downloadQuota|quotaExceeded|rateLimit|userRateLimit/i.test(why)||st===429)return cdMsg('Drive lagi membatasi unduhan file ini.','File ini terlalu sering diputar atau diunduh hari ini, jadi Google Drive menahannya sementara. Biasanya pulih sendiri dalam 24 jam. Bisa juga bikin salinan file di Drive lalu putar salinannya.',e.id);
 if(st===401)return reMsg(e);
 if(st===403&&!why)return cdMsg('Akses ke file ini ditolak Drive.','Coba keluar lalu masuk lagi. Kalau masih sama, cek apakah file-nya masih ada di folder AniDrive.',e.id);
@@ -1343,6 +1345,22 @@ if(st===404)return cdMsg('File ini nggak ketemu di Drive.','Mungkin sudah dipind
 const r=await cdInfo(e),b=cdBad(r);if(curE!==e)return;
 if(b.v.length||b.a.length)return cdMsg('Codec file ini nggak didukung di perangkat ini.',`File ini pakai ${[...b.v,...b.a].map(cdName).join(', ')}, yang nggak bisa diputar browser di perangkat ini.`,e.id);
 cdMsg('Video ini nggak bisa diputar di browser.','Biasanya karena codec yang nggak didukung (misalnya HEVC 10-bit), atau Drive belum selesai memproses file yang baru diunggah.',e.id)}
+// ---------- internet putus saat menonton ----------
+// Pesan "Koneksi internet terputus" (bukan pesan codec yang menyesatkan), posisi disimpan, lalu video lanjut sendiri
+// dari posisi itu begitu Drive bisa dihubungi lagi: saat HP tersambung lagi, tiap 15 detik selama app dibuka, atau saat Coba lagi ditekan.
+let netE=null,netAt=null,netT=0,netRe={id:'',n:0,t:0};
+const netOpen=e=>!!e&&curE===e&&$('player').classList.contains('on');
+// izinkan lanjut otomatis setelah error jaringan maksimal 3x per menit per episode, supaya tidak berputar terus kalau ada masalah lain
+function netAgain(e){const now=Date.now();if(netRe.id!==e.id||now-netRe.t>60000)netRe={id:e.id,n:0,t:now};return ++netRe.n<=3}
+function netMsg(e,at){netE=e;netAt=at||null;saveProg(1);V.pause();$('pcdn').classList.remove('on');$('buf').classList.remove('on');
+$('pmsg').innerHTML=`<b>Koneksi internet terputus.</b><p style="color:#d9d2e2;font-size:15px">Videonya lanjut sendiri dari ${netAt?fmt(netAt):'posisi terakhir'} begitu internet kembali.</p><button class="b p" id="pnet">Coba lagi</button>`;$('pmsg').classList.add('on');
+$('pnet').onclick=ev=>{ev.stopPropagation();netTry(1)};clearInterval(netT);netT=setInterval(netTry,15000)}
+async function netTry(force){const e=netE;if(!netOpen(e)||!$('pmsg').classList.contains('on')){clearInterval(netT);netE=null;return}if(!force&&(document.hidden||navigator.onLine===false))return;
+let st=0;try{st=(await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}})).status}catch(x){}if(netE!==e||!netOpen(e))return;
+if(!st){if(force)toast('Internet masih belum tersambung');return}clearInterval(netT);netE=null;play(e.id,netAt)}
+// Saat HP tersambung lagi: lanjutkan video yang tadi berhenti karena putus, atau muat ulang video yang macet "memuat" sejak koneksi hilang.
+addEventListener('online',()=>{if(netE)return void setTimeout(()=>netTry(1),1000);const e=curE;if(!netOpen(e)||e.yt||V.paused||!V.currentSrc)return;const t0=V.currentTime;
+setTimeout(()=>{if(netOpen(e)&&!V.paused&&V.readyState<3&&Math.abs(V.currentTime-t0)<1)play(e.id,V.currentTime||null)},4000)});
 
 function showCached(c){SA=c.S.filter(s=>!s.yt);BN=c.BN||[];CA=c.CT||[];safeApply();if(c.v===2&&c.root===cfg.root){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0}showScr('app');renderHome();restoreNav()}
 async function boot(){if($('app').hidden)showScr('loading');setTimeout(ytBg,5000);
