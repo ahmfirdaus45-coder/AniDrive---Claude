@@ -144,3 +144,10 @@ test('requestToken: permintaan paralel menunggu satu popup, tanpa ketukan tidak 
   await assert.rejects(b.requestToken(''), e => e.type === 'need_gesture');
   assert.equal(calls, 0);
 });
+
+test('pemutar ASMR: ikon Daftarku ikut berubah, tombol Berikutnya hidup kalau antrean berisi', () => {
+  const h = html();
+  assert.ok(!h.includes("ltab==='a'"), 'tab Daftarku ASMR tidak lagi bernama "a"');
+  assert.match(h, /\$\('mpnext'\)\.disabled=[^;]*!aQ\.length/);
+  assert.match(h, /one\?\(d\?fmt\(d\):s\.aud\?'Audio':'Video'\)/);
+});
