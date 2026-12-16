@@ -945,7 +945,7 @@ function leaveFull(){if(topNav()?.t==='land')history.back();else exitFull()}
 // ---------- player ----------
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;if(e.aud){playA(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
-$('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();
+$('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
 nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}$('pnext').disabled=!epNext(s,e);closePanel(1);
@@ -958,7 +958,7 @@ function ytLoad(){return ytApi||(ytApi=new Promise((r,j)=>{if(window.YT?.Player)
 async function ytPlay(e,at){const p=prog[e.id],st=Math.floor(at!=null?at:p&&!p.done?Math.max(0,p.t-3):0);$('player').classList.add('ytm');$('ytbox').innerHTML='<div class="ytin"><div id="ytp"></div></div>';ytFit();$('buf').classList.add('on');clearInterval(ytU);ytU=setInterval(()=>{if(YP)ui()},300);
 try{await ytLoad()}catch(x){ytFail(e,-1);return}if(curE!==e)return;
 YE=e;YP=new YT.Player('ytp',{videoId:e.yt,host:'https://www.youtube.com',playerVars:{autoplay:1,vq:'hd2160',start:st,rel:0,playsinline:1,controls:0,disablekb:1,fs:0,modestbranding:1,iv_load_policy:3,hl:'id',cc_lang_pref:'id',cc_load_policy:1},
-events:{onReady:()=>{ytFit();try{YP.setPlaybackRate(rate);YP.setPlaybackQuality?.('highres')}catch(x){}ui()},onStateChange:ev=>{if(ev.data===1){try{YP.setPlaybackQuality?.('highres')}catch(x){}ytCc()}$('buf').classList.toggle('on',ev.data===3||ev.data===-1);ui();if(ev.data===1)wake();clearInterval(ytT);if(ev.data===1)ytT=setInterval(()=>ytSave(),5000);else ytSave();if(ev.data===0){ytSave(true);const T=nxTarget();if(T&&!nxCancel){toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}}},onError:ev=>ytFail(e,ev.data),onApiChange:()=>ytCc()}})}
+events:{onReady:()=>{ytFit();try{YP.setPlaybackRate(rate);YP.setPlaybackQuality?.('highres')}catch(x){}ui()},onStateChange:ev=>{if(ev.data===1){try{YP.setPlaybackQuality?.('highres')}catch(x){}ytCc()}$('buf').classList.toggle('on',ev.data===3||ev.data===-1);ui();msState();if(ev.data===1)wake();clearInterval(ytT);if(ev.data===1)ytT=setInterval(()=>ytSave(),5000);else ytSave();if(ev.data===0){ytSave(true);const T=nxTarget();if(T&&!nxCancel){toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}}},onError:ev=>ytFail(e,ev.data),onApiChange:()=>ytCc()}})}
 // pilih subtitle Indonesia buatan channel (bukan terjemahan otomatis); jatuh ke Indonesia mana pun yang tersedia
 function ytCc(){try{const L=YP?.getOption?.('captions','tracklist')||[];const id=L.filter(x=>/^(id|in)(-|$)/i.test(x.languageCode||''));const t=id.find(x=>x.kind!=='asr'&&!x.translationLanguage)||id[0];if(t&&YP.getOption('captions','track')?.languageCode!==t.languageCode)YP.setOption('captions','track',{languageCode:t.languageCode})}catch(x){}}
 function ytSave(end){const e=YE;if(!YP?.getCurrentTime||!e)return;let d=0,t=0;try{d=YP.getDuration()||e.dur||0;t=end?d:YP.getCurrentTime()}catch(x){return}if(!d||(!end&&t<1))return;prog[e.id]={t,d,at:Date.now(),done:!!end||t>d*.93};sv('lk2_prog',prog);syncSoon()}
@@ -982,7 +982,7 @@ ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
 ${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||curE.yt||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
 prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
-function closeP(){ytStop();saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');renderHome()}
+function closeP(){ytStop();saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();$('ppp').innerHTML=mPaused()?PLAY:PAUSE;$('pcur').textContent=fmt(T);$('pdur').textContent=DD?fmt(DD-T):(curE?.dur?fmt(curE.dur):'');const D=DD||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(T,D):0;$('pseek').style.setProperty('--p',(D?Math.min(T,D)/D*100:0)+'%')}}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!mPaused()&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
@@ -1382,7 +1382,23 @@ let posT=0;A.addEventListener('timeupdate',()=>{aUi();saveA();const now=Date.now
 A.addEventListener('ended',()=>{saveA(1);if(slEOT){clearSleep();toast('Timer tidur selesai');return}if(aRep===2){A.currentTime=0;A.play().catch(()=>{});return}aNext(true)});
 A.addEventListener('loadedmetadata',()=>{if(A._at!=null){if(A._at>0&&Math.abs(A.currentTime-A._at)>1)A.currentTime=A._at;A._at=null}});
 A.addEventListener('error',()=>{if(A.getAttribute('src'))toast('File audio ini nggak bisa diputar')});
-if(navigator.mediaSession){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};h('play',()=>A.play().catch(()=>{}));h('pause',()=>A.pause());h('nexttrack',()=>aNext());h('previoustrack',aPrev);h('seekbackward',d=>{A.currentTime=Math.max(0,A.currentTime-(d?.seekOffset||15))});h('seekforward',d=>{A.currentTime=Math.min(A.duration||0,A.currentTime+(d?.seekOffset||15))});h('seekto',d=>{if(d?.seekTime!=null)A.currentTime=d.seekTime})}
+// Tombol media (layar kunci, notifikasi, earphone/Bluetooth): ke video kalau pemutar video sedang terbuka, selain itu ke pemutar audio.
+// Dulu semuanya selalu ke pemutar audio, jadi tombol jeda di earphone tidak menjeda video dan layar kunci tidak menampilkan judulnya.
+function msVid(){return !!curE&&$('player').classList.contains('on')}
+const msMeta=(s,e,p)=>{const one=s.eps.length===1;return{title:one?s.title:e.name,artist:one?(s.cat||'AniDrive'):s.title,album:s.cat||'AniDrive',artwork:p?[{src:p,sizes:'512x512'}]:[{src:'/ad-512.png',sizes:'512x512',type:'image/png'}]}};
+function msVidMeta(){const ms=navigator.mediaSession;if(!ms||!msVid())return;const p=posterSrc(curS);try{ms.metadata=new MediaMetadata(msMeta(curS,curE,p&&new URL(p,location.href).href))}catch(x){}}
+function msRestore(){const ms=navigator.mediaSession;if(!ms)return;try{if(AE){setMeta();ms.playbackState=A.paused?'paused':'playing'}else{ms.metadata=null;ms.playbackState='none'}}catch(x){}}
+function msState(){if(!msVid())return;try{navigator.mediaSession.playbackState=mPaused()?'paused':'playing'}catch(x){}}
+if(navigator.mediaSession){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
+const vPlay=()=>{if(ytOn())YP.playVideo();else V.play().catch(()=>{})},vPause=()=>{if(ytOn())YP.pauseVideo();else V.pause()};
+h('play',()=>msVid()?vPlay():A.play().catch(()=>{}));h('pause',()=>msVid()?vPause():A.pause());
+h('nexttrack',()=>{if(!msVid())return aNext();const nx=epNext(curS,curE);if(nx){saveProg(1);play(nx.id)}});
+h('previoustrack',()=>{if(!msVid())return aPrev();const i=curS.eps.indexOf(curE),pv=i>0&&curS.eps[i-1];if(mT()>5||!pv||(pv.ss===EXS)!==(curE.ss===EXS))mSeek(0);else{saveProg(1);play(pv.id)}});
+h('seekbackward',d=>{if(msVid())return mSeek(mT()-(d?.seekOffset||10));A.currentTime=Math.max(0,A.currentTime-(d?.seekOffset||15))});
+h('seekforward',d=>{if(msVid())return mSeek(mT()+(d?.seekOffset||10));A.currentTime=Math.min(A.duration||0,A.currentTime+(d?.seekOffset||15))});
+h('seekto',d=>{if(d?.seekTime==null)return;if(msVid())mSeek(d.seekTime);else A.currentTime=d.seekTime})}
+['play','playing','pause'].forEach(ev=>V.addEventListener(ev,msState));
+{let vPosT=0;V.addEventListener('timeupdate',()=>{const now=Date.now();if(!msVid()||now-vPosT<2000||!V.duration||!navigator.mediaSession?.setPositionState)return;vPosT=now;try{navigator.mediaSession.setPositionState({duration:V.duration,playbackRate:V.playbackRate,position:Math.min(V.currentTime,V.duration)})}catch(e){}})}
 addEventListener('pagehide',()=>saveA(1));
 // ---------- aplikasi: pulihkan layar penuh setelah balik dari aplikasi lain ----------
 // Chrome di dalam aplikasi kadang memunculkan status bar lagi setelah di-resume; muat ulang halaman memperbaikinya.
