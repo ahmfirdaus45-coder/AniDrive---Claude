@@ -160,3 +160,18 @@ test('ASMR: sampul utuh di kartu/pemutar, keyboard pemutar penuh, rak Episode te
   assert.match(h, /classList\.contains\('mp'\)|\$\('mp'\)\.classList\.contains\('on'\)\)\{mpKey\(e\)/);
   assert.match(h, /const latest=S\.filter\(s=>!isAsmr\(s\)\)/);
 });
+
+test('cari judul lewat judul AniList, studio, dan genre (bukan cuma nama folder)', () => {
+  const { sScore, norm } = load(['norm', 'lev', 'fscore', 'GL', 'gLab', 'sScore']);
+  const s = { title: 'Kimetsu no Yaiba', cat: 'Anime' };
+  const al = { t: 'Demon Slayer: Kimetsu no Yaiba', st: ['ufotable'], g: ['Action', 'Supernatural'] };
+  const q = t => norm(t);
+  assert.equal(sScore(q('kimetsu'), s, al), 3);
+  assert.ok(sScore(q('demon slayer'), s, al) > 2, 'judul Inggris AniList ketemu');
+  assert.ok(sScore(q('demon slayer'), s, al) < sScore(q('kimetsu'), s, al), 'nama folder tetap di atas');
+  assert.ok(sScore(q('demon slyer'), s, al) > 0, 'salah ketik sedikit tetap ketemu');
+  assert.equal(sScore(q('ufotable'), s, al), 1);
+  assert.equal(sScore(q('aksi'), s, al), 1);
+  assert.equal(sScore(q('demon slayer'), s, null), 0, 'tanpa metadata tidak ada hasil palsu');
+  assert.equal(sScore(q('naruto'), s, al), 0);
+});
