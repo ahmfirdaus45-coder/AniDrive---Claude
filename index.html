@@ -897,6 +897,8 @@ function sRow(s){const nx=nextEp(s),po=posterSrc(s),th=s.banner?thumbOr(s.banner
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9぀-ヿ一-鿿]+/g,' ').trim();
 function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];let mn=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));mn=Math.min(mn,c[j])}if(mn>max)return max+1;p=c}return p[b.length]}
 function fscore(q,text){const t=norm(text);if(!q||!t)return 0;if(t.includes(q))return 3;const qw=q.split(' '),tw=t.split(' ');let ok=0;for(const w of qw){const tol=w.length>=7?2:1;if(tw.some(x=>x.startsWith(w)||(w.length>=4&&(lev(w,x,tol)<=tol||lev(w,x.slice(0,w.length),tol)<=tol))))ok++}return ok===qw.length?2:qw.length>2&&ok>=qw.length-1?1:0}
+// skor cari satu judul: nama folder, judul AniList/TMDB (Inggris/romaji), kategori, studio, genre
+function sScore(q,s,al){const t=al?.t&&norm(al.t)!==norm(s.title)?fscore(q,al.t)*.9:0,st=(al?.st||[]).some(x=>fscore(q,x)>=3)?1:0,g=(al?.g||[]).some(g=>fscore(q,gLab(g))>=3||fscore(q,g)>=3)?1:0;return Math.max(fscore(q,s.title),t,fscore(q,s.cat)*.5,st,g)}
 let recentQ=ld('lk2_rq',[]),rqT=0;
 // ---------- filter genre di Cari (genre dari AniList) ----------
 const GL={Action:'Aksi',Adventure:'Petualangan',Comedy:'Komedi',Drama:'Drama',Ecchi:'Ecchi',Fantasy:'Fantasi',Horror:'Horor','Mahou Shoujo':'Mahou Shoujo',Mecha:'Mecha',Music:'Musik',Mystery:'Misteri',Psychological:'Psikologis',Romance:'Romansa','Sci-Fi':'Fiksi Ilmiah','Slice of Life':'Keseharian',Sports:'Olahraga',Supernatural:'Supernatural',Thriller:'Thriller',Hentai:'Hentai'};
@@ -910,7 +912,7 @@ function renderSearch(){renderGflt();const raw=$('q').value.trim(),q=norm(raw),R
 if(!q&&gSel){const r=S.filter(gok).sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(alOf(b)?.sc||0)-(alOf(a)?.sc||0)||a.title.localeCompare(b.title,'id'));$('sh').textContent=`${gLab(gSel)} · ${r.length} judul`;R.className='grid';R.innerHTML=r.map(sCard).join('');return}
 if(!q){const rq=recentQ.length?`<div class="rq"><div class="rqh"><b>Pencarian terakhir</b><button data-rqclr>Hapus</button></div><div class="rqw">${recentQ.map(x=>`<button class="rqc" data-rq="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`:'';
 $('sh').textContent='Rekomendasi untukmu';R.className='slist';R.innerHTML=rq+S.slice().sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(b.added||'').localeCompare(a.added||'')).slice(0,24).map(sRow).join('');return}
-const ss=S.filter(gok).map(s=>[s,Math.max(fscore(q,s.title),fscore(q,s.cat)*.5,sGen(s).some(g=>fscore(q,gLab(g))>=3||fscore(q,g)>=3)?1:0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+const ss=S.filter(gok).map(s=>[s,sScore(q,s,alOf(s))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
 const es=S.filter(gok).flatMap(s=>s.eps.filter(e=>norm(e.name).includes(q)).map(e=>[s,e])).slice(0,30);
 clearTimeout(rqT);if(ss.length||es.length)rqT=setTimeout(()=>{recentQ=[raw,...recentQ.filter(x=>norm(x)!==q)].slice(0,8);sv('lk2_rq',recentQ)},1500);
 $('sh').textContent=ss.length||es.length?'Hasil teratas':'';R.className='grid';R.innerHTML=ss.map(sCard).join('')+es.map(([s,e])=>eCard(s,e)).join('')||`<div class="empty" style="grid-column:1/-1">Nggak ketemu “${esc(raw)}”${gSel?` di genre ${esc(gLab(gSel))}`:''}. Coba kata lain${gSel?' atau pilih Semua':' atau sebagian judul'}.</div>`}
