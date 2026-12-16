@@ -161,6 +161,25 @@ test('ASMR: sampul utuh di kartu/pemutar, keyboard pemutar penuh, rak Episode te
   assert.match(h, /const latest=S\.filter\(s=>!isAsmr\(s\)\)/);
 });
 
+test('internet putus saat menonton: pesan koneksi, bukan pesan codec, dan lanjut sendiri', () => {
+  const src = html();
+  // error pemutar meneruskan posisi dan kode error ke cdFail
+  assert.match(src, /V\.addEventListener\('error',\(\)=>\{[^}]*cdFail\(curE,V\.currentTime\|\|null,V\.error\?\.code\|\|0\)/);
+  // fetch gagal total ditangani sebelum cek kuota/codec
+  const body = extractConst(src, 'cdFail');
+  assert.ok(body.indexOf('netMsg(e,at)') > 0 && body.indexOf('netMsg(e,at)') < body.indexOf('downloadQuota'), 'putus internet dicek duluan');
+  assert.match(src, /addEventListener\('online',/);
+  // batas lanjut otomatis: 3x per menit per episode
+  const fn = new Function('Date', extractConst(src, 'netRe').replace(/^const/, 'let') + '\n' + extractConst(src, 'netAgain') + '\nreturn netAgain;');
+  let now = 1e6; const netAgain = fn({ now: () => now });
+  const a = { id: 'a' }, b = { id: 'b' };
+  assert.deepEqual([1, 2, 3, 4].map(() => netAgain(a)), [true, true, true, false]);
+  assert.equal(netAgain(b), true, 'episode lain dihitung terpisah');
+  now += 61000;
+  assert.equal(netAgain(b), true);
+  assert.equal(netAgain(a), true, 'setelah semenit boleh lagi');
+});
+
 test('cari judul lewat judul AniList, studio, dan genre (bukan cuma nama folder)', () => {
   const { sScore, norm } = load(['norm', 'lev', 'fscore', 'GL', 'gLab', 'sScore']);
   const s = { title: 'Kimetsu no Yaiba', cat: 'Anime' };
