@@ -7,17 +7,22 @@ const SHELL = 'ad-shell';
 const DRIVE_DEST = new Set(['', 'video', 'audio', 'image', 'track']);
 // Subtitel bawaan MKV: pemindai ada di mkvsub.js (tidak ada di tes vm, jadi dibungkus try).
 try { importScripts('/mkvsub.js'); } catch (e) {}
-// id file MKV yang sedang diputar -> info trek (dikirim halaman lewat pesan 'mkvwant')
+// id file MKV yang sedang diputar -> info trek. Halaman menandai alamat videonya dengan ?mkv=1 (dan mengirim pesan 'mkvwant'),
+// karena pesan bisa sampai sesudah permintaan video pertama; tanpa tanda di alamat, subtitel tidak pernah terbaca.
 const MKV = new Map();
+// hanya file yang diminta halaman yang dipindai; maksimal beberapa sekaligus
+function mkvAdd(id, meta) {
+  MKV.delete(id); MKV.set(id, meta);
+  while (MKV.size > 4) MKV.delete(MKV.keys().next().value);
+}
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'mkvwant' && e.data.id) {
-    // hanya file yang diminta halaman yang dipindai; maksimal beberapa sekaligus
-    MKV.delete(e.data.id); MKV.set(e.data.id, e.data.meta || null);
-    while (MKV.size > 4) MKV.delete(MKV.keys().next().value);
+    // info trek yang sudah terbaca dari aliran video tidak ditimpa pesan yang datang belakangan
+    mkvAdd(e.data.id, e.data.meta || MKV.get(e.data.id) || null);
     return;
   }
   if (e.data && e.data.type === 'token') {
@@ -115,6 +120,7 @@ self.addEventListener('fetch', e => {
   // di Drive akan berjalan di domain AniDrive dan bisa membaca token login.
   if (!DRIVE_DEST.has(e.request.destination) || e.request.mode === 'navigate') return;
   const id = url.pathname.slice(7).replace(/[^\w-]/g, '');
+  if (e.request.destination === 'video' && url.searchParams.get('mkv') === '1' && !MKV.has(id)) mkvAdd(id, null);
   e.respondWith((async () => {
     const off = await fromOffline(id, e.request);
     if (off) return e.request.destination === 'video' ? tapMkv(id, off, e.request, e.clientId) : off;

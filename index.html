@@ -990,7 +990,7 @@ function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){p
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 let YP=null,YE=null,ytT=0,ytU=0,ytApi=null;
