@@ -4,6 +4,7 @@ let TOKEN = '';
 const TOK_CACHE = 'layarku-token';
 const OFF = 'ad-offline';
 const SHELL = 'ad-shell';
+const ART = 'ad-art';
 const DRIVE_DEST = new Set(['', 'video', 'audio', 'image', 'track']);
 // Subtitel bawaan MKV: pemindai ada di mkvsub.js (tidak ada di tes vm, jadi dibungkus try).
 try { importScripts('/mkvsub.js'); } catch (e) {}
@@ -112,6 +113,12 @@ self.addEventListener('fetch', e => {
       if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
       try { return await net; } catch (err) { return Response.error(); }
     })());
+    return;
+  }
+  // Sampul bawaan file audio ASMR yang sudah dibaca halaman (disimpan di cache 'ad-art', tidak pernah ke jaringan)
+  if (url.pathname.startsWith('/art/')) {
+    const id = url.pathname.slice(5).replace(/[^\w-]/g, '');
+    e.respondWith(caches.open(ART).then(c => c.match('/art/' + id)).then(r => r || new Response('', { status: 404 })).catch(() => new Response('', { status: 404 })));
     return;
   }
   if (!url.pathname.startsWith('/drive/')) return;

@@ -773,7 +773,9 @@ let saver=ld('lk2_saver',false);const svSrc=u=>saver&&u?String(u).replace(/=w640
 const IMGOK=new Set();function imgOk(im){im.classList.add('ok');const u=im.getAttribute('src');if(u&&IMGOK.size<3000)IMGOK.add(u)}window.imgOk=imgOk;
 const imgTag=(src,alt,cls,fb,ph)=>{if(!src)return'';const u=svSrc(src),k=[cls,IMGOK.has(u)?'ok':''].filter(Boolean).join(' '),p=ph&&ph!==src?svSrc(ph):'';return `<img src="${esc(u)}" alt="${esc(alt||'')}" loading="lazy" decoding="async" ${k?`class="${k}"`:''} ${fb&&fb!==src?`data-fb="${esc(fb)}"`:''}${p?` style="background:url('${esc(p)}') center/cover no-repeat"`:''} onload="imgOk(this)" onerror="imgErr(this)">`};
 function imgErr(im){const u=im.getAttribute('src')||'',n=+(im.dataset.rt||0);im.classList.remove('ok');IMGOK.delete(u);if(u.startsWith('/drive/')&&n<4){im.dataset.rt=n+1;setTimeout(()=>{if(im.isConnected&&!im.classList.contains('ok'))im.src=u.split('?')[0]+'?r='+Date.now()},700*(n+1)*(n+1));return}if(im.dataset.fb){im.src=im.dataset.fb;im.removeAttribute('data-fb');im.dataset.rt=9;return}const f=FB.get(u);if(f){FB.delete(u);im.src=f;return}im.remove()}window.imgErr=imgErr;
-const posterSrc=(s,w)=>s.cover?thumbOr(s.cover,w===1?1000:500):alOf(s)?.p||s.ytCover||s.eps[0]?.thumb||'';
+// sampul bawaan file audio ASMR (lihat bagian "sampul bawaan file audio"): id file -> 1 ada, 0 tidak ada
+let ART=ld('lk2_art',{});const artUrl=id=>ART[id]===1?'/art/'+encodeURIComponent(id):'',artOf=s=>{if(!isAsmr(s))return'';for(const e of s.eps)if(ART[e.id]===1)return artUrl(e.id);return''};
+const posterSrc=(s,w)=>s.cover?thumbOr(s.cover,w===1?1000:500):artOf(s)||alOf(s)?.p||s.ytCover||s.eps[0]?.thumb||'';
 const NEWMS=7*864e5,isNew=s=>{const t=Math.max(0,...s.eps.map(e=>Date.parse(e.added||'')||0));return t&&Date.now()-t<NEWMS&&!s.eps.every(e=>prog[e.id]?.done)};
 // Sampul ASMR sering persegi/4:3 (bukan poster 2:3): tampilkan utuh di atas latar blur, jangan dipotong.
 const acImg=src=>imgTag(src,'','lsb')+imgTag(src,'','acf');
@@ -1411,7 +1413,7 @@ if(!nt)return true;cTok=nt;return false}
 function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
 if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
-function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000);setTimeout(topRunAll,6000)}
+function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000);setTimeout(topRunAll,6000);setTimeout(artAll,3000)}
 async function bgLib(){if(!token||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();thlRefresh().catch(()=>{});topRunAll();try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
 // ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
@@ -1495,19 +1497,62 @@ catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa
 const A=$('aud');let AS=null,AE=null,aShuf=ld('lk2_ashuf',false),aRep=ld('lk2_arep',0),aRate=ld('lk2_arate',1),aSave=0,slT=0,slEnd=0,slEOT=false,slFade=0,aShufBag=[];
 const ART0=HEADP,REP0='<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>',REP1='<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2zm-4-2V9h-1l-2 1v1h1.5v4z"/></svg>';
 const ADD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg>',ADDED='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="m7.5 12.2 3 3 6-6" fill="none" stroke="#000" stroke-width="2"/></svg>';
-const aArt=s=>{const p=posterSrc(s);return p?acImg(p):ART0};
+const aPic=(s,e)=>(e&&artUrl(e.id))||posterSrc(s),aArt=(s,e)=>{const p=aPic(s,e);return p?acImg(p):ART0};
 function mcFrom(src){const r=document.documentElement.style;if(!src){r.setProperty('--mc','90 60 120');return}const im=new Image();if(!src.startsWith('/'))im.crossOrigin='anonymous';im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=cv.height=12;const x=cv.getContext('2d');x.drawImage(im,0,0,12,12);const d=x.getImageData(0,0,12,12).data;let r1=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){const w=1+Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);r1+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}let c=[r1/n,g/n,b/n];const mx=Math.max(...c,1),sc=Math.min(1.6,150/mx);c=c.map(v=>Math.round(Math.min(255,v*sc)));r.setProperty('--mc',c.join(' '))}catch(e){}};im.src=src}
 function playA(s,e,at,quiet){if(!s||!e)return;if(curView==='clip')clStop();if($('player').classList.contains('on'))closePlayer();
 if(AE&&AE.id!==e.id)saveA(1);const same=AE&&AE.id===e.id&&A.src;AS=s;AE=e;sendTok();
 if(!same){A.src=dimg(e.id);const p=prog[e.id];A._at=at!=null?at:aResume(p);try{A.currentTime=A._at}catch(x){}A.playbackRate=aRate}else if(at!=null)A.currentTime=at;
-document.body.classList.add('hasmini');renderA();mcFrom(posterSrc(s));setMeta();if(!quiet){A.play().catch(()=>{});mpOpen()}}
+document.body.classList.add('hasmini');renderA();mcFrom(aPic(s,e));setMeta();artSoon(e);if(!quiet){A.play().catch(()=>{});mpOpen()}}
+// ---------- sampul bawaan file audio: m4a (kotak covr di moov/udta/meta/ilst) dan mp3 (bingkai ID3 APIC) ----------
+// Dibaca sekali per file lewat potongan byte (Range), tanpa mengunduh audionya. Gambarnya diperkecil lalu disimpan
+// di cache browser 'ad-art' dan dilayani service worker di /art/<id>. Tidak ada yang ditulis ke Drive.
+const ARTC='ad-art',ARTMAX=16777216;let artQ=[],artBusy=false,artTried=new Set(),artRT=0;
+const artMime=b=>b.length<12?'':b[0]===0xFF&&b[1]===0xD8&&b[2]===0xFF?'image/jpeg':b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47?'image/png':b[0]===0x47&&b[1]===0x49&&b[2]===0x46?'image/gif':b[0]===0x42&&b[1]===0x4D?'image/bmp':b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50&&b[0]===0x52?'image/webp':'';
+// d: byte satu atau beberapa kotak MP4 (moov, udta, meta, atau ilst). Hasil: {t:mime,b:Uint8Array} | null
+function artMp4(d){const C=new Set(['moov','udta','meta','ilst']),rd=(o)=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3],ty=o=>String.fromCharCode(d[o],d[o+1],d[o+2],d[o+3]);
+const walk=(a,b,dep)=>{for(let o=a;o+8<=b;){let sz=rd(o),hl=8;const t=ty(o+4);if(sz===1){if(o+16>b)return null;sz=rd(o+8)*4294967296+rd(o+12);hl=16}else if(sz===0)sz=b-o;if(sz<hl||o+sz>b)return null;
+if(t==='covr'){for(let q=o+hl;q+16<=o+sz;){const n=rd(q);if(n<16||q+n>o+sz)break;if(ty(q+4)==='data'){const img=d.subarray(q+16,q+n),m=artMime(img);if(m)return{t:m,b:img}}q+=n}}
+else if(C.has(t)&&dep<6){let s=o+hl;if(t==='meta'&&s+4<=o+sz&&rd(s)===0)s+=4;const r=walk(s,o+sz,dep+1);if(r)return r}o+=sz}return null};
+return walk(0,d.length,0)}
+// d: seluruh tag ID3v2 (dari byte 0). Sampul depan (jenis 3) didahulukan, kalau tidak ada pakai gambar pertama.
+function artId3(d){if(d.length<10||d[0]!==0x49||d[1]!==0x44||d[2]!==0x33)return null;const v=d[3],fl=d[5],ss=o=>(d[o]&127)*2097152+(d[o+1]&127)*16384+(d[o+2]&127)*128+(d[o+3]&127),be=o=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3];
+if(v<2||v>4||(fl&0x80&&v<4))return null;const end=Math.min(d.length,10+ss(6));let o=10;if(fl&0x40&&v>2)o+=v===4?ss(10):4+be(10);let best=null;
+while(o+(v===2?6:10)<=end&&d[o]){const id=String.fromCharCode(...d.subarray(o,o+(v===2?3:4)));let n,hl;if(v===2){n=(d[o+3]<<16)+(d[o+4]<<8)+d[o+5];hl=6}else{n=v===4?ss(o+4):be(o+4);hl=10}
+if(n<=0||o+hl+n>end)break;const ff=v===2?0:d[o+9];if((id==='APIC'||id==='PIC')&&!(ff&(v===4?0x0F:0xC0))){const f=d.subarray(o+hl,o+hl+n),enc=f[0];let p=1;
+if(id==='PIC')p=4;else{while(p<f.length&&f[p])p++;p++}const kind=f[p++];if(enc===1||enc===2){while(p+1<f.length&&(f[p]||f[p+1]))p+=2;p+=2}else{while(p<f.length&&f[p])p++;p++}
+const img=f.subarray(p),m=artMime(img);if(m&&(!best||kind===3&&best.k!==3))best={t:m,b:img,k:kind};if(best&&best.k===3)break}o+=hl+n}return best&&{t:best.t,b:best.b}}
+async function artGet(id,a,b){const r=await fetch(dimg(id),{headers:{Range:`bytes=${a}-${b}`}});if(r.status===416)return new Uint8Array(0);if(r.status!==206){try{r.body?.cancel()}catch(x){}throw new Error('http '+r.status)}return new Uint8Array(await r.arrayBuffer())}
+// cari sampul di file: hasil {t,b} | null (pasti tidak ada); gagal jaringan -> lempar galat (dicoba lagi lain waktu)
+async function artFind(id){const h=await artGet(id,0,65535),u=(d,o)=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3],tp=(d,o)=>String.fromCharCode(d[o],d[o+1],d[o+2],d[o+3]);
+if(h.length>=10&&h[0]===0x49&&h[1]===0x44&&h[2]===0x33){const n=10+(h[6]&127)*2097152+(h[7]&127)*16384+(h[8]&127)*128+(h[9]&127);if(n>ARTMAX)return null;return artId3(n<=h.length?h.subarray(0,n):await artGet(id,0,n-1))}
+if(h.length<8||tp(h,4)!=='ftyp')return null;
+const hd=async o=>o+16<=h.length?h.subarray(o,o+16):await artGet(id,o,o+15),box=d=>{if(d.length<8)return null;let sz=u(d,0),hl=8;if(sz===1){if(d.length<16)return null;sz=u(d,8)*4294967296+u(d,12);hl=16}return{sz,hl,t:tp(d,4)}};
+let o=0,mo=null;for(let k=0;k<64;k++){const x=box(await hd(o));if(!x||(x.sz&&x.sz<x.hl))return null;if(x.t==='moov'){mo=[o+x.hl,x.sz?o+x.sz:Infinity];break}if(!x.sz)return null;o+=x.sz}if(!mo)return null;
+for(let q=mo[0],k=0;q+8<=mo[1]&&k<64;k++){const x=box(await hd(q));if(!x||!x.sz||x.sz<x.hl)return null;if(x.t==='udta'||x.t==='meta'){if(x.sz>ARTMAX)return null;const d=q+x.sz<=h.length?h.subarray(q,q+x.sz):await artGet(id,q,q+x.sz-1);const r=artMp4(d);if(r)return r}q+=x.sz}return null}
+// perkecil ke sisi terpanjang 800 px (gambar sampul asli bisa beberapa MB); gagal dibaca browser = dianggap tidak ada sampul
+async function artSmall(r){const raw=new Blob([r.b],{type:r.t});try{const bm=await createImageBitmap(raw),k=Math.min(1,800/Math.max(bm.width,bm.height));if(k===1&&raw.size<350000){bm.close?.();return raw}
+const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();return await new Promise(res=>c.toBlob(b=>res(b||raw),'image/jpeg',.86))}catch(e){return null}}
+function artSet(id,v){ART[id]=v;const ks=Object.keys(ART);if(ks.length>3000)ks.slice(0,ks.length-3000).forEach(k=>delete ART[k]);sv('lk2_art',ART)}
+async function artMake(id){const r=await artFind(id),b=r&&await artSmall(r);if(!b){artSet(id,0);return 0}const c=await caches.open(ARTC);await c.put('/art/'+id,new Response(b,{headers:{'Content-Type':b.type||'image/jpeg'}}));artSet(id,1);return 1}
+// gambar ulang tampilan yang memakai sampul (dikumpulkan, tidak tiap file)
+function artRefresh(){clearTimeout(artRT);artRT=setTimeout(()=>{if($('app').hidden)return;renderHome();if(curView==='list')renderList();if(curView==='cat'&&catC)showCat(catC);if($('modal').classList.contains('on')&&sheetKind==='series'&&isAsmr(S.find(x=>x.id===curSid)||{}))redraw();if(AE){renderA();mcFrom(aPic(AS,AE));setMeta()}},400)}
+const artNeed=e=>e&&e.aud&&ART[e.id]==null&&!artTried.has(e.id);
+// antre: judul ASMR tanpa cover.jpg dan belum punya sampul (sampai 3 trek pertama dicoba); trek yang sedang diputar didahulukan
+function artAll(){if(saver||!S.length)return;for(const s of S){if(!isAsmr(s)||s.cover||artOf(s))continue;for(const e of s.eps.slice(0,3))if(artNeed(e)&&!artQ.some(x=>x.id===e.id))artQ.push({id:e.id,sid:s.id})}artRun()}
+function artSoon(e){if(!artNeed(e))return;setTimeout(()=>{if(artNeed(e)){artQ=artQ.filter(x=>x.id!==e.id);artQ.unshift({id:e.id,now:1});artRun()}},3500)}
+async function artRun(){if(artBusy)return;artBusy=true;let got=0;try{while(artQ.length){if(document.hidden||$('player').classList.contains('on')||curView==='clip'){await new Promise(r=>setTimeout(r,4000));if(document.hidden)break;continue}
+const x=artQ.shift(),s=x.sid&&S.find(z=>z.id===x.sid);if(!x.now&&(!s||s.cover||artOf(s))||ART[x.id]!=null||artTried.has(x.id))continue;artTried.add(x.id);sendTok();
+try{if(await artMake(x.id)){got++;artRefresh()}}catch(e){}await new Promise(r=>setTimeout(r,300))}}finally{artBusy=false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&artQ.length)artRun()});
+// sampul yang tercatat ada tapi sudah hilang dari cache (dibersihkan browser) dicari ulang
+(window.caches?caches.open(ARTC):Promise.reject()).then(c=>c.keys()).then(ks=>{const have=new Set(ks.map(r=>decodeURIComponent(new URL(r.url).pathname.slice(5))));let ch=false;for(const k in ART)if(ART[k]===1&&!have.has(k)){delete ART[k];ch=true}if(ch){sv('lk2_art',ART);artRefresh();setTimeout(artAll,3000)}}).catch(()=>{});
 // posisi lanjut ASMR: dari posisi terakhir, tapi trek yang sudah sampai ujung (sisa < 10 detik) diulang dari awal
 const aResume=p=>p&&!p.done&&p.t>0&&!(p.d>0&&p.t>p.d-10)?Math.max(0,p.t-2):0;
 function renderA(){if(!AE)return;const s=AS,e=AE,i=s.eps.indexOf(e),inL=list.includes(s.id);
-$('mpfrom').textContent='Memutar dari '+(s.cat||'AniDrive');$('mpser').textContent=s.title;$('mpart').innerHTML=aArt(s);$('mptt').textContent=e.name;$('mpss').textContent=s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=s.title===e.name?(s.cat||'AniDrive'):s.title;
+$('mpfrom').textContent='Memutar dari '+(s.cat||'AniDrive');$('mpser').textContent=s.title;$('mpart').innerHTML=aArt(s,e);$('mptt').textContent=e.name;$('mpss').textContent=s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=s.title===e.name?(s.cat||'AniDrive'):s.title;
 $('mplike').innerHTML=inL?ADDED:ADD;$('mplike').classList.toggle('in',inL);$('mplike').setAttribute('aria-label',inL?'Hapus dari Daftarku':'Tambah ke Daftarku');
 $('mpshuf').classList.toggle('on',aShuf);$('mprep').classList.toggle('on',aRep>0);$('mprep').innerHTML=aRep===2?REP1:REP0;$('mprate').textContent=(aRate+'').replace('.',',')+'x';dlBtn();
-$('miniart').innerHTML=aArt(s);$('minitt').textContent=e.name;
+$('miniart').innerHTML=aArt(s,e);$('minitt').textContent=e.name;
 aQRender();$('mpq').innerHTML=s.eps.length>1?`<h4>Daftar trek</h4>`+s.eps.map((x,k)=>{const p=prog[x.id],d=x.dur||p?.d||0;return `<button class="${x===e?'cur':''}" data-aplay="${esc(x.id)}"><span class="n">${x===e?'<span class="eq"><i></i><i></i><i></i></span>':k+1}</span><span class="t"><b>${esc(x.name)}</b><small>${offl[x.id]?'⬇ offline · ':''}${d?fmt(d):''}${p?.done?' · ✓ selesai':p?.t>15?' · sisa '+fmt(d-p.t):''}</small></span></button>`}).join(''):'';aUi()}
 function aUi(){const d=aDur(),at=A.currentTime||0,t=d?Math.min(at,d):0,pl=!A.paused;document.body.classList.toggle('aload',!!AE&&pl&&A.readyState<3);$('mppp').innerHTML=pl?PAUSE:PLAY;$('minipp').innerHTML=pl?PAUSE:PLAY;$('mp').classList.toggle('paused',!pl);
 const sk=$('mpseek');sk.max=d||100;if(!sk._drag){sk.value=t;sk.style.setProperty('--p',(d?t/d*100:0)+'%');$('mpcur').textContent=fmt(at)}$('mpdur').textContent=d?'-'+fmt(d-t):'0:00';$('minip').style.width=(d?t/d*100:0)+'%';
@@ -1515,7 +1560,7 @@ const i=AS?AS.eps.indexOf(AE):-1;$('mpnext').disabled=!AS||(i>=AS.eps.length-1&&
 // durasi untuk tampilan: dari file kalau sudah terbaca, kalau belum dari riwayat/metadata Drive (0 = belum tahu)
 function aDur(){const d=A.duration;if(isFinite(d)&&d>0)return d;const p=AE&&prog[AE.id];return AE&&(p?.d||AE.dur)||0}
 function saveA(force){if(!AE||!A.duration)return;const now=Date.now();if(!force&&now-aSave<4000)return;aSave=now;prog[AE.id]={t:A.currentTime,d:A.duration,at:now,done:A.currentTime>A.duration*.95};sv('lk2_prog',prog);syncSoon()}
-function setMeta(){const ms=navigator.mediaSession;if(!ms||!AE)return;const p=posterSrc(AS);try{ms.metadata=new MediaMetadata({title:AE.name,artist:AS.title,album:AS.cat||'AniDrive',artwork:p?[{src:new URL(p,location.href).href,sizes:'512x512'}]:[{src:'/ad-512.png?v=2',sizes:'512x512',type:'image/png'}]})}catch(e){}}
+function setMeta(){const ms=navigator.mediaSession;if(!ms||!AE)return;const p=aPic(AS,AE);try{ms.metadata=new MediaMetadata({title:AE.name,artist:AS.title,album:AS.cat||'AniDrive',artwork:p?[{src:new URL(p,location.href).href,sizes:'512x512'}]:[{src:'/ad-512.png?v=2',sizes:'512x512',type:'image/png'}]})}catch(e){}}
 function nextIdx(dir){const n=AS.eps.length,i=AS.eps.indexOf(AE);if(aShuf&&n>1&&dir>0){if(!aShufBag.length)aShufBag=AS.eps.map((_,k)=>k).filter(k=>k!==i).sort(()=>Math.random()-.5);return aShufBag.pop()}const j=i+dir;if(j>=n)return aRep===1?0:-1;if(j<0)return 0;return j}
 let aQ=ld('lk2_aq',[]);
 function aQRender(){const q=aQ.map(id=>epById(id)).filter(x=>x.length);aQ=q.map(([,e])=>e.id);$('mpqq').innerHTML=q.length?`<h4>Antrean berikutnya <button class="qclr" data-qclr>Kosongkan</button></h4>`+q.map(([s,e],k)=>`<div class="qrow"><button data-qplay="${k}"><span class="n">${k+1}</span><span class="t"><b>${esc(e.name)}</b><small>${esc(s.title)}</small></span></button><button class="qx" data-qx="${k}" aria-label="Hapus dari antrean">✕</button></div>`).join(''):''}
@@ -1655,7 +1700,7 @@ async function dlRemove(ids){const c=await caches.open('ad-offline');for(const i
 $('mpdl').onclick=()=>{if(!AS||dlBusy)return;if(AS.eps.every(e=>offl[e.id])){sheetA(`<h4>Unduhan offline</h4><p class="pnote" style="margin:0 14px 8px">${esc(AS.title)} · ${mb(AS.eps.reduce((t,e)=>t+(offl[e.id]||0),0))}</p><button data-dlrm>Hapus unduhan karya ini</button>`)}else dlWork(AS)};
 $('mpsh').addEventListener('click',e=>{if(e.target.closest('[data-dlrm]')){e.stopPropagation();$('mpsh').classList.remove('on');dlRemove(AS.eps.map(x=>x.id)).then(()=>toast('Unduhan dihapus'))}},true);
 // ---------- cadangkan & pulihkan ----------
-const BK_SKIP=/^lk2_(tok|cache|signed|nav|app|r|rl|rlc|off|thl)$/;
+const BK_SKIP=/^lk2_(tok|cache|signed|nav|app|r|rl|rlc|off|thl|art)$/;
 function backupExport(){const o={app:'AniDrive',v:1,at:new Date().toISOString(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('lk2_')&&!BK_SKIP.test(k))o.data[k]=localStorage.getItem(k)}const b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='anidrive-cadangan-'+dayKey()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('File cadangan diunduh')}
 function backupImport(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text());if(o.app!=='AniDrive'||!o.data)throw 0;const now=Date.now();for(const[k,v]of Object.entries(o.data))if(k.startsWith('lk2_')&&!BK_SKIP.test(k))localStorage.setItem(k,/At$/.test(k)?JSON.stringify(now):v);toast('Cadangan dipulihkan, memuat ulang…');setTimeout(()=>location.reload(),900)}catch(e){toast('File cadangan tidak valid')}};i.click()}
 // ---------- thumbnail episode dari tengah video, disimpan di folder data tersembunyi Drive (dipakai semua perangkat) ----------

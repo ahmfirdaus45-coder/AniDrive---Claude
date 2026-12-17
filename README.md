@@ -26,6 +26,7 @@ Jalankan `npm test` (Node 18 ke atas, tanpa `npm install`). Tes juga jalan otoma
 ## Struktur folder Drive
 - Folder kategori (misalnya `Anime/`, `Hentai/`) berisi satu subfolder per judul; tiap subfolder berisi file video (episode), `cover.jpg`, dan `info.txt` opsional untuk sinopsis.
 - Folder `Sex/` langsung berisi video (satu video = satu judul), cover 16:9 opsional dengan nama file yang sama.
+- Folder `ASMR/` berisi audio (m4a, mp3, dan lainnya). Kalau tidak ada `cover.jpg`, sampul yang tertanam di file audio (m4a/mp3) dipakai otomatis; dibaca sekali dan disimpan di perangkat, tidak ditulis ke Drive.
 - Subtitel `.srt`/`.vtt`/`.ass` dengan nama yang sama seperti videonya. Subtitel teks yang tertanam di file `.mkv` dipakai otomatis (subtitel gambar PGS/VobSub dan hardsub tidak bisa).
 - Folder banner terpisah untuk gambar banner dan kartu "Tonton Klip".
 
