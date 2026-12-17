@@ -295,7 +295,7 @@ test('rak beranda tidak balik ke kiri saat beranda dirender ulang di latar', () 
   assert.deepEqual(baru.map(w => w.rail.scrollLeft), [0, 0, 640, 0, 120]);
   const h = html();
   // beranda memakai setRows (simpan & pulihkan posisi), bukan menimpa #rows langsung
-  assert.match(h, /setRows\(row\('Lanjutkan Menonton'/);
+  assert.match(h, /setRows\(\[\['cont',row\('Lanjutkan Menonton'/);
   assert.doesNotMatch(h, /\$\('rows'\)\.innerHTML=row\(/);
   // render ditunda selama rak/chip/sorotan sedang digeser
   assert.match(h, /function renderHome\(\)\{if\(railBusy\(\)\)\{clearTimeout\(rhT\);rhT=setTimeout\(renderHome,RAIL_IDLE\);return\}/);
