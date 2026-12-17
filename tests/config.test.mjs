@@ -33,7 +33,8 @@ test('setiap host yang di-fetch dari browser ada di connect-src CSP', () => {
 });
 
 test('file lokal yang dirujuk index.html ada di repo', () => {
-  const refs = [...html().matchAll(/(?:href|src)="\/([\w.-]+\.(?:png|svg|js|webmanifest|ico|jpg))"/g)].map(m => m[1]);
+  // ?v=N di belakang nama file hanya untuk membuang cache lama (mis. logo baru), file-nya tetap harus ada
+  const refs = [...html().matchAll(/(?:href|src)="\/([\w.-]+\.(?:png|svg|js|webmanifest|ico|jpg))(?:\?[\w=.&-]*)?"/g)].map(m => m[1]);
   assert.ok(refs.length >= 3);
   for (const f of refs) assert.ok(existsSync(join(ROOT, f)), `${f} dirujuk tapi tidak ada`);
 });

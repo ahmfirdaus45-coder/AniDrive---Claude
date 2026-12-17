@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#000000">
 <title>AniDrive</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" href="/icon-64.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-64.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <script>(function(){const H=document.documentElement,chk=()=>{try{const sc=window.screen,full=!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches&&sc&&sc.height>0&&Math.max(innerHeight,innerWidth)>=Math.max(sc.height,sc.width)-2&&Math.min(innerHeight,innerWidth)>=Math.min(sc.height,sc.width)-2;
 if((document.referrer||'').startsWith('android-app://com.anidrive.app')||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||full)sessionStorage.setItem('lk2_app','1');
 if(sessionStorage.getItem('lk2_app'))H.classList.add('appfs')}catch(e){}};chk();addEventListener('resize',chk);addEventListener('load',chk)})()</script>
@@ -172,7 +172,7 @@ html.light .sbar{background:#e9e6ecee}html.light .sbar>svg{stroke:#5f5866}html.l
 </head>
 <body>
 <div class="bgtint" aria-hidden="true"></div>
-<header><div class="logo"><img src="/logo-96.png" alt="" width="34" height="34"><span>Ani<b>Drive</b></span></div>
+<header><div class="logo"><img src="/logo-96.png?v=2" alt="" width="34" height="34"><span>Ani<b>Drive</b></span></div>
 <nav class="top-nav"><button data-v="home" class="on" aria-label="Beranda"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M10 15.5h4"/></svg><span>Beranda</span></button><button data-v="clip" aria-label="Klip"><svg viewBox="0 0 24 24"><rect x="4.5" y="3" width="11.5" height="15" rx="2.5"/><path d="M19.5 7v11.5A2.5 2.5 0 0 1 17 21H9"/><path d="M8.5 8.3v4.4l3.8-2.2z" fill="currentColor" stroke="none"/></svg><span>Klip</span></button><button data-v="search" aria-label="Cari"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Cari</span></button><button data-v="list" aria-label="Daftarku"><svg viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V20.5l-6-3.6-6 3.6V4.5a1 1 0 0 1 1-1z"/></svg><span>Daftarku</span></button></nav>
 <button class="thm" id="aib" aria-label="Asisten AI" title="Asisten AI"></button><button class="thm" id="sfb" aria-pressed="false" aria-label="Mode aman"></button><button class="thm" id="thm" aria-label="Ganti ke mode terang"></button><button class="av" id="av" aria-label="Akun dan pengaturan">?</button></header>
 
@@ -218,7 +218,7 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 <button class="b p" id="save">Simpan & lanjut</button>
 </section>
 <section class="gate" id="login" hidden>
-<img src="/logo-96.png" alt="" width="88" height="88" style="border-radius:50%;display:block;margin-bottom:16px;box-shadow:0 4px 24px #c77dff55">
+<img src="/logo-96.png?v=2" alt="" width="88" height="88" style="border-radius:50%;display:block;margin-bottom:16px;box-shadow:0 4px 24px #c77dff55">
 <h1>Ani<b style="color:var(--acc)">Drive</b></h1>
 <p>Masuk dengan akun Google yang menyimpan folder film dan anime-mu. AniDrive hanya membaca Drive (tidak bisa mengubah atau menghapus apa pun).</p>
 <div class="err" id="lerr"></div>
@@ -1560,7 +1560,7 @@ const i=AS?AS.eps.indexOf(AE):-1;$('mpnext').disabled=!AS||(i>=AS.eps.length-1&&
 // durasi untuk tampilan: dari file kalau sudah terbaca, kalau belum dari riwayat/metadata Drive (0 = belum tahu)
 function aDur(){const d=A.duration;if(isFinite(d)&&d>0)return d;const p=AE&&prog[AE.id];return AE&&(p?.d||AE.dur)||0}
 function saveA(force){if(!AE||!A.duration)return;const now=Date.now();if(!force&&now-aSave<4000)return;aSave=now;prog[AE.id]={t:A.currentTime,d:A.duration,at:now,done:A.currentTime>A.duration*.95};sv('lk2_prog',prog);syncSoon()}
-function setMeta(){const ms=navigator.mediaSession;if(!ms||!AE)return;const p=aPic(AS,AE);try{ms.metadata=new MediaMetadata({title:AE.name,artist:AS.title,album:AS.cat||'AniDrive',artwork:p?[{src:new URL(p,location.href).href,sizes:'512x512'}]:[{src:'/ad-512.png',sizes:'512x512',type:'image/png'}]})}catch(e){}}
+function setMeta(){const ms=navigator.mediaSession;if(!ms||!AE)return;const p=aPic(AS,AE);try{ms.metadata=new MediaMetadata({title:AE.name,artist:AS.title,album:AS.cat||'AniDrive',artwork:p?[{src:new URL(p,location.href).href,sizes:'512x512'}]:[{src:'/ad-512.png?v=2',sizes:'512x512',type:'image/png'}]})}catch(e){}}
 function nextIdx(dir){const n=AS.eps.length,i=AS.eps.indexOf(AE);if(aShuf&&n>1&&dir>0){if(!aShufBag.length)aShufBag=AS.eps.map((_,k)=>k).filter(k=>k!==i).sort(()=>Math.random()-.5);return aShufBag.pop()}const j=i+dir;if(j>=n)return aRep===1?0:-1;if(j<0)return 0;return j}
 let aQ=ld('lk2_aq',[]);
 function aQRender(){const q=aQ.map(id=>epById(id)).filter(x=>x.length);aQ=q.map(([,e])=>e.id);$('mpqq').innerHTML=q.length?`<h4>Antrean berikutnya <button class="qclr" data-qclr>Kosongkan</button></h4>`+q.map(([s,e],k)=>`<div class="qrow"><button data-qplay="${k}"><span class="n">${k+1}</span><span class="t"><b>${esc(e.name)}</b><small>${esc(s.title)}</small></span></button><button class="qx" data-qx="${k}" aria-label="Hapus dari antrean">✕</button></div>`).join(''):''}
@@ -1617,7 +1617,7 @@ setInterval(()=>{if(!AE||A.paused||A.ended){aStk.n=0;return}const t=A.currentTim
 // Tombol media (layar kunci, notifikasi, earphone/Bluetooth): ke video kalau pemutar video sedang terbuka, selain itu ke pemutar audio.
 // Dulu semuanya selalu ke pemutar audio, jadi tombol jeda di earphone tidak menjeda video dan layar kunci tidak menampilkan judulnya.
 function msVid(){return !!curE&&$('player').classList.contains('on')}
-const msMeta=(s,e,p)=>{const one=s.eps.length===1;return{title:one?s.title:e.name,artist:one?(s.cat||'AniDrive'):s.title,album:s.cat||'AniDrive',artwork:p?[{src:p,sizes:'512x512'}]:[{src:'/ad-512.png',sizes:'512x512',type:'image/png'}]}};
+const msMeta=(s,e,p)=>{const one=s.eps.length===1;return{title:one?s.title:e.name,artist:one?(s.cat||'AniDrive'):s.title,album:s.cat||'AniDrive',artwork:p?[{src:p,sizes:'512x512'}]:[{src:'/ad-512.png?v=2',sizes:'512x512',type:'image/png'}]}};
 function msVidMeta(){const ms=navigator.mediaSession;if(!ms||!msVid())return;const p=posterSrc(curS);try{ms.metadata=new MediaMetadata(msMeta(curS,curE,p&&new URL(p,location.href).href))}catch(x){}}
 function msRestore(){const ms=navigator.mediaSession;if(!ms)return;try{if(AE){setMeta();ms.playbackState=A.paused?'paused':'playing'}else{ms.metadata=null;ms.playbackState='none'}}catch(x){}}
 function msState(){if(!msVid())return;try{navigator.mediaSession.playbackState=mPaused()?'paused':'playing'}catch(x){}}
