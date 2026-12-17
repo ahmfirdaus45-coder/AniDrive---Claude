@@ -420,3 +420,14 @@ test('ASMR pertama dibuka: lanjut dari posisi yang benar, penanda tidak nempel d
   assert.equal(aStuck(5, 1), false);
   assert.match(src, /body\.aload \.mpctl \.big::after/);
 });
+
+test('tombol aksi di halaman detail HP: label panjang turun ke baris kedua, tidak bertabrakan', () => {
+  const src = html();
+  // 5 tombol di layar 390 px = 72 px per tombol; "Download Semua" (85 px) dulu menabrak "Bagikan"/"Antrean" dan terpotong di tepi layar
+  const m = /@media\(max-width:(\d+)px\)\{\.acts>\*\{([^}]*)\}\}/.exec(src);
+  assert.ok(m, 'aturan .acts>* untuk layar sempit tidak ada');
+  assert.ok(+m[1] >= 420, 'harus berlaku di HP (lebar 390-420 px)');
+  assert.match(m[2], /white-space:normal/);
+  assert.match(m[2], /text-align:center/);
+  assert.match(m[2], /min-width:0/);
+});
