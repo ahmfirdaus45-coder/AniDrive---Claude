@@ -18,7 +18,15 @@ function mkvAdd(id, meta) {
 }
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Saat service worker baru aktif, salinan app ikut disegarkan: versi lama service worker kadang gagal memperbaruinya,
+// jadi tanpa ini app bisa terus terbuka dengan tampilan lama.
+async function refreshShell() {
+  try {
+    const r = await fetch('/', { cache: 'no-cache' });
+    if (r.ok && r.type === 'basic') await (await caches.open(SHELL)).put('/', r);
+  } catch (e) {}
+}
+self.addEventListener('activate', e => e.waitUntil(Promise.all([self.clients.claim(), refreshShell()])));
 
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'mkvwant' && e.data.id) {
@@ -37,8 +45,8 @@ self.addEventListener('message', e => {
 async function notifyNew(id) {
   for (let i = 0; i < 6; i++) {
     const list = await self.clients.matchAll({ type: 'window' });
-    const t = list.filter(x => !id || x.id === id);
-    (t.length ? t : list).forEach(x => x.postMessage({ type: 'shell-new' }));
+    // hanya ke halaman yang baru dibuka itu; kalau dikirim ke semua, halaman yang sudah dimuat ulang ikut dapat pesan basi
+    (id ? list.filter(x => x.id === id) : list).forEach(x => x.postMessage({ type: 'shell-new' }));
     await new Promise(r => setTimeout(r, 1500));
   }
 }
@@ -102,10 +110,14 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const c = await caches.open(SHELL);
       const hit = await c.match('/');
+      // Isi salinan lama dibaca SEKARANG, sebelum salinan itu diserahkan ke browser. Setelah browser
+      // membacanya, hit.clone() gagal ("body already used"), sehingga cache tak pernah diperbarui dan
+      // app terus terbuka dengan versi lama tanpa pemberitahuan.
+      const oldText = hit ? hit.clone().text().catch(() => null) : Promise.resolve(null);
       const net = fetch(e.request).then(async r => {
         if (!r.ok || r.type === 'opaqueredirect') return r;
         const fresh = await r.clone().text();
-        const old = hit ? await hit.clone().text() : null;
+        const old = await oldText;
         await c.put('/', r.clone());
         if (old != null && old !== fresh) await notifyNew(e.resultingClientId || e.clientId);
         return r;
