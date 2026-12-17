@@ -212,3 +212,32 @@ test('timer tidur video: label sisa waktu dan episode berikutnya tidak diputar',
   // menutup pemutar mematikan timer
   assert.match(h, /function closeP\(\)\{vsClear\(\);/);
 });
+
+test('tandai judul sudah/belum ditonton: Putar pindah ke episode berikutnya, urungkan mengembalikan riwayat', () => {
+  const { seenMark, seenBack } = load(['seenMark', 'seenBack']);
+  const eps = [{ id: 'a', dur: 1400 }, { id: 'b', dur: 1400 }, { id: 'c' }];
+  const now = 1_000_000;
+  const P = { a: { t: 600, d: 1400, at: 500, done: false } };
+  const on = seenMark(eps, P, true, now);
+  assert.deepEqual(Object.keys(on), ['a', 'b', 'c']);
+  assert.ok(Object.values(on).every(p => p.done));
+  assert.equal(on.a.t, 1400);
+  assert.ok(on.c.at > on.b.at && on.b.at > on.a.at, 'episode terakhir paling baru');
+  assert.equal(on.c.at, now);
+  // hapus tanda: hanya episode yang punya riwayat, dinolkan (bukan dihapus), episode pertama paling baru
+  const P2 = { a: on.a, c: on.c };
+  const off = seenMark(eps, P2, false, now + 10);
+  assert.deepEqual(Object.keys(off), ['a', 'c']);
+  assert.ok(Object.values(off).every(p => !p.done && p.t === 0));
+  assert.ok(off.a.at > off.c.at);
+  // urungkan "tandai ditonton": riwayat lama kembali dengan at terbaru, episode yang tadinya kosong dinolkan
+  const cur = { ...P, ...on };
+  const back = seenBack(eps, { a: P.a }, cur, now + 20);
+  assert.deepEqual(back.a, { t: 600, d: 1400, at: now + 20, done: false });
+  assert.ok(!back.b.done && back.b.t === 0 && back.b.at < back.a.at);
+  assert.ok(!back.c.done && back.c.t === 0);
+  assert.ok(back.a.at > on.c.at, 'lebih baru dari tanda, jadi sync tidak menimpanya');
+  const h = html();
+  assert.match(h, /<button data-seen="\$\{esc\(s\.id\)\}"/);
+  assert.match(h, /else if\(b\.dataset\.seen\)\{/);
+});
