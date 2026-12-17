@@ -364,3 +364,24 @@ test('satu suara: ASMR dan video tidak berbunyi bersamaan', () => {
   assert.match(src, /document\.addEventListener\('volumechange',[^\n]*soloV\(\)\},true\)/);
   assert.match(src, /onStateChange:ev=>\{if\(ev\.data===1\)\{soloV\(\);/);
 });
+
+test('ASMR pertama dibuka: lanjut dari posisi yang benar, penanda tidak nempel di ujung saat memuat', () => {
+  const src = html();
+  const { aResume, aStuck } = load(['aResume', 'aStuck']);
+  assert.equal(aResume(undefined), 0);
+  assert.equal(aResume({ t: 150, d: 300, done: false }), 148);
+  assert.equal(aResume({ t: 295, d: 300, done: false }), 0); // sisa < 10 detik: mulai dari awal
+  assert.equal(aResume({ t: 300, d: 300, done: true }), 0);
+  assert.equal(aResume({ t: 1, d: 0, done: false }), 0);
+  // durasi file belum terbaca: pakai durasi tersimpan (dulu batas bilah 100 sehingga posisi > 100 dtk tampil di ujung)
+  const aDur = (A, AE, prog) => new Function('A', 'AE', 'prog', extractConst(src, 'aDur') + '\nreturn aDur();')(A, AE, prog);
+  assert.equal(aDur({ duration: NaN }, { id: 'x', dur: 0 }, { x: { t: 1800, d: 3600 } }), 3600);
+  assert.equal(aDur({ duration: Infinity }, { id: 'x', dur: 0 }, {}), 0);
+  assert.equal(aDur({ duration: 240 }, { id: 'x' }, { x: { d: 3600 } }), 240);
+  assert.match(src, /function aUi\(\)\{const d=aDur\(\),at=A\.currentTime\|\|0,t=d\?Math\.min\(at,d\):0/);
+  // macet: hanya didorong ulang kalau data sudah ada (readyState >= 3) dan waktu diam 3 kali cek
+  assert.equal(aStuck(3, 4), true);
+  assert.equal(aStuck(2, 4), false);
+  assert.equal(aStuck(5, 1), false);
+  assert.match(src, /body\.aload \.mpctl \.big::after/);
+});
