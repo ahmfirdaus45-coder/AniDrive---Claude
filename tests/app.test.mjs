@@ -292,3 +292,33 @@ test('pemutar YouTube: subtitle wajib nyala, bahasa Indonesia, ukuran Sedang', (
   assert.match(h, /setOption\('captions','fontSize',0\)/);
   assert.match(h, /onReady:\(\)=>\{ytFit\(\);ytCc\(\)/);
 });
+
+test('cubit zoom YouTube: ikut jari, menempel ke pas/isi layar, subtitle tidak terpotong', () => {
+  const { ytFill, ytOrg, pzScale, pzEnd } = load(['ytFill', 'ytOrg', 'pzScale', 'pzEnd']);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-3, `${a} ≈ ${b}`);
+  // HP 20:9 (2400x1080): video 16:9 diperbesar 1,25x supaya tanpa garis hitam
+  near(ytFill(2400, 1080), 1.25);
+  near(ytFill(1920, 1080), 1); // layar 16:9: sudah pas
+  near(ytFill(1600, 1200), (16 / 9) / (4 / 3)); // tablet 4:3: isi samping
+  // subtitle nyala di layar lebih lebar dari 16:9: potong dari atas saja (jangkar di bawah)
+  assert.equal(ytOrg(2400, 1080, true), 100);
+  assert.equal(ytOrg(2400, 1080, false), 50, 'tanpa subtitle: potong rata atas-bawah seperti YouTube');
+  assert.equal(ytOrg(1600, 1200, true), 50, 'tablet: atas-bawah tidak terpotong');
+  // selama mencubit, skala mengikuti jari dengan pantulan halus di ujung
+  near(pzScale(1.1, 1, 1.25), 1.1);
+  near(pzScale(0.9, 1.25, 1.25), 1.125);
+  assert.ok(pzScale(3, 1, 1.25) <= 1.4 && pzScale(3, 1, 1.25) > 1.25);
+  assert.ok(pzScale(0.3, 1, 1.25) >= 0.9 && pzScale(0.3, 1, 1.25) < 1);
+  // lepas jari: cubit keluar = isi layar, cubit masuk = ukuran asli, cubit kecil = tetap
+  assert.equal(pzEnd(1.2, false), true);
+  assert.equal(pzEnd(0.8, true), false);
+  assert.equal(pzEnd(1.03, false), false);
+  assert.equal(pzEnd(0.97, true), true);
+  const h = html();
+  assert.match(h, /\.ytin\{[^}]*transform-origin:50% var\(--yto,50%\)/);
+  assert.match(h, /\.ytin\.pinch\{transition:none\}/);
+  assert.match(h, /'Zoom untuk mengisi layar':'Ukuran asli'/);
+  assert.match(h, /addEventListener\('touchcancel',pinchEnd/);
+  // kontrol YouTube tetap disembunyikan
+  assert.match(h, /controls:0/);
+});

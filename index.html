@@ -411,7 +411,7 @@ body.clipon .mini{display:none}
 body.live .tabs{display:flex}
 html.light .tabs{background:#ffffffeb;border-color:#0000001a;box-shadow:0 10px 30px #0002}html.light .tabs button{color:#6a6373}html.light .tabs button.on{color:var(--ink);background:#0000000f}
 html.light body.clipon .tabs{background:#0b1d21d9;border-color:#ffffff1f}html.light body.clipon .tabs button{color:#b9b4c0}html.light body.clipon .tabs button.on{color:#fff;background:#ffffff17}
-.ytbox{display:none;position:absolute;inset:0;background:#000;z-index:2;overflow:hidden}.ytin{position:absolute;inset:0;transition:transform .25s}.player.ytm.zoom .ytin{transform:scale(var(--ytz,1.25))}
+.ytbox{display:none;position:absolute;inset:0;background:#000;z-index:2;overflow:hidden}.ytin{position:absolute;inset:0;transform-origin:50% var(--yto,50%);transition:transform .28s cubic-bezier(.2,.8,.2,1),transform-origin .28s}.ytin.pinch{transition:none}.player.ytm.zoom .ytin{transform:scale(var(--ytz,1.25))}
 .ytin iframe,.ytin>div{position:absolute;left:0;top:0;width:3840px!important;height:2160px!important;transform-origin:0 0;border:0;display:block}
 .player.ytm .ytbox{display:block}.player.ytm #vid,.player.ytm .skipi,.player.ytm .nxc,.player.ytm #pclip,.player.ytm #psub,.player.ytm #ppip{display:none!important}
 .player.ytm .pdim{z-index:3;pointer-events:none}.player.ytm .buf{z-index:3}.player.ytm .ov{z-index:4}.player.ytm .msg{z-index:5}
@@ -1007,7 +1007,7 @@ const ccId=c=>/^(id|in)(-|$)/i.test(c||''),ccIsId=t=>!!t&&(t.translationLanguage
 function ytCcPick(L,tl,cur){L=L||[];if(!L.length||ccIsId(cur))return null;const id=L.filter(x=>ccId(x.languageCode));const own=id.find(x=>x.kind!=='asr'&&!x.translationLanguage)||id[0];if(own)return{languageCode:own.languageCode};
 const to=(tl||[]).find(x=>ccId(x.languageCode)),base=L.find(x=>x.kind!=='asr'&&x.is_translateable!==false)||L.find(x=>x.is_translateable!==false);if(to&&base)return{...base,translationLanguage:{languageCode:to.languageCode,languageName:to.languageName||'Indonesia'}};
 return cur&&cur.languageCode?null:{languageCode:(L.find(x=>x.kind!=='asr')||L[0]).languageCode}}
-let ytCcN=0;function ytCc(){try{if(!YP?.getOption)return;if(YP.getOption('captions','fontSize')!==0)YP.setOption('captions','fontSize',0);if(ytCcN>=4)return;const t=ytCcPick(YP.getOption('captions','tracklist'),YP.getOption('captions','translationLanguages'),YP.getOption('captions','track'));if(t){ytCcN++;YP.setOption('captions','track',t)}}catch(x){}}
+let ytCcN=0;function ytCc(){try{if(!YP?.getOption)return;if($('player').classList.contains('zoom'))setTimeout(ytZoomVars,800);if(YP.getOption('captions','fontSize')!==0)YP.setOption('captions','fontSize',0);if(ytCcN>=4)return;const t=ytCcPick(YP.getOption('captions','tracklist'),YP.getOption('captions','translationLanguages'),YP.getOption('captions','track'));if(t){ytCcN++;YP.setOption('captions','track',t)}}catch(x){}}
 function ytSave(end){const e=YE;if(!YP?.getCurrentTime||!e)return;let d=0,t=0;try{d=YP.getDuration()||e.dur||0;t=end?d:YP.getCurrentTime()}catch(x){return}if(!d||(!end&&t<1))return;prog[e.id]={t,d,at:Date.now(),done:!!end||t>d*.93};sv('lk2_prog',prog);syncSoon()}
 function ytFail(e,c){$('pmsg').innerHTML=(c==101||c==150?'Video ini tidak boleh diputar di luar YouTube.':c==-1?'Player YouTube gagal dimuat. Cek koneksi internet.':'Video ini tidak bisa diputar di sini.')+`<br><a href="https://www.youtube.com/watch?v=${encodeURIComponent(e.yt)}" target="_blank" rel="noopener">Buka di YouTube</a>`;$('pmsg').classList.add('on')}
 function ytFit(){const b=$('ytbox'),f=b?.querySelector('.ytin>iframe,.ytin>div');if(!f)return;const w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;const k=Math.min(w/3840,h/2160);f.style.transform=`translate(${((w-3840*k)/2).toFixed(1)}px,${((h-2160*k)/2).toFixed(1)}px) scale(${k.toFixed(5)})`}
@@ -1086,10 +1086,23 @@ function zoomK(){const b=$('vbox').getBoundingClientRect(),vw=V.videoWidth||16,v
 if($('player').classList.contains('land')&&matchMedia('(orientation: portrait)').matches){[W,H]=[H,W]}const rs=W/H,rv=vw/vh;
 const k=rs>rv?Math.min(rs/rv,1/(1-2*0.06)):Math.min(rv/rs,1.6);$('vbox').style.setProperty('--zk',k.toFixed(3))}
 addEventListener('resize',()=>{if($('player').classList.contains('zoom'))zoomK()});V.addEventListener('loadedmetadata',()=>{if($('player').classList.contains('zoom'))zoomK()});
-function setZoom(on){const b=$('vbox'),a=(b.offsetWidth||16)/(b.offsetHeight||9);$('player').style.setProperty('--ytz',Math.max(1,a/(16/9),(16/9)/a).toFixed(3));$('player').classList.toggle('zoom',on);const z=$('pzi');z.textContent=on?'Diperbesar (isi layar)':'Ukuran asli';z.classList.add('on');clearTimeout(z._t);z._t=setTimeout(()=>z.classList.remove('on'),1300)}
-$('vbox').addEventListener('touchstart',e=>{const p=$('player');if(e.touches.length===2&&p.classList.contains('land')&&!p.classList.contains('locked')){pz={d:tdist(e.touches)||1,done:false};pinchAt=Date.now()}},{passive:true});
-$('vbox').addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const r=tdist(e.touches)/pz.d;if(!pz.done&&(r>1.15||r<0.87)){pz.done=true;setZoom(r>1)}},{passive:false});
-$('vbox').addEventListener('touchend',e=>{if(pz&&e.touches.length<2){pinchAt=Date.now();pz=null}},{passive:true});
+// YouTube: cubit diikuti jari lalu menempel ke "pas layar" atau "isi layar" seperti aplikasi YouTube.
+// Subtitle YouTube digambar di dalam iframe (tidak bisa digeser dari sini), jadi saat subtitle nyala bagian yang terpotong diambil dari atas saja: bawah video tetap utuh.
+const ytFill=(w,h)=>{const a=(w||16)/(h||9),r=16/9;return Math.max(1,a/r,r/a)},ytOrg=(w,h,cc)=>cc&&(w||16)/(h||9)>16/9+.01?100:50;
+const pzScale=(r,b,k)=>{const s=b*r;return s>k?Math.min(k+.15,k+(s-k)*.3):s<1?Math.max(.9,1-(1-s)*.3):s},pzEnd=(r,on)=>r>1.08?true:r<.93?false:on;
+function ytCcOn(){try{const t=YP?.getOption?.('captions','track');return !!(t&&t.languageCode)}catch(x){return false}}
+function ytZoomVars(){const b=$('vbox'),w=b.offsetWidth,h=b.offsetHeight,p=$('player');p.style.setProperty('--ytz',ytFill(w,h).toFixed(3));p.style.setProperty('--yto',ytOrg(w,h,ytCcOn())+'%')}
+addEventListener('resize',()=>{const p=$('player');if(p.classList.contains('ytm')&&p.classList.contains('zoom'))setTimeout(ytZoomVars,80)});
+function setZoom(on){ytZoomVars();$('player').classList.toggle('zoom',on);const z=$('pzi');z.textContent=on?'Zoom untuk mengisi layar':'Ukuran asli';z.classList.add('on');clearTimeout(z._t);z._t=setTimeout(()=>z.classList.remove('on'),1300)}
+$('vbox').addEventListener('touchstart',e=>{const p=$('player');if(e.touches.length===2&&p.classList.contains('land')&&!p.classList.contains('locked')){pz={d:tdist(e.touches)||1,done:false,r:1};pinchAt=Date.now();
+const el=p.classList.contains('ytm')&&$('ytbox').querySelector('.ytin');if(el){ytZoomVars();const b=$('vbox'),on=p.classList.contains('zoom'),k=ytFill(b.offsetWidth,b.offsetHeight);Object.assign(pz,{el,on,k,b:on?k:1})}}},{passive:true});
+$('vbox').addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const r=tdist(e.touches)/pz.d;
+if(pz.el){pz.r=r;if(!pz.live&&Math.abs(r-1)>.02){pz.live=true;pz.el.classList.add('pinch')}if(pz.live)pz.el.style.transform=`scale(${pzScale(r,pz.b,pz.k).toFixed(4)})`;return}
+if(!pz.done&&(r>1.15||r<0.87)){pz.done=true;setZoom(r>1)}},{passive:false});
+function pinchEnd(e){if(!pz||e.touches.length>=2)return;const z=pz;pinchAt=Date.now();pz=null;if(!z.el||!z.live)return;
+// lepas jari: kembali beranimasi ke "pas layar" atau "isi layar" (cubit kecil = tetap seperti semula)
+z.el.classList.remove('pinch');z.el.style.transform='';const on=pzEnd(z.r,z.on);if(on!==z.on)setZoom(on)}
+$('vbox').addEventListener('touchend',pinchEnd,{passive:true});$('vbox').addEventListener('touchcancel',pinchEnd,{passive:true});
 $('ov').addEventListener('click',e=>{if(Date.now()-pinchAt<500||Date.now()-swAt<500)return;if(e.target.closest('button,input,label'))return;if($('ppanel').classList.contains('on')){closePanel();return}
 const o=$('ov'),r=$('vbox').getBoundingClientRect(),rot=$('player').classList.contains('land')&&innerHeight>innerWidth,x=rot?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width,now=Date.now();
 if(now-lastTap<350&&(x<.35||x>.65)){lastTap=0;(x<.35?$('pback'):$('pfwd')).click();return}lastTap=now;
