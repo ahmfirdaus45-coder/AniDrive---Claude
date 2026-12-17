@@ -1002,7 +1002,7 @@ function ytLoad(){return ytApi||(ytApi=new Promise((r,j)=>{if(window.YT?.Player)
 async function ytPlay(e,at){const p=prog[e.id],st=Math.floor(at!=null?at:p&&!p.done?Math.max(0,p.t-3):0);$('player').classList.add('ytm');$('ytbox').innerHTML='<div class="ytin"><div id="ytp"></div></div>';ytFit();$('buf').classList.add('on');clearInterval(ytU);ytU=setInterval(()=>{if(YP)ui()},300);
 try{await ytLoad()}catch(x){ytFail(e,-1);return}if(curE!==e)return;
 YE=e;ytCcN=0;YP=new YT.Player('ytp',{videoId:e.yt,host:'https://www.youtube.com',playerVars:{autoplay:1,vq:'hd2160',start:st,rel:0,playsinline:1,controls:0,disablekb:1,fs:0,modestbranding:1,iv_load_policy:3,hl:'id',cc_lang_pref:'id',cc_load_policy:1},
-events:{onReady:()=>{ytFit();ytCc();try{YP.setPlaybackRate(rate);YP.setPlaybackQuality?.('highres')}catch(x){}ui()},onStateChange:ev=>{if(ev.data===1){try{YP.setPlaybackQuality?.('highres')}catch(x){}ytCc()}$('buf').classList.toggle('on',ev.data===3||ev.data===-1);ui();msState();if(ev.data===1)wake();clearInterval(ytT);if(ev.data===1)ytT=setInterval(()=>ytSave(),5000);else ytSave();if(ev.data===0){ytSave(true);const T=nxTarget();if(vsEOT){vsClear();toast('Timer tidur selesai')}else if(T&&!nxCancel){toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}}},onError:ev=>ytFail(e,ev.data),onApiChange:()=>ytCc()}})}
+events:{onReady:()=>{ytFit();ytCc();try{YP.setPlaybackRate(rate);YP.setPlaybackQuality?.('highres')}catch(x){}ui()},onStateChange:ev=>{if(ev.data===1){soloV();try{YP.setPlaybackQuality?.('highres')}catch(x){}ytCc()}$('buf').classList.toggle('on',ev.data===3||ev.data===-1);ui();msState();if(ev.data===1)wake();clearInterval(ytT);if(ev.data===1)ytT=setInterval(()=>ytSave(),5000);else ytSave();if(ev.data===0){ytSave(true);const T=nxTarget();if(vsEOT){vsClear();toast('Timer tidur selesai')}else if(T&&!nxCancel){toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}}},onError:ev=>ytFail(e,ev.data),onApiChange:()=>ytCc()}})}
 // Subtitle video YouTube: Indonesia buatan channel dulu, lalu Indonesia mana pun, lalu terjemahan otomatis ke Indonesia, kalau tidak ada biarkan trek bawaan YouTube.
 // Hanya untuk pemutar YouTube; subtitle video Drive (.srt/.vtt) diatur terpisah. Ukuran pakai opsi resmi fontSize (0 = Sedang); warna & garis tepi tidak bisa diatur lewat API YouTube.
 const ccId=c=>/^(id|in)(-|$)/i.test(c||''),ccIsId=t=>!!t&&(t.translationLanguage?ccId(t.translationLanguage.languageCode):ccId(t.languageCode));
@@ -1553,6 +1553,12 @@ let posT=0;A.addEventListener('timeupdate',()=>{aUi();saveA();const now=Date.now
 A.addEventListener('ended',()=>{saveA(1);if(slEOT){clearSleep();toast('Timer tidur selesai');return}if(aRep===2){A.currentTime=0;A.play().catch(()=>{});return}aNext(true)});
 A.addEventListener('loadedmetadata',()=>{if(A._at!=null){if(A._at>0&&Math.abs(A.currentTime-A._at)>1)A.currentTime=A._at;A._at=null}});
 A.addEventListener('error',()=>{if(A.getAttribute('src'))toast('File audio ini nggak bisa diputar')});
+// Satu suara saja: ASMR dan video tidak boleh berbunyi bersamaan. Yang mulai main menjeda yang lain, lewat jalur mana pun
+// (pemutar video, pemutar mini, klip bersuara, YouTube, tombol layar kunci/earphone). Dulu hanya play() yang menjeda ASMR.
+function soloA(){if(!V.paused)V.pause();try{if(ytOn()&&!mPaused())YP.pauseVideo()}catch(x){}document.querySelectorAll('#clip video').forEach(v=>{if(!v.paused&&!v.muted){v.pause();v.closest('.cl')?.classList.add('paused')}})}
+function soloV(){if(AE&&!A.paused)A.pause()}
+document.addEventListener('play',e=>{const t=e.target;if(t===A)soloA();else if(t instanceof HTMLVideoElement&&!t.muted)soloV()},true);
+document.addEventListener('volumechange',e=>{const t=e.target;if(t instanceof HTMLVideoElement&&!t.paused&&!t.muted)soloV()},true);
 // Tombol media (layar kunci, notifikasi, earphone/Bluetooth): ke video kalau pemutar video sedang terbuka, selain itu ke pemutar audio.
 // Dulu semuanya selalu ke pemutar audio, jadi tombol jeda di earphone tidak menjeda video dan layar kunci tidak menampilkan judulnya.
 function msVid(){return !!curE&&$('player').classList.contains('on')}

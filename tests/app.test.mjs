@@ -340,3 +340,27 @@ test('pemutar di HP miring (bukan layar penuh) tidak terdorong ke bawah', () => 
   // harus setelah aturan padding supaya menang (spesifisitas sama)
   assert.ok(h.indexOf(fix) > h.indexOf(pad), 'aturan miring ada setelah padding pemutar');
 });
+
+test('satu suara: ASMR dan video tidak berbunyi bersamaan', () => {
+  const src = html();
+  const code = ['soloA', 'soloV'].map(n => extractConst(src, n)).join('\n');
+  const media = paused => ({ paused, muted: false, pause() { this.paused = true; } });
+  const env = (o) => new Function('V', 'A', 'AE', 'YP', 'ytOn', 'mPaused', 'document', code + '\nreturn {soloA,soloV};')(o.V, o.A, o.AE, o.YP, o.ytOn, o.mPaused, o.document);
+  const clip = { ...media(false), cls: [], closest: () => ({ classList: { add: c => clip.cls.push(c) } }) };
+  const mutedClip = { ...media(false), muted: true, closest: () => null };
+  const yt = { n: 0, pauseVideo() { this.n++; } };
+  const V = media(false), A = media(false);
+  const f = env({ V, A, AE: { id: 'a' }, YP: yt, ytOn: () => true, mPaused: () => false, document: { querySelectorAll: () => [clip, mutedClip] } });
+  f.soloA(); // ASMR mulai: video, YouTube, dan klip bersuara dijeda; klip bisu dibiarkan
+  assert.equal(V.paused, true);
+  assert.equal(yt.n, 1);
+  assert.equal(clip.paused, true);
+  assert.deepEqual(clip.cls, ['paused']);
+  assert.equal(mutedClip.paused, false);
+  f.soloV(); // video mulai: ASMR dijeda
+  assert.equal(A.paused, true);
+  // dipasang untuk semua jalur: event play/volumechange di tahap capture dan YouTube mulai main
+  assert.match(src, /document\.addEventListener\('play',e=>\{const t=e\.target;if\(t===A\)soloA\(\);else if\(t instanceof HTMLVideoElement&&!t\.muted\)soloV\(\)\},true\)/);
+  assert.match(src, /document\.addEventListener\('volumechange',[^\n]*soloV\(\)\},true\)/);
+  assert.match(src, /onStateChange:ev=>\{if\(ev\.data===1\)\{soloV\(\);/);
+});
