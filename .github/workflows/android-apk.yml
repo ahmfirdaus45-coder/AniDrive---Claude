@@ -1,18 +1,20 @@
 # Membuat APK Android AniDrive (Trusted Web Activity) dari folder android/.
 # Hasilnya ada di bagian Artifacts tiap run. Kalau secret ANIDRIVE_KEYSTORE_B64 sudah diisi,
 # APK langsung ditandatangani dengan kunci itu (AniDrive.apk); kalau belum, yang keluar versi belum ditandatangani.
+# Build di main tanpa kunci juga menaruh APK belum ditandatangani di draft release "apk-unsigned",
+# supaya bisa diunduh lewat API lalu ditandatangani di luar CI dan dimasukkan ke rilis/.
 name: Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [android-apk]
+    branches: [android-apk, main]
     paths: ['android/**', '.github/workflows/android-apk.yml']
   pull_request:
     paths: ['android/**', '.github/workflows/android-apk.yml']
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -43,6 +45,19 @@ jobs:
             --out "$OUT/AniDrive.apk" "$OUT/app-release-unsigned.apk"
           "$BT/apksigner" verify --print-certs "$OUT/AniDrive.apk"
           rm -f "$RUNNER_TEMP/anidrive.keystore"
+      - name: Simpan APK belum ditandatangani ke draft release (hanya main, tanpa kunci)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KS_B64: ${{ secrets.ANIDRIVE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "Sudah ditandatangani di CI, draft tidak perlu."; exit 0; fi
+          if ! gh release view apk-unsigned >/dev/null 2>&1; then
+            gh release create apk-unsigned --draft --target "$GITHUB_SHA" --title "APK belum ditandatangani (otomatis)" \
+              --notes "Dibuat otomatis oleh workflow Android APK. Jangan dipasang: APK ini belum ditandatangani."
+          fi
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/AniDrive-unsigned.apk"
+          gh release upload apk-unsigned "$RUNNER_TEMP/AniDrive-unsigned.apk" --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: AniDrive-apk
