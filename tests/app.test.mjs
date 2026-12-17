@@ -263,4 +263,31 @@ test('pemutar YouTube: subtitle wajib nyala, bahasa Indonesia, ukuran Sedang', (
   assert.match(h, /cc_load_policy:1/); assert.match(h, /cc_lang_pref:'id'/); assert.match(h, /hl:'id'/);
   assert.match(h, /setOption\('captions','fontSize',0\)/);
   assert.match(h, /onReady:\(\)=>\{ytFit\(\);ytCc\(\)/);
+
+test('rak beranda tidak balik ke kiri saat beranda dirender ulang di latar', () => {
+  const { railKeep, railBack } = load(['railKeep', 'railBack']);
+  // DOM tiruan: tiap .row punya h2 (judul rak) dan .rail (yang digeser)
+  const mk = rows => ({ querySelectorAll: () => rows.map(([t, x]) => {
+    const r = { scrollLeft: x }, h = { textContent: t };
+    return { rail: r, querySelector: q => (q === '.rail' ? r : h) };
+  }) });
+  const lama = mk([['Lanjutkan Menonton', 0], ['Anime', 640], ['Episode terbaru', 0], ['Anime', 120]]);
+  const lamaRows = lama.querySelectorAll();
+  const keep = rows => ({ querySelectorAll: () => rows });
+  const m = railKeep(keep(lamaRows));
+  assert.deepEqual(m, { 'Anime#1': 640, 'Anime#2': 120 }, 'judul sama dibedakan urutannya');
+  // render ulang: rak baru mulai dari 0, Top 10 muncul di tengah, posisi tetap per judul
+  const baru = mk([['Lanjutkan Menonton', 0], ['Top 10 Minggu Ini', 0], ['Anime', 0], ['Episode terbaru', 0], ['Anime', 0]]).querySelectorAll();
+  railBack(keep(baru), m);
+  assert.deepEqual(baru.map(w => w.rail.scrollLeft), [0, 0, 640, 0, 120]);
+  const h = html();
+  // beranda memakai setRows (simpan & pulihkan posisi), bukan menimpa #rows langsung
+  assert.match(h, /setRows\(row\('Lanjutkan Menonton'/);
+  assert.doesNotMatch(h, /\$\('rows'\)\.innerHTML=row\(/);
+  // render ditunda selama rak/chip/sorotan sedang digeser
+  assert.match(h, /function renderHome\(\)\{if\(railBusy\(\)\)\{clearTimeout\(rhT\);rhT=setTimeout\(renderHome,RAIL_IDLE\);return\}/);
+  assert.match(h, /closest\?\.\('\.rail,\.chips,#slides'\)\)railT=Date\.now\(\)/);
+  // chip kategori hanya diganti kalau isinya berubah, posisi gesernya dijaga
+  assert.match(h, /if\(ch\.dataset\.h!==chH\)\{const x=ch\.scrollLeft;/);  // tab kategori Daftarku juga menjaga posisi gesernya
+  assert.match(h, /const el=\$\('lseg'\),x=el\.scrollLeft;el\.innerHTML=/);
 });
