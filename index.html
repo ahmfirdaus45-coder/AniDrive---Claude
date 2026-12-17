@@ -319,7 +319,7 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .pbar2{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:2px}
 .pbar2 button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 6px;min-height:44px;font-size:12.5px;font-weight:600;color:#fff;border-radius:8px}.pbar2 button:disabled{opacity:.35}
 .pbar2 svg{width:24px;height:24px;fill:#fff}.pbar2 span{white-space:nowrap}
-.player:not(.land) .pbar2 span{display:none}.player.land #pfs{display:none}
+.player:not(.land) .pbar2 span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.player.land #pfs{display:none}
 .player.land .pbar2{justify-content:space-around}.player.land .pbar2 button{flex-direction:row;gap:10px;font-size:15px}.player.land .pbar2 svg{width:26px;height:26px}
 .player.locked .ov{display:none}.punl{position:absolute;z-index:4;right:16px;top:12px;display:none;align-items:center;gap:8px;padding:8px 14px;border-radius:22px;background:#000a;font-weight:600;font-size:14px}.punl svg{width:22px;height:22px;fill:#fff}
 .player.locked .punl{display:flex}.player.locked .punl.fade{opacity:0;transition:opacity .4s}

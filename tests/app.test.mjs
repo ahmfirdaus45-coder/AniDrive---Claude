@@ -431,3 +431,14 @@ test('tombol aksi di halaman detail HP: label panjang turun ke baris kedua, tida
   assert.match(m[2], /text-align:center/);
   assert.match(m[2], /min-width:0/);
 });
+
+test('tombol bilah bawah pemutar di HP tetap punya nama untuk pembaca layar', () => {
+  const src = html();
+  // di HP label (Pangkas, Kecepatan, Episode, Audio & Subtitle, Eps. Berikutnya) cuma ikon; dulu display:none sehingga tombolnya tanpa nama
+  assert.doesNotMatch(src, /\.player:not\(\.land\) \.pbar2 span\{display:none\}/);
+  const m = /\.player:not\(\.land\) \.pbar2 span\{([^}]*)\}/.exec(src);
+  assert.ok(m);
+  assert.match(m[1], /position:absolute/);
+  assert.match(m[1], /clip/);
+  for (const id of ['pclip', 'pspeed', 'peps', 'psub', 'pnext']) assert.match(src, new RegExp(`<button id="${id}"[^>]*><svg[\\s\\S]*?</svg><span[^>]*>[^<]+</span></button>`), id);
+});
