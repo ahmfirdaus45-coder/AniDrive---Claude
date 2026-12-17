@@ -40,6 +40,9 @@ Build: `cd android && ANIDRIVE_KS_PASS=<sandi> gradle assembleRelease` (butuh An
 - `F`: layar penuh, `M`: bisukan suara, `N`: episode berikutnya, `Esc`: tutup pemutar
 - Kombinasi dengan Ctrl/Cmd/Alt dibiarkan untuk browser (misalnya Ctrl+F tidak lagi membuka layar penuh)
 
+## Timer tidur di pemutar video
+Tombol **Kecepatan** di pemutar juga berisi timer tidur: jeda video setelah 15/30/45/60 menit, atau di akhir episode yang sedang diputar (episode berikutnya tidak diputar otomatis). Sisa waktunya tampil di tombol itu. Menutup pemutar mematikan timer.
+
 ## Asisten AI
 Tombol bintang di header membuka panel obrolan (muncul hanya kalau kunci AI terpasang dan akunnya diizinkan).
 - **Asisten** (`api/asisten.js`): bantu cari judul, rekomendasi, sinopsis, dan buka/putar episode. Hanya membaca katalog.

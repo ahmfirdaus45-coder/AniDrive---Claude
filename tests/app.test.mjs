@@ -194,3 +194,21 @@ test('cari judul lewat judul AniList, studio, dan genre (bukan cuma nama folder)
   assert.equal(sScore(q('demon slayer'), s, null), 0, 'tanpa metadata tidak ada hasil palsu');
   assert.equal(sScore(q('naruto'), s, al), 0);
 });
+
+test('timer tidur video: label sisa waktu dan episode berikutnya tidak diputar', () => {
+  const { vsLab } = load(['vsLab']);
+  const now = 1_000_000;
+  assert.equal(vsLab(0, false, now), '');
+  assert.equal(vsLab(0, true, now), 'akhir video');
+  assert.equal(vsLab(now + 30 * 60000, false, now), '30 mnt');
+  assert.equal(vsLab(now + 61000, false, now), '2 mnt');
+  assert.equal(vsLab(now + 5000, false, now), '1 mnt');
+  const h = html();
+  // akhir video (Drive & YouTube) berhenti, bukan lanjut episode berikutnya
+  assert.match(h, /V\.addEventListener\('ended',\(\)=>\{[^\n]*if\(vsEOT\)\{vsClear\(\);[^\n]*return\}/);
+  assert.match(h, /if\(ev\.data===0\)\{ytSave\(true\);const T=nxTarget\(\);if\(vsEOT\)/);
+  // hitung mundur "episode berikutnya" tidak muncul saat timer akhir video aktif
+  assert.equal((h.match(/!nxFired&&!vsEOT&&cs!=null/g) || []).length, 2);
+  // menutup pemutar mematikan timer
+  assert.match(h, /function closeP\(\)\{vsClear\(\);/);
+});
