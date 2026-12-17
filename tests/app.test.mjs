@@ -110,7 +110,7 @@ test('judul di layar kunci/notifikasi saat menonton video', () => {
   const f = msMeta(film, film.eps[0], '');
   assert.equal(f.title, 'Titanic');
   assert.equal(f.artist, 'AniDrive');
-  assert.equal(f.artwork[0].src, '/ad-512.png');
+  assert.equal(f.artwork[0].src, '/ad-512.png?v=2');
 });
 
 test('tombol media diarahkan ke video saat pemutar video terbuka', () => {
