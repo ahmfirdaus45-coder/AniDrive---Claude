@@ -123,6 +123,52 @@ test('sw.js meneruskan byte video apa adanya sambil mengirim subtitel ke halaman
   assert.equal(msgs.length, 0);
 });
 
+test('sw.js: subtitel MKV tetap terbaca walau permintaan video sampai sebelum pesan halaman', async () => {
+  const { bytes } = mkv();
+  const msgs = [], L = {}, ranges = [];
+  const sw = {
+    addEventListener: (t, f) => { L[t] = f; }, location: { origin: 'https://x' },
+    clients: { get: async () => ({ postMessage: m => msgs.push(m) }), matchAll: async () => [] },
+  };
+  const c = {
+    self: sw, caches: { open: async () => ({ match: async () => null, put: async () => {} }) },
+    Response, Headers, URL, TransformStream, TextDecoder, Uint8Array, Set, Map, Math,
+    importScripts: () => vm.runInNewContext(read('mkvsub.js'), c),
+    fetch: async (u, o) => {
+      const m = /bytes=(\d+)-/.exec(o.headers.get('Range') || '') || [0, 0], a = +m[1];
+      ranges.push(a);
+      return new Response(bytes.slice(a), { status: 206, headers: { 'Content-Range': `bytes ${a}-${bytes.length - 1}/${bytes.length}` } });
+    },
+  };
+  vm.runInNewContext(read('sw.js') + '\nself.MKVMAP=MKV;', c);
+  const get = async (url, range) => {
+    let resp;
+    L.fetch({ request: { url, destination: 'video', mode: 'no-cors', headers: new Headers(range ? { Range: range } : {}) }, clientId: 'c1', respondWith: p => { resp = p; } });
+    await (await resp).arrayBuffer();
+    await new Promise(res => setTimeout(res, 10));
+  };
+  // halaman memutar: alamat bertanda ?mkv=1 sampai duluan, pesan 'mkvwant' menyusul
+  await get('https://x/drive/abc?mkv=1', 'bytes=0-');
+  assert.ok(msgs.some(m => m.type === 'mkvhead' && m.id === 'abc'), 'info trek terbaca tanpa menunggu pesan');
+  assert.equal(msgs.filter(m => m.type === 'mkvsub').flatMap(m => m.ev).length, 4);
+  // pesan yang datang belakangan (tanpa info trek) tidak menghapus info yang sudah terbaca
+  L.message({ data: { type: 'mkvwant', id: 'abc' } });
+  assert.equal(sw.MKVMAP.get('abc')?.tr?.length, 3, 'info trek masih ada');
+  msgs.length = 0;
+  const mid = bytes.length - 200;
+  await get('https://x/drive/abc?mkv=1', `bytes=${mid}-`);
+  assert.equal(ranges[ranges.length - 1], mid);
+  assert.ok(!msgs.some(m => m.type === 'mkvhead'), 'lompat ke tengah file memakai info trek yang tersimpan');
+  // video tanpa tanda (bukan dari pemutar) tetap tidak dipindai
+  msgs.length = 0;
+  await get('https://x/drive/lain', 'bytes=0-');
+  assert.equal(msgs.length, 0);
+});
+
+test('Pemutar menandai alamat video supaya service worker memindai subtitel MKV sejak permintaan pertama', () => {
+  assert.match(read('index.html'), /mkWant\(e\);V\.src=dimg\(e\.id\)\+'\?mkv=1'/);
+});
+
 test('ASS: gaya, PlayRes, warna, dan tag dibaca', () => {
   const { assHead, assLine, assCol, mkAssEv, srtAss } = load(['ssaAn', 'assCol', 'assStyle', 'assHead', 'mkAssEv', 'srtAss', 'assLine']);
   const h = assHead(ASSHEAD);
