@@ -5,11 +5,21 @@ const TOK_CACHE = 'layarku-token';
 const OFF = 'ad-offline';
 const SHELL = 'ad-shell';
 const DRIVE_DEST = new Set(['', 'video', 'audio', 'image', 'track']);
+// Subtitel bawaan MKV: pemindai ada di mkvsub.js (tidak ada di tes vm, jadi dibungkus try).
+try { importScripts('/mkvsub.js'); } catch (e) {}
+// id file MKV yang sedang diputar -> info trek (dikirim halaman lewat pesan 'mkvwant')
+const MKV = new Map();
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'mkvwant' && e.data.id) {
+    // hanya file yang diminta halaman yang dipindai; maksimal beberapa sekaligus
+    MKV.delete(e.data.id); MKV.set(e.data.id, e.data.meta || null);
+    while (MKV.size > 4) MKV.delete(MKV.keys().next().value);
+    return;
+  }
   if (e.data && e.data.type === 'token') {
     TOKEN = e.data.token || '';
     // token kosong (keluar akun): hapus juga salinan di cache, jangan simpan string kosong
@@ -35,6 +45,29 @@ async function getToken() {
     if (r) TOKEN = await r.text();
   } catch (e) {}
   return TOKEN;
+}
+
+// Teruskan byte video apa adanya ke pemutar sambil mencatat blok subtitel teks yang lewat
+// (tanpa unduhan tambahan). Kalau pemutar membatalkan (lompat waktu), aliran asal ikut dibatalkan.
+function tapMkv(id, r, req, clientId) {
+  if (!self.MkvSub || !MKV.has(id) || !r || !r.body || !(r.status === 200 || r.status === 206)) return r;
+  const m = /bytes (\d+)-/.exec(r.headers.get('Content-Range') || '') || /bytes=(\d+)-/.exec(req.headers.get('Range') || '');
+  const start = m ? +m[1] : 0;
+  // dari tengah file hanya berguna kalau info trek sudah diketahui dari awal file
+  if (start > 0 && !MKV.get(id)) return r;
+  const post = async msg => {
+    try {
+      const c = clientId && await self.clients.get(clientId);
+      (c ? [c] : await self.clients.matchAll({ type: 'window' })).forEach(x => x.postMessage(msg));
+    } catch (e) {}
+  };
+  const sc = new self.MkvSub.Scan({
+    start, meta: MKV.get(id),
+    onHead: meta => { MKV.set(id, meta); post({ type: 'mkvhead', id, meta }); },
+    onEv: ev => post({ type: 'mkvsub', id, ev }),
+  });
+  const ts = new TransformStream({ transform(ch, ctl) { try { sc.push(ch); } catch (e) {} ctl.enqueue(ch); } });
+  return new Response(r.body.pipeThrough(ts), { status: r.status, statusText: r.statusText, headers: r.headers });
 }
 
 async function fromOffline(id, req) {
@@ -84,11 +117,12 @@ self.addEventListener('fetch', e => {
   const id = url.pathname.slice(7).replace(/[^\w-]/g, '');
   e.respondWith((async () => {
     const off = await fromOffline(id, e.request);
-    if (off) return off;
+    if (off) return e.request.destination === 'video' ? tapMkv(id, off, e.request, e.clientId) : off;
     const tok = await getToken();
     const headers = new Headers({ Authorization: 'Bearer ' + tok });
     const range = e.request.headers.get('Range');
     if (range) headers.set('Range', range);
-    return fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, { headers });
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, { headers });
+    return e.request.destination === 'video' ? tapMkv(id, r, e.request, e.clientId) : r;
   })());
 });
