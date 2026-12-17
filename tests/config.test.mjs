@@ -16,7 +16,8 @@ const allowed = (list, host) => list.some(s => {
 test('vercel.json dan manifest valid', () => {
   assert.ok(csp.includes("default-src 'self'"));
   const m = JSON.parse(read('manifest.webmanifest'));
-  for (const i of m.icons) assert.ok(existsSync(join(ROOT, i.src)), `ikon ${i.src} tidak ada`);
+  // ?v=N hanya untuk membuang cache ikon lama; file-nya sendiri tanpa ?v=
+  for (const i of m.icons) assert.ok(existsSync(join(ROOT, i.src.split('?')[0])), `ikon ${i.src} tidak ada`);
 });
 
 test('setiap host yang di-fetch dari browser ada di connect-src CSP', () => {
