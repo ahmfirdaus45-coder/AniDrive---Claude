@@ -322,3 +322,12 @@ test('cubit zoom YouTube: ikut jari, menempel ke pas/isi layar, subtitle tidak t
   // kontrol YouTube tetap disembunyikan
   assert.match(h, /controls:0/);
 });
+
+test('sampul ASMR di halaman detail HP: utuh di tengah dengan latar blur', () => {
+  const h = html();
+  assert.match(h, /\.sheet>\.art\.tall\.aud>img\.ok:not\(\.blur\)\{background:none!important\}/);
+  const m = h.match(/@media\(max-width:759px\)\{\.sheet>\.art\.tall\.aud>img\.blur\{display:block\}\.sheet>\.art\.tall\.aud>img:not\(\.blur\)\{margin:0 auto\}\}/);
+  assert.ok(m, 'aturan HP untuk sampul ASMR ada');
+  // selektor lebih spesifik dari .art>img.blur (yang disembunyikan di HP), jadi latar blur tetap tampil
+  assert.ok(h.includes('.art>img.blur'));
+});

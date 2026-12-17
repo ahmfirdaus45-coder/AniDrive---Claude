@@ -109,6 +109,8 @@ body.clipon header{display:none}body.clipon .tabs{background:#1f1c23cc}
 /* sampul ASMR utuh: latar blur + gambar di tengah tanpa dipotong */
 :is(.card .im,.cc .im,.arow .ac,.mini .mart,.mp .mpart) img.lsb{filter:blur(14px) brightness(.5) saturate(1.2);transform:scale(1.3)}:is(.card .im,.cc .im,.arow .ac,.mini .mart,.mp .mpart) img.acf{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.arow .ac,.mini .mart,.mp .mpart{position:relative}
 .art.tall.aud>img:not(.blur){position:relative;object-fit:contain;object-position:center}.sheet>.art.tall.aud>img:not(.blur){object-fit:contain;object-position:center;aspect-ratio:auto;max-width:92%}
+/* sampul ASMR di halaman detail: utuh di tengah, sisa ruang diisi latar blur (dulu di HP rata kiri dengan celah hitam di kanan, dan latar gambar sementara membuat sampul tampak terpotong) */
+.sheet>.art.tall.aud>img.ok:not(.blur){background:none!important}@media(max-width:759px){.sheet>.art.tall.aud>img.blur{display:block}.sheet>.art.tall.aud>img:not(.blur){margin:0 auto}}
 .card.sq .acb:last-child{position:absolute;inset:auto 0 0 0;height:56px;padding:0}.card.sq .apl{top:6px;bottom:auto}.card.sq.cur .cap{color:#fff}.card.sq.cur .imw{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 
 .card .sm{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
