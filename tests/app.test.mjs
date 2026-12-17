@@ -98,6 +98,41 @@ test('service worker membuka app dari salinan tersimpan dan memberi tahu kalau a
   assert.equal(await open(), 'versi-baru');           // belum ada cache: ambil dari jaringan
 });
 
+test('service worker tetap memperbarui salinan app walau browser sudah membaca salinan lama duluan', async () => {
+  // Di HP, browser membaca salinan lama sebelum jaringan menjawab. Dulu hit.clone() lalu gagal ("body already used"),
+  // cache tak pernah diperbarui dan app terus terbuka dengan versi lama tanpa pemberitahuan.
+  const store = new Map([['/', new Response('versi-lama')]]), msgs = [], L = {};
+  let release;
+  const gate = new Promise(r => { release = r; });
+  const ctx = {
+    self: { addEventListener: (t, f) => { L[t] = f; }, location: { origin: 'https://x' }, clients: { matchAll: async () => [{ id: 'c1', postMessage: m => msgs.push(m) }] } },
+    caches: { open: async () => ({ match: async k => store.get(k)?.clone(), put: async (k, r) => { store.set(k, r); } }) },
+    Response, Headers, URL, setTimeout: f => setTimeout(f, 0),
+    fetch: async () => { await gate; return new Response('versi-baru'); },
+  };
+  vm.runInNewContext(read('sw.js'), ctx);
+  let resp; const bg = [];
+  L.fetch({ request: { url: 'https://x/', mode: 'navigate', headers: new Headers() }, resultingClientId: 'c1', respondWith: p => { resp = p; }, waitUntil: p => bg.push(p) });
+  assert.equal(await (await resp).text(), 'versi-lama'); // browser menghabiskan isi salinan lama dulu
+  release();                                            // baru jaringan menjawab
+  await Promise.all(bg);
+  assert.equal(await store.get('/').clone().text(), 'versi-baru');
+  assert.ok(msgs.some(m => m.type === 'shell-new'));
+});
+
+test('service worker baru menyegarkan salinan app saat aktif', async () => {
+  const store = new Map([['/', new Response('versi-lama')]]), L = {};
+  const ctx = {
+    self: { addEventListener: (t, f) => { L[t] = f; }, location: { origin: 'https://x' }, clients: { claim: async () => {} } },
+    caches: { open: async () => ({ match: async k => store.get(k)?.clone(), put: async (k, r) => { store.set(k, r); } }) },
+    Response, Headers, URL,
+    fetch: async () => { const r = new Response('versi-baru'); Object.defineProperty(r, 'type', { value: 'basic' }); return r; },
+  };
+  vm.runInNewContext(read('sw.js'), ctx);
+  const w = []; L.activate({ waitUntil: p => w.push(p) }); await Promise.all(w);
+  assert.equal(await store.get('/').clone().text(), 'versi-baru');
+});
+
 test('judul di layar kunci/notifikasi saat menonton video', () => {
   const { msMeta } = load(['msMeta']);
   const seri = { title: 'Frieren', cat: 'Anime', eps: [{ name: 'Ep 1' }, { name: 'Ep 2' }] };

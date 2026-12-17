@@ -1661,9 +1661,16 @@ b.onclick=()=>{if(document.pictureInPictureElement)document.exitPictureInPicture
 try{navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>enter())}catch(e){}
 V.addEventListener('enterpictureinpicture',()=>b.classList.add('on'));V.addEventListener('leavepictureinpicture',()=>{b.classList.remove('on');if(!$('player').classList.contains('on'))V.pause()})})();
 // ---------- pemberitahuan versi baru ----------
-(()=>{let base=null;const h=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x};
-const chk=async()=>{try{const r=await fetch('/?_v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=h(await r.text());if(base==null)base=v;else if(v!==base)$('upd').classList.add('on')}catch(e){}};
-$('updb').onclick=()=>{saveA?.(1);try{saveNav()}catch(e){}location.reload()};navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='shell-new')$('upd').classList.add('on')});
+// Versi baru dipasang otomatis kalau app baru dibuka dan belum dipakai (tidak ada yang diputar, tidak sedang mengetik);
+// kalau sedang dipakai, muncul tombol "Muat ulang". Salinan tersimpan ikut diganti supaya muat ulang langsung dapat versi baru.
+(()=>{let base=null;const t0=Date.now(),h=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x};
+const idle=()=>!$('player').classList.contains('on')&&A.paused&&V.paused&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'');
+const apply=()=>{saveA?.(1);try{saveNav()}catch(e){}location.reload()};
+const fresh=()=>{let last=0;try{last=+sessionStorage.getItem('lk2_upd')||0}catch(e){}
+if(Date.now()-t0<12000&&Date.now()-last>60000&&!document.hidden&&idle()){try{sessionStorage.setItem('lk2_upd',Date.now())}catch(e){}apply()}else $('upd').classList.add('on')};
+const chk=async()=>{try{const r=await fetch('/?_v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),v=h(t);if(base==null){base=v;return}if(v===base)return;
+try{await (await caches.open('ad-shell')).put('/',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}))}catch(e){}base=v;fresh()}catch(e){}};
+$('updb').onclick=apply;navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='shell-new')fresh()});
 setTimeout(chk,4000);setInterval(()=>{if(!document.hidden)chk()},10*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 // ---------- statistik nonton ----------
 const BUILD=(()=>{try{const d=new Date(document.lastModified);return isNaN(d)?'-':d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}catch(e){return '-'}})();
