@@ -214,3 +214,24 @@ test('file .ass terpisah dibaca untuk lapisan subtitel yang sama', () => {
     [5000, 7500, 0, 'default', 0, 'Kedua, ya'],
   ]);
 });
+
+test('sw.js: potongan video tanpa Content-Range yang terbaca diteruskan apa adanya (video tetap bisa diputar)', async () => {
+  const { bytes } = mkv();
+  const L = {};
+  const sw = {
+    addEventListener: (t, f) => { L[t] = f; }, location: { origin: 'https://x' },
+    clients: { get: async () => ({ postMessage: () => {} }), matchAll: async () => [] },
+  };
+  // respons CORS: header Content-Range tidak dibuka ke skrip, jadi Response buatan SW akan kehilangannya
+  const orig = new Response(bytes, { status: 206 });
+  const c = {
+    self: sw, caches: { open: async () => ({ match: async () => null, put: async () => {} }) },
+    Response, Headers, URL, TransformStream, TextDecoder, Uint8Array, Set, Map, Math,
+    importScripts: () => vm.runInNewContext(read('mkvsub.js'), c),
+    fetch: async () => orig,
+  };
+  vm.runInNewContext(read('sw.js'), c);
+  let resp;
+  L.fetch({ request: { url: 'https://x/drive/abc?mkv=1', destination: 'video', mode: 'no-cors', headers: new Headers({ Range: 'bytes=0-' }) }, clientId: 'c1', respondWith: p => { resp = p; } });
+  assert.equal(await resp, orig, 'respons asli dari Drive yang diserahkan ke pemutar');
+});

@@ -65,6 +65,10 @@ async function getToken() {
 // (tanpa unduhan tambahan). Kalau pemutar membatalkan (lompat waktu), aliran asal ikut dibatalkan.
 function tapMkv(id, r, req, clientId) {
   if (!self.MkvSub || !MKV.has(id) || !r || !r.body || !(r.status === 200 || r.status === 206)) return r;
+  // Response baru hanya membawa header yang dibuka CORS. Kalau Content-Range tidak terbaca, potongan 206 tanpa
+  // Content-Range ditolak pemutar ("format error") dan video tidak bisa diputar sama sekali: serahkan respons asli,
+  // subtitel bawaan dilewati untuk potongan ini saja.
+  if (r.status === 206 && !r.headers.get('Content-Range')) return r;
   const m = /bytes (\d+)-/.exec(r.headers.get('Content-Range') || '') || /bytes=(\d+)-/.exec(req.headers.get('Range') || '');
   const start = m ? +m[1] : 0;
   // dari tengah file hanya berguna kalau info trek sudah diketahui dari awal file
