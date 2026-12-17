@@ -22,3 +22,20 @@ test('kartu di rak & grid di luar layar dilewati (kilau memuat tidak jalan terus
   // efek angkat saat kursor di atas kartu (desktop) tidak boleh terpotong
   assert.match(rule(c, '.rail>.card:not(.sq):not(.tp):is(:hover,:focus-within),.grid>.card:not(.sq):is(:hover,:focus-within)') || '', /content-visibility:visible/);
 });
+
+test('beranda hanya mengganti rak yang berubah; tanda gambar sudah dimuat bukan perubahan', async () => {
+  const { load } = await import('./_util.mjs');
+  const { rowKey } = load(['rowKey']);
+  const a = '<img src="x" loading="lazy" decoding="async"  onload="imgOk(this)">';
+  const b = '<img src="x" loading="lazy" decoding="async" class="ok"  onload="imgOk(this)">';
+  assert.equal(rowKey(a), rowKey(b));
+  assert.equal(rowKey('<img class="lsb">'), rowKey('<img class="lsb ok">'));
+  assert.notEqual(rowKey('<b>Putar</b>'), rowKey('<b>Lanjut</b>'));
+  const h = html();
+  // tiap bagian beranda punya kunci sendiri dan rak yang sama tidak dibuat ulang
+  assert.match(h, /setRows\(\[\['cont',/);
+  assert.match(h, /\['mine',row\('Daftarku'/);
+  assert.match(h, /if\(o&&o\.h===kx&&o\.n\.every\(n=>n\.parentNode===el\)\)\{nx\.set\(k,o\);continue\}/);
+  // sorotan tidak dibangun ulang kalau isinya sama
+  assert.match(h, /if\(!force&&he\.dataset\.h===rowKey\(h\)&&he\.firstChild\)return;/);
+});
