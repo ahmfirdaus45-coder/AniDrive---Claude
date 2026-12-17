@@ -6,6 +6,7 @@ Live: https://layarku-mocha.vercel.app
 ## Isi repo
 - `index.html`: seluruh aplikasi (HTML, CSS, JS dalam satu file)
 - `sw.js`: service worker yang meneruskan `/drive/<id>` ke Google Drive API pakai token login, memutar file unduhan offline, dan menyimpan kerangka aplikasi
+- `mkvsub.js`: pembaca subtitel teks (ASS/SSA/SRT) yang tertanam di file `.mkv`. Dipakai `sw.js`: byte video yang sedang diputar diperiksa saat lewat (tanpa unduhan tambahan), lalu subtitelnya digambar sendiri di atas video sehingga posisinya tetap saat video di-zoom/dicubit
 - `manifest.webmanifest`, `ad-192.png`, `ad-512.png`, `ad-maskable-512.png`, `icon-64.png`, `apple-touch-icon.png`, `logo-96.png`: ikon dan manifest supaya bisa dipasang sebagai aplikasi (PWA)
 - `api/`: fungsi server Vercel (`tmdb.js` keterangan kategori Sex, `asisten.js` dan `admin.js` asisten AI, `_ai.js` bagian bersama)
 - `vercel.json`: header keamanan (CSP) dan cache. Layanan luar baru yang dipanggil dari browser wajib ditambahkan ke `connect-src`, kalau tidak akan diblokir. Yang dipanggil lewat `api/` tidak perlu.
@@ -18,13 +19,14 @@ Jalankan `npm test` (Node 18 ke atas, tanpa `npm install`). Tes juga jalan otoma
 - semua skrip di `index.html`, `sw.js`, dan `api/` bisa diparse (tidak ada salah ketik yang bikin aplikasi kosong)
 - pembacaan nomor season/episode dari nama file, pencocokan subtitel, escape teks, format durasi
 - potongan file offline di service worker sesuai permintaan Range
+- subtitel bawaan MKV: trek dan blok subtitel terbaca dari aliran (dari awal maupun dari tengah file), byte video tetap utuh, gaya dan tag ASS dibaca benar
 - saat internet putus di tengah video, pemutar menampilkan pesan koneksi (bukan pesan codec) dan lanjut sendiri dari posisi terakhir
 - setiap host yang dipanggil dari browser ada di CSP, dan file yang dirujuk `index.html`, manifest, serta README benar-benar ada
 
 ## Struktur folder Drive
 - Folder kategori (misalnya `Anime/`, `Hentai/`) berisi satu subfolder per judul; tiap subfolder berisi file video (episode), `cover.jpg`, dan `info.txt` opsional untuk sinopsis.
 - Folder `Sex/` langsung berisi video (satu video = satu judul), cover 16:9 opsional dengan nama file yang sama.
-- Subtitel `.srt`/`.vtt` dengan nama yang sama seperti videonya.
+- Subtitel `.srt`/`.vtt`/`.ass` dengan nama yang sama seperti videonya. Subtitel teks yang tertanam di file `.mkv` dipakai otomatis (subtitel gambar PGS/VobSub dan hardsub tidak bisa).
 - Folder banner terpisah untuk gambar banner dan kartu "Tonton Klip".
 
 Riwayat tonton, Daftarku, nilai, dan klip disinkronkan ke folder data aplikasi (tersembunyi) di Google Drive.

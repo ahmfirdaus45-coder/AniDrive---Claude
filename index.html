@@ -330,7 +330,7 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .player:not(.land) .nxc{bottom:96px;right:10px;transform:scale(.85);transform-origin:bottom right}.player:not(.land) .skipi{bottom:82px;right:10px;min-height:32px;padding:0 12px;font-size:13px;border-width:1.5px;transform:none;transition:bottom .2s}.player:not(.land):has(.ov.hide) .skipi{bottom:10px}.player.land .skipi{bottom:90px;transition:bottom .2s}.player.land:has(.ov.hide) .skipi{bottom:24px}
 .player.land .nxc,.player.land .skipi{bottom:118px;right:24px}
 .player.locked .nxc,.player.locked .skipi{display:none}
-.player.zoom video{object-fit:cover}.player.land{overflow:hidden;touch-action:none}.player{--pbg:var(--bg)}.player:not(.land){padding-top:calc(48px + var(--st))}.player:not(.land) video{object-fit:cover}.player:not(.land) .vbox{position:sticky;top:0;z-index:4;margin-top:0;box-shadow:0 calc(-48px - var(--st)) 0 0 var(--pbg)}.player.land .pinfo{display:none!important}
+.player.zoom video{object-fit:cover}.asub{position:absolute;pointer-events:none;overflow:hidden;display:none;line-height:1.22;color:#fff}.asub .ab{position:absolute;display:flex;flex-direction:column}.asub .al{max-width:100%;overflow-wrap:break-word}.player.land{overflow:hidden;touch-action:none}.player{--pbg:var(--bg)}.player:not(.land){padding-top:calc(48px + var(--st))}.player:not(.land) video{object-fit:cover}.player:not(.land) .vbox{position:sticky;top:0;z-index:4;margin-top:0;box-shadow:0 calc(-48px - var(--st)) 0 0 var(--pbg)}.player.land .pinfo{display:none!important}
 .mp{position:fixed;inset:0;z-index:58;background:#121212;color:#fff;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 .mp.on{transform:none;visibility:visible}
 .mpbg{position:absolute;inset:0;background:linear-gradient(180deg,rgb(var(--mc,90 60 120)) 0%,rgb(var(--mc,90 60 120) / .55) 38%,#121212 82%);transition:background .6s}
@@ -472,7 +472,7 @@ html:not(.light) .sheet>.art:not(.tall)+.in :is(h3,.meta){text-shadow:0 2px 14px
 html.light .rnav{background:#ffffffeb;border-color:#0000001a;box-shadow:0 6px 18px #0002}html.light .rnav svg{fill:var(--ink)}
 }
 </style>
-<div class="player" id="player"><div class="vbox" id="vbox"><video id="vid" playsinline preload="metadata"></video><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small>Video mulai otomatis begitu buffer awal siap</small></div>
+<div class="player" id="player"><div class="vbox" id="vbox"><video id="vid" playsinline preload="metadata"></video><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small>Video mulai otomatis begitu buffer awal siap</small></div>
 <div class="msg" id="pmsg"></div><div class="cdn" id="pcdn"></div>
 <div class="ov" id="ov">
 <div class="ptop"><button class="ic" id="pclose" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="tt" id="ptt"></div><div class="prate" id="prate"></div><button class="ic" id="plock" aria-label="Kunci layar" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0z"/></svg></button></div>
@@ -989,8 +989,8 @@ const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
-ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}$('pnext').disabled=!epNext(s,e);closePanel(1);
+ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id);const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 let YP=null,YE=null,ytT=0,ytU=0,ytApi=null;
@@ -1029,7 +1029,7 @@ ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
 ${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||curE.yt||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
 prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
-function closeP(){vsClear();ytStop();saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
+function closeP(){vsClear();ytStop();saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();$('ppp').innerHTML=mPaused()?PLAY:PAUSE;$('pcur').textContent=fmt(T);$('pdur').textContent=DD?fmt(DD-T):(curE?.dur?fmt(curE.dur):'');const D=DD||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(T,D):0;$('pseek').style.setProperty('--p',(D?Math.min(T,D)/D*100:0)+'%')}}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!mPaused()&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
@@ -1127,9 +1127,12 @@ function vsFire(){vsClear();if(!$('player').classList.contains('on'))return;if(y
 function speedPanel(){const m=curS&&intro[curS.id],vl=vsLab(vsEnd,vsEOT,Date.now()),one=!curS||curS.eps.length<2;panel(ph('Kecepatan')+[.5,.75,1,1.25,1.5,2].map(r=>`<button class="opt${r===rate?' on':''}" data-rate="${r}">${r===1?'Normal (1.0x)':r.toFixed(2).replace(/0$/,'')+'x'}</button>`).join('')+`<h4 style="margin-top:18px">Timer tidur</h4><p class="pnote">${vl?`Aktif: video dijeda ${vsEOT?(one?'di akhir video ini':'di akhir episode ini'):vl+' lagi'}.`:'Video dijeda otomatis, episode berikutnya tidak diputar.'}</p>`+[15,30,45,60].map(x=>`<button class="opt" data-vs="${x}">${x} menit</button>`).join('')+`<button class="opt${vsEOT?' on':''}" data-vs="eot">${one?'Akhir video ini':'Akhir episode ini'}</button>${vl?'<button class="opt" data-vs="0">Matikan timer</button>':''}`+(curS&&!curS.wide&&curS.eps.length>1?`<h4 style="margin-top:18px">Intro judul ini</h4><p class="pnote">${m?`Intro ${fmt(m.s)} – ${fmt(m.e)}. Tombol Lewati Intro muncul di semua episode.`:'Belum ditandai. Putar sampai intro mulai/selesai, lalu tandai.'}</p><button class="opt" data-intro="s">Intro mulai di sini (${fmt(V.currentTime||0)})</button><button class="opt" data-intro="e">Intro selesai di sini (${fmt(V.currentTime||0)})</button>${m?'<button class="opt" data-intro="x">Hapus tanda intro</button>':''}`:''))}
 $('ppanel').addEventListener('click',e=>{const b=e.target.closest('[data-intro]');if(!b||!curS)return;e.stopPropagation();const t=Math.round(V.currentTime||0),m=intro[curS.id]||{s:0,e:0},k=b.dataset.intro;if(k==='x'){delete intro[curS.id];toast('Tanda intro dihapus')}else{m[k]=t;if(k==='e'&&(!m.s||m.s>=t))m.s=Math.max(0,t-90);if(k==='s'&&m.e&&m.e<=t)m.e=t+90;if(!m.e)m.e=t+90;intro[curS.id]=m;toast(k==='s'?'Awal intro ditandai':'Akhir intro ditandai')}sv('lk2_intro',intro);skipDone=false;speedPanel()},true);
 function epsPanel(){const s=curS;panel(ph(esc(s.title))+`${ssHead(s)}<ul class="eps">${epsIn(s).map(x=>{const p=prog[x.id],d=x.dur||p?.d||0;return `<li><button class="ep${x===curE?' cur':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||posterSrc(s),'','',posterSrc(s))}</span><span><b>${esc(x.name)}</b><small>${x===curE?'Sedang diputar':d?fmt(d):''}${x!==curE&&p?.done?' \u00b7 \u2713':''}</small></span></button></li>`}).join('')}</ul>`)}
+// pilihan subtitel bawaan MKV di panel Audio & Subtitel
+const mkHas=()=>!!(MK&&curE&&MK.id===curE.id&&MK.meta?.tr.length);
+function mkOpts(){if(!mkHas())return '';return MK.meta.tr.map(t=>t.t==='img'?`<p class="pnote">Bawaan: ${esc(mkLab(t))} (subtitel gambar, belum bisa ditampilkan)</p>`:`<button class="opt${MK.tr===t.n?' on':''}" data-msub="${t.n}">Bawaan: ${esc(mkLab(t))}</button>`).join('')}
 function subPanel(){const at=V.audioTracks,subs=curE.subs||[];let a='';
 if(at&&at.length>1){for(let i=0;i<at.length;i++)a+=`<button class="opt${at[i].enabled?' on':''}" data-aud="${i}">${esc(at[i].label||at[i].language||'Audio '+(i+1))}</button>`}else a='<p class="pnote">Video ini cuma punya satu trek audio yang bisa dipilih di browser.</p>';
-panel(ph('Audio &amp; Subtitel')+'<h5>Audio</h5>'+a+'<h5>Subtitel</h5>'+`<button class="opt${!subCur?' on':''}" data-sub="">Mati</button>`+subs.map((x,i)=>`<button class="opt${subCur===x.id&&!subTr?' on':''}" data-sub="${i}">${esc(x.label)}</button>`+(/^(id|ind|indo|indonesia)$/i.test(x.label)?'':`<button class="opt${subCur===x.id&&subTr?' on':''}" data-subtr="${i}">${esc(x.label)} → Indonesia (terjemahan otomatis)</button>`)).join('')+(subs.length?'':'<p class="pnote">Belum ada file subtitel. Taruh file .srt, .vtt, atau .ass dengan nama yang sama seperti videonya di folder Drive yang sama.</p>')+subStyleHtml())}
+panel(ph('Audio &amp; Subtitel')+'<h5>Audio</h5>'+a+'<h5>Subtitel</h5>'+`<button class="opt${!subCur&&!MK?.tr?' on':''}" data-sub="">Mati</button>`+subs.map((x,i)=>`<button class="opt${subCur===x.id&&!subTr?' on':''}" data-sub="${i}">${esc(x.label)}</button>`+(/^(id|ind|indo|indonesia)$/i.test(x.label)?'':`<button class="opt${subCur===x.id&&subTr?' on':''}" data-subtr="${i}">${esc(x.label)} → Indonesia (terjemahan otomatis)</button>`)).join('')+mkOpts()+(subs.length||mkHas()?'':'<p class="pnote">Belum ada subtitel. Taruh file .srt, .vtt, atau .ass dengan nama yang sama seperti videonya di folder Drive yang sama. Subtitel teks yang tertanam di file .mkv muncul di sini otomatis setelah video mulai diputar.</p>')+subStyleHtml())}
 let subSt=Object.assign({sz:'m',bg:'sh',pos:'n',lang:'santai'},ld('lk2_subst',{}));
 const SZ={s:'clamp(13px,3.2vw,24px)',m:'clamp(16px,4vw,32px)',l:'clamp(19px,5vw,40px)',xl:'clamp(23px,6.2vw,50px)'},BG={sh:'transparent',semi:'rgba(0,0,0,.55)',blk:'#000'};
 function applySubSt(){let st=$('cuest');if(!st){st=document.createElement('style');st.id='cuest';document.head.appendChild(st)}
@@ -1153,7 +1156,7 @@ const a=tm(f.start||''),b=tm(f.end||'');if(!a||!b)continue;x=x.replace(/&/g,'&am
 cues.push([a,`${a} --> ${b}${top?' line:8%':''}\n${x}`])}
 cues.sort((p,q)=>p[0].localeCompare(q[0]));return 'WEBVTT\n\n'+cues.map(c=>c[1]).join('\n\n')+'\n'}
 const srt2vtt=t=>'WEBVTT\n\n'+t.replace(/\r/g,'').replace(/^\uFEFF/,'').replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g,'$1.$2').replace(/^\d+\n(?=\d\d:)/gm,'');
-function clearSubs(){V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null}
+function clearSubs(){V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null;if(MK){MK.tr=0;MK.fixed=0;MK.arr=[];MK.dirty=1;asubClear()}}
 let subTr=0,subTrPref=ld('lk2_subtr',0);
 // gaya santai untuk hasil terjemahan mesin (aturan umum kata baku → percakapan)
 const CASUAL=[[/\bAnda\b/g,'kamu'],[/\banda\b/g,'kamu'],[/\bSaya\b/g,'Aku'],[/\bsaya\b/g,'aku'],[/\btidak\b/g,'nggak'],[/\bTidak\b/g,'Nggak'],[/\bsudah\b/g,'udah'],[/\bSudah\b/g,'Udah'],
@@ -1173,8 +1176,75 @@ for(let a=0;a<cues.length;){let b=a,len=0;while(b<cues.length&&b-a<80&&len+cues[
 let res=await tr(part);if(!res){res=[];for(const c of part)res.push(((await tr([c]))||[c.txt])[0])}res.forEach((t,k)=>out[a+k]=t);a+=part.length;done=a;const p=$('subprog');if(p)p.textContent=Math.round(done/cues.length*100)+'%'}
 cues.forEach((c,k)=>{const t=(out[k]||c.txt).replace(/\s*⏎\s*/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');blocks[c.i]=c.head+'\n'+t});
 const res=blocks.join('\n\n');try{C&&await C.put('/tr/'+key,new Response(res))}catch(e){}return res}
-async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{const r=await api('/'+x.id,{alt:'media'});let t=await r.text();if(x.fmt==='srt')t=srt2vtt(t);else if(x.fmt==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
+async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{const r=await api('/'+x.id,{alt:'media'});let t=await r.text();if(x.fmt==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(x.fmt==='srt')t=srt2vtt(t);else if(x.fmt==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
 if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null}}
+// ---------- subtitel bawaan MKV: blok ASS/SSA/SRT dibaca service worker dari aliran video (mkvsub.js), digambar sendiri di atas video ----------
+// Lapisan #asub dipasang pada kotak video "ukuran asli" (pas layar), bukan pada video yang di-zoom/dicubit, jadi posisinya tidak ikut bergeser.
+const ssaAn=a=>a>8?a-5:a>4?a+2:a||2;
+function assCol(v,d){const s=String(v??'').trim();let n;if(/^&?H/i.test(s))n=parseInt(s.replace(/^&?H|&$/gi,''),16);else if(/^-?\d+$/.test(s))n=+s>>>0;if(!Number.isFinite(n))return d;n>>>=0;const a=n>>>24&255,b=n>>16&255,g=n>>8&255,r=n&255;return `rgba(${r},${g},${b},${+(1-a/255).toFixed(3)})`}
+function assStyle(o,plus){const on=v=>!!v&&v.trim()!=='0';return{fn:(o.fontname||'').replace(/[^\w .\-]/g,'').trim()||'sans-serif',fs:+o.fontsize||20,c1:assCol(o.primarycolour,'rgba(255,255,255,1)'),c3:assCol(o.outlinecolour,'rgba(0,0,0,1)'),c4:assCol(o.backcolour,'rgba(0,0,0,0.5)'),b:on(o.bold)&&o.bold.trim()!=='0',i:on(o.italic),u:on(o.underline),s:on(o.strikeout),bs:+o.borderstyle||1,ol:o.outline!=null&&o.outline!==''?+o.outline||0:2,sh:o.shadow!=null&&o.shadow!==''?+o.shadow||0:0,an:plus?+o.alignment||2:ssaAn(+o.alignment||2),ml:+o.marginl||0,mr:+o.marginr||0,mv:+o.marginv||0}}
+const ASS_DEF={fn:'sans-serif',fs:18,c1:'rgba(255,255,255,1)',c3:'rgba(0,0,0,1)',c4:'rgba(0,0,0,0.5)',b:false,i:false,u:false,s:false,bs:1,ol:1.4,sh:0,an:2,ml:20,mr:20,mv:14};
+function assHead(p){const h={x:0,y:0,wr:0,st:{}};let sec='',fm=null;
+for(const ln of String(p||'').replace(/\r/g,'').split('\n')){const l=ln.trim();if(/^\[.*\]$/.test(l)){sec=l.toLowerCase();fm=null;continue}const m=/^([^:;]+):\s*(.*)$/.exec(l);if(!m)continue;const k=m[1].trim().toLowerCase(),v=m[2];
+if(sec==='[script info]'){if(k==='playresx')h.x=+v||0;else if(k==='playresy')h.y=+v||0;else if(k==='wrapstyle')h.wr=+v||0}
+else if(/style/.test(sec)){if(k==='format')fm=v.split(',').map(s=>s.trim().toLowerCase());else if(k==='style'&&fm){const a=v.split(','),o={};fm.forEach((f,i)=>o[f]=(a[i]||'').trim());h.st[(o.name||'').toLowerCase()]=assStyle(o,sec.includes('+'))}}}
+if(!h.x&&!h.y){h.x=384;h.y=288}else if(!h.y)h.y=h.x===1280?1024:h.x*3/4;else if(!h.x)h.x=h.y===1024?1280:h.y*4/3;return h}
+// isi blok ASS di MKV: ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text
+function mkAssEv(x){const a=String(x).split(',');if(a.length<9)return{ro:0,l:0,st:'',ml:0,mr:0,mv:0,tx:String(x)};return{ro:+a[0]||0,l:+a[1]||0,st:a[2].trim().replace(/^\*/,'').toLowerCase(),ml:+a[4]||0,mr:+a[5]||0,mv:+a[6]||0,tx:a.slice(8).join(',')}}
+// file .ass/.ssa terpisah di Drive: digambar dengan cara yang sama (gaya ASS tetap, posisi tidak ikut zoom)
+const assT=v=>{const m=/(\d+):(\d+):(\d+)[.,](\d+)/.exec(v||'');return m?((+m[1]*60+ +m[2])*60+ +m[3])*1000+Math.round(+('0.'+m[4])*1000):NaN};
+function assFile(t){t=String(t).replace(/^\uFEFF/,'').replace(/\r/g,'');const hd=assHead(t),ev=[];let ev0=false,fm=null,ro=0;
+for(const ln of t.split('\n')){const l=ln.trim();if(/^\[.*\]$/.test(l)){ev0=/^\[events\]$/i.test(l);continue}if(!ev0)continue;const m=/^(format|dialogue):\s*(.*)$/i.exec(l);if(!m)continue;
+if(/^format$/i.test(m[1])){fm=m[2].split(',').map(x=>x.trim().toLowerCase());continue}const f=fm||['layer','start','end','style','name','marginl','marginr','marginv','effect','text'],a=m[2].split(','),o={};f.forEach((k,i)=>o[k]=i===f.length-1?a.slice(i).join(','):(a[i]||'').trim());
+const s=assT(o.start),e=assT(o.end);if(!(e>s))continue;ev.push({s,e,ro:ro++,l:+o.layer||0,st:(o.style||'').replace(/^\*/,'').toLowerCase(),ml:+o.marginl||0,mr:+o.marginr||0,mv:+o.marginv||0,tx:o.text||''})}
+ev.sort((p,q)=>p.s-q.s);return{hd,ev}}
+// SRT/WebVTT di MKV: tag HTML sederhana diubah ke tag ASS
+const srtAss=x=>String(x).replace(/\r/g,'').replace(/<(\/?)([ibu])>/gi,(m,c,t)=>`{\\${t.toLowerCase()}${c?0:1}}`).replace(/<[^>]*>/g,'').replace(/\n/g,'\\N');
+// satu baris teks ASS -> potongan teks + gaya. Tag yang tidak didukung (animasi, gambar vektor, karaoke) diabaikan.
+function assLine(tx,st,wr){let an=st.an,pos=null,draw=0,cur={};const seg=[];
+for(const p of String(tx).split(/(\{[^}]*\})/)){if(!p)continue;
+if(p[0]==='{'&&p.endsWith('}')){for(const g of p.slice(1,-1).split('\\').slice(1)){const t=g.trim();let m;
+if(m=/^an([1-9])$/.exec(t))an=+m[1];else if(/^alpha/i.test(t)){m=/^alpha&?H?([0-9a-f]+)&?$/i.exec(t);if(m)cur.hide=parseInt(m[1],16)>=240}
+else if(m=/^a(\d+)$/.exec(t))an=ssaAn(+m[1]);else if(m=/^(?:pos|move)\(\s*([\d.-]+)\s*,\s*([\d.-]+)/.exec(t)){if(!pos)pos=[+m[1],+m[2]]}
+else if(m=/^p(\d)$/.exec(t))draw=+m[1];else if(m=/^b(\d+)$/.exec(t))cur.b=m[1]!=='0';else if(m=/^([ius])([01])$/.exec(t))cur[m[1]]=m[2]==='1';
+else if(m=/^bord([\d.]+)$/.exec(t))cur.ol=+m[1];else if(m=/^shad([\d.]+)$/.exec(t))cur.sh=+m[1];else if(m=/^fs([\d.]+)$/.exec(t))cur.fs=+m[1];
+else if(m=/^fn(.+)$/.exec(t))cur.fn=m[1].replace(/[^\w .\-]/g,'').trim();else if(m=/^([1-4]?)c&?H?([0-9a-f]+)&?$/i.exec(t))cur[{'':'c1','1':'c1','3':'c3','4':'c4'}[m[1]]||'c2']=assCol('&H'+m[2],'');
+else if(m=/^1a&?H?([0-9a-f]+)&?$/i.exec(t))cur.hide=parseInt(m[1],16)>=240;else if(/^r/.test(t))cur={}}continue}
+if(draw)continue;const parts=p.replace(/\\h/g,'\u00a0').replace(/\\n/g,wr===2?'\\N':' ').split('\\N');parts.forEach((s,i)=>{if(i)seg.push({br:1});if(s)seg.push({t:s,g:Object.assign({},st,cur)})})}
+while(seg.length&&seg[seg.length-1].br)seg.pop();return{an,pos,seg:seg.some(x=>x.t&&!x.g.hide&&x.t.trim())?seg:[]}}
+// garis tepi lewat text-shadow (berfungsi di semua browser)
+function assShadow(ol,sh,c3,c4){const r=[];if(ol>0){const n=ol>1.5?16:8;for(let i=0;i<n;i++){const a=i*2*Math.PI/n;r.push(`${(Math.cos(a)*ol).toFixed(2)}px ${(Math.sin(a)*ol).toFixed(2)}px 0 ${c3}`)}}if(sh>0)r.push(`${sh.toFixed(2)}px ${sh.toFixed(2)}px 0 ${c4}`);return r.join(',')||'none'}
+let MK=null;const mkMeta={},MK_SZ={s:.85,m:1,l:1.2,xl:1.45},mkLang={id:'Indonesia',ind:'Indonesia',in:'Indonesia',en:'English',eng:'English',ja:'Jepang',jpn:'Jepang',zh:'Mandarin',chi:'Mandarin',zho:'Mandarin',ms:'Melayu',may:'Melayu',msa:'Melayu',ko:'Korea',kor:'Korea'};
+const mkLab=t=>(t.nm||mkLang[(t.l||'').toLowerCase().split('-')[0]]||(t.l&&t.l!=='und'?t.l.toUpperCase():'')||'Trek '+t.n)+(t.fo?' (paksa)':'');
+// pilihan otomatis: Indonesia > trek default > trek pertama (bukan subtitel gambar)
+function mkPick(tr){const t=(tr||[]).filter(x=>x.t!=='img'&&!x.fo);const id=t.find(x=>/^(id|ind|in)(-|$)/i.test(x.l||'')||/indo/i.test(x.nm||''));return(id||t.find(x=>x.df)||t[0]||null)?.n||0}
+function mkWant(e){MK={id:e.id,meta:mkMeta[e.id]||null,tr:0,hd:null,ev:new Map(),arr:[],dirty:0,key:''};asubClear();navigator.serviceWorker?.controller?.postMessage({type:'mkvwant',id:e.id,meta:MK.meta})}
+function mkAuto(){if(!MK?.meta||!subOn||subCur||MK.tr)return;const n=mkPick(MK.meta.tr);if(n)mkUse(n)}
+function mkUse(n){clearSubs();if(!MK?.meta)return;const t=MK.meta.tr.find(x=>x.n===n);if(!t||t.t==='img')return;MK.tr=n;MK.hd=t.t==='ass'?assHead(t.p):{x:384,y:288,wr:0,st:{}};MK.dirty=1;MK.key='';asubDraw()}
+navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(!d||!MK||d.id!==MK.id)return;
+if(d.type==='mkvhead'&&d.meta){mkMeta[d.id]=d.meta;const had=!!MK.meta;MK.meta=d.meta;if(!had)mkAuto();if($('ppanel').classList.contains('on')&&$('ppanel').querySelector('[data-sub]'))subPanel()}
+else if(d.type==='mkvsub'&&Array.isArray(d.ev)){for(const x of d.ev){let m=MK.ev.get(x.n);if(!m)MK.ev.set(x.n,m=new Map());m.set(x.s+'|'+x.x,x)}MK.dirty=1;asubDraw()}});
+function mkList(){if(MK.fixed||!MK.dirty)return MK.arr;MK.dirty=0;const t=MK.meta?.tr.find(x=>x.n===MK.tr),ass=t?.t==='ass';
+const a=[...(MK.ev.get(MK.tr)?.values()||[])].sort((p,q)=>p.s-q.s);MK.arr=a.map((x,i)=>{let j=i+1;while(j<a.length&&a[j].s<=x.s)j++;const nx=a[j];const e=x.d!=null&&x.d>0?x.s+x.d:Math.min(nx?nx.s:x.s+4000,x.s+8000);return Object.assign(ass?mkAssEv(x.x):{ro:i,l:0,st:'',ml:0,mr:0,mv:0,tx:srtAss(x.x)},{s:x.s,e})});return MK.arr}
+const asubClear=()=>{const o=$('asub');if(o){o.textContent='';o.style.display='none'}if(MK)MK.key=''};
+function asubDraw(){const o=$('asub');if(!o)return;if(!MK?.tr||!$('player').classList.contains('on')||$('player').classList.contains('ytm')){if(o.childNodes.length||o.style.display!=='none')asubClear();return}
+const b=$('vbox'),W=b.offsetWidth,H=b.offsetHeight,vw=V.videoWidth||W,vh=V.videoHeight||H;if(!W||!H)return;const rv=vw/vh,w=W/H>rv?H*rv:W,h=W/H>rv?H:W/rv;
+const t=V.currentTime*1000,act=mkList().filter(x=>x.s<=t&&t<x.e),land=$('player').classList.contains('land'),ctl=!$('ov').classList.contains('hide'),mul=MK_SZ[subSt.sz]||1;
+const key=`${w|0}x${h|0}|${ctl}|${subSt.sz}|${subSt.pos}|`+act.map(x=>x.s+':'+x.ro).join(',');if(key===MK.key)return;MK.key=key;
+Object.assign(o.style,{display:'block',left:(W-w)/2+'px',top:(H-h)/2+'px',width:w+'px',height:h+'px'});o.textContent='';if(!act.length)return;
+const hd=MK.hd,sx=w/hd.x,k=h/hd.y,up=ctl?h*(land?.15:.2):subSt.pos==='up'?h*.07:0,box={};
+for(const ev of act.sort((p,q)=>p.l-q.l||p.ro-q.ro)){const st=hd.st[ev.st]||hd.st.default||Object.values(hd.st)[0]||ASS_DEF,ln=assLine(ev.tx,st,hd.wr);if(!ln.seg.length)continue;
+const el=document.createElement('div');el.className='al';el.style.zIndex=ev.l;const col=(ln.an-1)%3,row=ln.an>6?0:ln.an>3?1:2;el.style.textAlign=['left','center','right'][col];
+for(const s of ln.seg){if(s.br){el.appendChild(document.createElement('br'));continue}const g=s.g,sp=document.createElement('span');sp.textContent=s.t;
+const ol=g.ol*k,sh=g.sh*k;Object.assign(sp.style,{fontFamily:`"${g.fn}",sans-serif`,fontSize:(g.fs*k*mul).toFixed(1)+'px',fontWeight:g.b?'700':'400',fontStyle:g.i?'italic':'normal',textDecoration:[g.u?'underline':'',g.s?'line-through':''].join(' ').trim()||'none',color:g.c1,visibility:g.hide?'hidden':'visible'});
+if(g.bs===3){sp.style.background=g.c3;sp.style.padding=`0 ${ol.toFixed(1)}px`;sp.style.boxDecorationBreak='clone';sp.style.webkitBoxDecorationBreak='clone';sp.style.textShadow='none'}else sp.style.textShadow=assShadow(ol,sh,g.c3,g.c4);el.appendChild(sp)}
+if(ln.pos){Object.assign(el.style,{position:'absolute',left:ln.pos[0]*sx+'px',top:ln.pos[1]*k+'px',whiteSpace:'pre',transform:`translate(${[0,-50,-100][col]}%,${[0,-50,-100][row]}%)`});o.appendChild(el);continue}
+const ml=(ev.ml||st.ml)*sx,mr=(ev.mr||st.mr)*sx,mv=(ev.mv||st.mv)*k,bk=ln.an+'|'+(ml|0)+'|'+(mr|0)+'|'+(mv|0);let a=box[bk];
+if(!a){a=box[bk]=document.createElement('div');a.className='ab';Object.assign(a.style,{left:ml+'px',right:mr+'px',alignItems:['flex-start','center','flex-end'][col],justifyContent:['flex-start','center','flex-end'][row]});if(row===2){a.style.bottom=mv+up+'px';a.style.flexDirection='column-reverse'}else if(row===0)a.style.top=mv+'px';else{a.style.top='0';a.style.bottom='0'}o.appendChild(a)}
+a.appendChild(el)}}
+{let raf=0;const loop=()=>{raf=0;asubDraw();if(MK?.tr&&!V.paused)raf=requestAnimationFrame(loop)};const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+['play','playing','seeked','pause','timeupdate','loadedmetadata'].forEach(ev=>V.addEventListener(ev,kick));try{new ResizeObserver(()=>{if(MK)MK.key='';kick()}).observe($('vbox'))}catch(x){}
+new MutationObserver(()=>{if(MK)MK.key='';kick()}).observe($('ov'),{attributes:true,attributeFilter:['class']})}
 function setLock(on){$('player').classList.toggle('locked',on);closePanel();if(on){toast('Layar dikunci');flashUnl()}}
 function flashUnl(){const u=$('punl');u.classList.remove('fade');clearTimeout(u._t);u._t=setTimeout(()=>u.classList.add('fade'),2500)}
 $('plock').onclick=()=>setLock(true);$('prate').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-srate]');if(b&&curS){setRate(curS.id,b.dataset.srate);wake()}};
@@ -1189,6 +1259,7 @@ if(b.dataset.rate){rate=+b.dataset.rate;V.playbackRate=rate;if(ytOn())try{YP.set
 if(b.dataset.vs!=null){vsSet(b.dataset.vs==='eot'?'eot':+b.dataset.vs);closePanel();return}
 if(b.dataset.aud!=null){const at=V.audioTracks;for(let i=0;i<at.length;i++)at[i].enabled=i===+b.dataset.aud;subPanel();return}
 if(b.dataset.sub!=null){subTrPref=0;sv('lk2_subtr',0);if(b.dataset.sub===''){clearSubs();subOn=0}else{loadSub(curE.subs[+b.dataset.sub]);subOn=1}sv('lk2_sub',subOn);closePanel();return}
+if(b.dataset.msub!=null){subTrPref=0;sv('lk2_subtr',0);subOn=1;sv('lk2_sub',1);mkUse(+b.dataset.msub);closePanel();return}
 if(b.dataset.subtr!=null){subTrPref=1;sv('lk2_subtr',1);subOn=1;sv('lk2_sub',1);loadSub(curE.subs[+b.dataset.subtr],1);closePanel();return}
 if(b.dataset.play){saveProg(1);play(b.dataset.play)}});
 $('pfs').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else if(!curE?.yt&&!document.fullscreenEnabled&&V.webkitEnterFullscreen){try{V.webkitEnterFullscreen()}catch(x){}}else goFull();wake()};
