@@ -242,28 +242,6 @@ test('tandai judul sudah/belum ditonton: Putar pindah ke episode berikutnya, uru
   assert.match(h, /else if\(b\.dataset\.seen\)\{/);
 });
 
-test('subtitle YouTube: Indonesia dulu, lalu terjemahan otomatis ke Indonesia, lalu trek bawaan', () => {
-  const { ytCcPick } = load(['ccId', 'ccIsId', 'ytCcPick']);
-  const en = { languageCode: 'en', kind: '', is_translateable: true }, enA = { languageCode: 'en', kind: 'asr' };
-  const idA = { languageCode: 'id', kind: 'asr' }, idO = { languageCode: 'id', kind: '' };
-  const TL = [{ languageCode: 'ja', languageName: 'Jepang' }, { languageCode: 'id', languageName: 'Indonesia' }];
-  assert.deepEqual(ytCcPick([en, idA, idO], TL, { languageCode: 'en' }), { languageCode: 'id' });
-  assert.deepEqual(ytCcPick([en, idA], TL, {}), { languageCode: 'id' });
-  assert.equal(ytCcPick([en, idO], TL, { languageCode: 'id' }), null, 'sudah Indonesia, jangan diganti');
-  const tr = ytCcPick([enA, en], TL, { languageCode: 'en' });
-  assert.equal(tr.languageCode, 'en'); assert.equal(tr.translationLanguage.languageCode, 'id');
-  assert.equal(ytCcPick([en], TL, { languageCode: 'en', translationLanguage: { languageCode: 'id' } }), null, 'terjemahan Indonesia sudah jalan');
-  assert.equal(ytCcPick([en], [], { languageCode: 'en' }), null, 'tanpa Indonesia & tanpa terjemahan: biarkan trek yang jalan');
-  assert.deepEqual(ytCcPick([enA, en], [], {}), { languageCode: 'en' }, 'subtitle mati: nyalakan trek terbaik');
-  assert.equal(ytCcPick([], TL, {}), null);
-});
-
-test('pemutar YouTube: subtitle wajib nyala, bahasa Indonesia, ukuran Sedang', () => {
-  const h = html();
-  assert.match(h, /cc_load_policy:1/); assert.match(h, /cc_lang_pref:'id'/); assert.match(h, /hl:'id'/);
-  assert.match(h, /setOption\('captions','fontSize',0\)/);
-  assert.match(h, /onReady:\(\)=>\{ytFit\(\);ytCc\(\)/);
-
 test('rak beranda tidak balik ke kiri saat beranda dirender ulang di latar', () => {
   const { railKeep, railBack } = load(['railKeep', 'railBack']);
   // DOM tiruan: tiap .row punya h2 (judul rak) dan .rail (yang digeser)
@@ -290,4 +268,27 @@ test('rak beranda tidak balik ke kiri saat beranda dirender ulang di latar', () 
   // chip kategori hanya diganti kalau isinya berubah, posisi gesernya dijaga
   assert.match(h, /if\(ch\.dataset\.h!==chH\)\{const x=ch\.scrollLeft;/);  // tab kategori Daftarku juga menjaga posisi gesernya
   assert.match(h, /const el=\$\('lseg'\),x=el\.scrollLeft;el\.innerHTML=/);
+});
+
+test('subtitle YouTube: Indonesia dulu, lalu terjemahan otomatis ke Indonesia, lalu trek bawaan', () => {
+  const { ytCcPick } = load(['ccId', 'ccIsId', 'ytCcPick']);
+  const en = { languageCode: 'en', kind: '', is_translateable: true }, enA = { languageCode: 'en', kind: 'asr' };
+  const idA = { languageCode: 'id', kind: 'asr' }, idO = { languageCode: 'id', kind: '' };
+  const TL = [{ languageCode: 'ja', languageName: 'Jepang' }, { languageCode: 'id', languageName: 'Indonesia' }];
+  assert.deepEqual(ytCcPick([en, idA, idO], TL, { languageCode: 'en' }), { languageCode: 'id' });
+  assert.deepEqual(ytCcPick([en, idA], TL, {}), { languageCode: 'id' });
+  assert.equal(ytCcPick([en, idO], TL, { languageCode: 'id' }), null, 'sudah Indonesia, jangan diganti');
+  const tr = ytCcPick([enA, en], TL, { languageCode: 'en' });
+  assert.equal(tr.languageCode, 'en'); assert.equal(tr.translationLanguage.languageCode, 'id');
+  assert.equal(ytCcPick([en], TL, { languageCode: 'en', translationLanguage: { languageCode: 'id' } }), null, 'terjemahan Indonesia sudah jalan');
+  assert.equal(ytCcPick([en], [], { languageCode: 'en' }), null, 'tanpa Indonesia & tanpa terjemahan: biarkan trek yang jalan');
+  assert.deepEqual(ytCcPick([enA, en], [], {}), { languageCode: 'en' }, 'subtitle mati: nyalakan trek terbaik');
+  assert.equal(ytCcPick([], TL, {}), null);
+});
+
+test('pemutar YouTube: subtitle wajib nyala, bahasa Indonesia, ukuran Sedang', () => {
+  const h = html();
+  assert.match(h, /cc_load_policy:1/); assert.match(h, /cc_lang_pref:'id'/); assert.match(h, /hl:'id'/);
+  assert.match(h, /setOption\('captions','fontSize',0\)/);
+  assert.match(h, /onReady:\(\)=>\{ytFit\(\);ytCc\(\)/);
 });
