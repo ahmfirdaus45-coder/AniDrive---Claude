@@ -39,3 +39,14 @@ test('beranda hanya mengganti rak yang berubah; tanda gambar sudah dimuat bukan 
   // sorotan tidak dibangun ulang kalau isinya sama
   assert.match(h, /if\(!force&&he\.dataset\.h===rowKey\(h\)&&he\.firstChild\)return;/);
 });
+
+test('cari: hasil pertama langsung tampil, sisanya menyusul dan dibatalkan kalau sudah diketik lagi', () => {
+  const h = html();
+  assert.match(h, /let srT=0;const SR1=\d+;function renderSearch\(\)\{const tk=\+\+srT;/);
+  assert.match(h, /if\(H\.length>SR1\)requestAnimationFrame\(\(\)=>setTimeout\(\(\)=>\{if\(tk===srT\)R\.insertAdjacentHTML\('beforeend',H\.slice\(SR1\)\.join\(''\)\)\}\)\);/);
+  assert.match(h, /R\.innerHTML=H\.slice\(0,SR1\)\.join\(''\)\|\|`/);
+});
+
+test('tombol putar/jeda pemutar tidak digambar ulang tiap detik', () => {
+  assert.match(html(), /const pi=mPaused\(\)\?PLAY:PAUSE,pb=\$\('ppp'\);if\(pb\._i!==pi\)\{pb\._i=pi;pb\.innerHTML=pi\}/);
+});
