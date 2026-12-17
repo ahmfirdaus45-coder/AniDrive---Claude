@@ -331,3 +331,12 @@ test('sampul ASMR di halaman detail HP: utuh di tengah dengan latar blur', () =>
   // selektor lebih spesifik dari .art>img.blur (yang disembunyikan di HP), jadi latar blur tetap tampil
   assert.ok(h.includes('.art>img.blur'));
 });
+
+test('pemutar di HP miring (bukan layar penuh) tidak terdorong ke bawah', () => {
+  const h = html();
+  const pad = '.player:not(.land){padding-top:calc(48px + var(--st))}';
+  const fix = '@media (orientation:landscape) and (max-height:600px){.player:not(.land){padding-top:0}}';
+  assert.ok(h.includes(pad));
+  // harus setelah aturan padding supaya menang (spesifisitas sama)
+  assert.ok(h.indexOf(fix) > h.indexOf(pad), 'aturan miring ada setelah padding pemutar');
+});
