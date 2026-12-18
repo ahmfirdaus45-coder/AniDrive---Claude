@@ -110,6 +110,8 @@ async function fromOffline(id, req) {
     let a = m[1] ? +m[1] : 0, b = m[2] ? +m[2] : blob.size - 1;
     if (!m[1] && m[2]) { a = Math.max(0, blob.size - +m[2]); b = blob.size - 1; }
     b = Math.min(b, blob.size - 1);
+    // Range di luar ukuran file (mis. bytes=10- untuk file 10 byte): jawab 416 seperti server, bukan 206 dengan Content-Range rusak
+    if (a > b) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${blob.size}` } });
     return new Response(blob.slice(a, b + 1, type), { status: 206, headers: { 'Content-Type': type, 'Content-Range': `bytes ${a}-${b}/${blob.size}`, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } });
   } catch (e) { return null; }
 }
