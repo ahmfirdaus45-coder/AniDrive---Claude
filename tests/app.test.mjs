@@ -71,6 +71,10 @@ test('service worker memotong file offline sesuai Range', async () => {
   assert.deepEqual(await get('bytes=7-'), [206, 'bytes 7-9/10', '789']);
   assert.deepEqual(await get('bytes=-3'), [206, 'bytes 7-9/10', '789']);
   assert.deepEqual(await get('bytes=5-99'), [206, 'bytes 5-9/10', '56789']);
+  // di luar ukuran file: 416, bukan 206 dengan Content-Range 'bytes 10-9/10'
+  assert.deepEqual(await get('bytes=10-'), [416, 'bytes */10', '']);
+  assert.deepEqual(await get('bytes=50-60'), [416, 'bytes */10', '']);
+  assert.deepEqual(await get('bytes=-0'), [416, 'bytes */10', '']);
 });
 
 test('service worker membuka app dari salinan tersimpan dan memberi tahu kalau ada versi baru', async () => {
