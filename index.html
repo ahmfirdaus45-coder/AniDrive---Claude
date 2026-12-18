@@ -96,7 +96,7 @@ body.clipon header{display:none}body.clipon .tabs{background:#1f1c23cc}
 .cpaused{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;background:#0008;display:none;place-items:center;pointer-events:none}.cpaused svg{width:40px;height:40px;fill:#fff}.cl.paused .cpaused{display:grid}
 .cempty{color:var(--mute);text-align:center;padding:40vh 24px 0}
 .kp{position:relative;margin:18px max(4vw,16px) 10px;border-radius:16px;overflow:hidden;min-height:clamp(240px,62vw,340px);display:flex;align-items:center;background:var(--card)}
-.kp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s}.kp img.on{opacity:1}
+img[data-bad]{visibility:hidden}.kp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s}.kp img.on{opacity:1}
 .kpt{position:relative;z-index:1;padding:24px 20px;max-width:min(64%,420px)}
 .kpt h2{font-size:clamp(24px,6.4vw,34px);line-height:1.1;margin:0 0 10px;text-wrap:balance;text-shadow:0 1px 3px #000c,0 2px 14px #000a}
 .kpt p{color:#fff;margin:0 0 18px;font-size:15px;line-height:1.45;text-shadow:0 1px 3px #000d,0 1px 10px #000b}.kb{box-shadow:0 2px 12px #0006}
@@ -808,7 +808,11 @@ let saver=ld('lk2_saver',false);const svSrc=u=>saver&&u?String(u).replace(/=w640
 // ph: gambar kecil yang sudah ada di cache, dipakai sebagai latar selama gambar besarnya dimuat.
 const IMGOK=new Set();function imgOk(im){im.classList.add('ok');const u=im.getAttribute('src');if(u&&IMGOK.size<3000)IMGOK.add(u)}window.imgOk=imgOk;
 const imgTag=(src,alt,cls,fb,ph)=>{if(!src)return'';const u=svSrc(src),k=[cls,IMGOK.has(u)?'ok':''].filter(Boolean).join(' '),p=ph&&ph!==src?svSrc(ph):'';return `<img src="${esc(u)}" alt="${esc(alt||'')}" loading="lazy" decoding="async" ${k?`class="${k}"`:''} ${fb&&fb!==src?`data-fb="${esc(fb)}"`:''}${p?` style="background:url('${esc(p)}') center/cover no-repeat"`:''} onload="imgOk(this)" onerror="imgErr(this)">`};
-function imgErr(im){const u=im.getAttribute('src')||'',n=+(im.dataset.rt||0);im.classList.remove('ok');IMGOK.delete(u);if(u.startsWith('/drive/')&&n<4){im.dataset.rt=n+1;setTimeout(()=>{if(im.isConnected&&!im.classList.contains('ok'))im.src=u.split('?')[0]+'?r='+Date.now()},700*(n+1)*(n+1));return}if(im.dataset.fb){im.src=im.dataset.fb;im.removeAttribute('data-fb');im.dataset.rt=9;return}const f=FB.get(u);if(f){FB.delete(u);im.src=f;return}im.remove()}window.imgErr=imgErr;
+// Gambar yang gagal dimuat disembunyikan (data-bad) supaya ikon gambar rusak bawaan browser tidak tampil di sorotan/promo
+// selagi dicoba ulang. Saat internet putus, percobaan tidak dihabiskan: gambar dimuat ulang sendiri begitu internet kembali.
+function imgErr(im){const u=im.getAttribute('src')||'',n=+(im.dataset.rt||0);im.classList.remove('ok');IMGOK.delete(u);if(!im.dataset.bad){im.dataset.bad=1;im.addEventListener('load',()=>{delete im.dataset.bad},{once:true})}
+if(u&&navigator.onLine===false){addEventListener('online',()=>{if(im.isConnected&&!im.classList.contains('ok')){if(u.startsWith('/drive/'))im.src=u.split('?')[0]+'?r='+Date.now();else{im.removeAttribute('src');im.src=u}}},{once:true});return}
+if(u.startsWith('/drive/')&&n<4){im.dataset.rt=n+1;setTimeout(()=>{if(im.isConnected&&!im.classList.contains('ok'))im.src=u.split('?')[0]+'?r='+Date.now()},700*(n+1)*(n+1));return}if(im.dataset.fb){im.src=im.dataset.fb;im.removeAttribute('data-fb');im.dataset.rt=9;return}const f=FB.get(u);if(f){FB.delete(u);im.src=f;return}im.remove()}window.imgErr=imgErr;
 // sampul bawaan file audio ASMR (lihat bagian "sampul bawaan file audio"): id file -> 1 ada, 0 tidak ada
 let ART=ld('lk2_art',{});const artUrl=id=>ART[id]===1?'/art/'+encodeURIComponent(id):'',artOf=s=>{if(!isAsmr(s))return'';for(const e of s.eps)if(ART[e.id]===1)return artUrl(e.id);return''};
 const posterSrc=(s,w)=>s.cover?thumbOr(s.cover,w===1?1000:500):artOf(s)||alOf(s)?.p||s.ytCover||s.eps[0]?.thumb||'';
