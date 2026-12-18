@@ -553,7 +553,8 @@ function subsFor(v,subf){const b=base(v.name);return subf.filter(x=>{const c=bas
 const base=n=>n.replace(/\.\w{2,5}\s*$/,'').trim().toLowerCase();
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ld=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cfg={cid:DEF_CID,root:DEF_ROOT,...ld('lk2_cfg',{})};if(!cfg.cid)cfg.cid=DEF_CID;if(!cfg.root)cfg.root=DEF_ROOT;let prog=ld('lk2_prog',{}),list=ld('lk2_list',[]),token=null,tokExp=0,tc=null,S=[],BN=[],CT=[],SA=[],CA=[],user=null,bi=0,bT=0;
+let cfg={cid:DEF_CID,root:DEF_ROOT,...ld('lk2_cfg',{})};if(!cfg.cid)cfg.cid=DEF_CID;if(!cfg.root)cfg.root=DEF_ROOT;let prog=ld('lk2_prog',{}),list=ld('lk2_list',[]),token=null,tokExp=0,tc=null,S=[],BN=[],CT=[],SA=[],CA=[],user=null,bi=0,bT=0; // hanya untuk tampilan: email tersimpan dipakai saat userinfo belum/tidak bisa diambil (offline)
+const who=()=>user||ld('lk2_hint','');
 let safe=ld('lk2_safe',false);const SAFE_HIDE=['asmr','hentai','sex'],safeHid=c=>safe&&SAFE_HIDE.includes(String(c||'').trim().toLowerCase());
 function safeApply(){S=SA.filter(s=>!safeHid(s.cat));CT=CA.filter(c=>!safeHid(c))}
 const HEADP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2v-8H5v-1a7 7 0 0 1 14 0v1h-2v8h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>';const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
@@ -1343,7 +1344,7 @@ function applyTheme(){const l=ld('lk2_theme','dark')==='light';document.document
 applyTheme();$('thm').onclick=()=>{const l=ld('lk2_theme','dark')!=='light';sv('lk2_theme',l?'light':'dark');applyTheme();toast(l?'Mode terang aktif':'Mode gelap aktif')};
 const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;if(!SRc)$('mic').hidden=true;
 $('mic').onclick=()=>{if(rec){rec.stop();return}rec=new SRc();rec.lang='id-ID';rec.interimResults=true;$('mic').classList.add('on');rec.onresult=e=>{$('q').value=[...e.results].map(r=>r[0].transcript).join('');renderSearch()};rec.onerror=e=>{toast(e.error==='not-allowed'?'Izin mikrofon belum diberikan':'Suara nggak kedengeran, coba lagi')};rec.onend=()=>{rec=null;$('mic').classList.remove('on')};try{rec.start()}catch(x){rec=null;$('mic').classList.remove('on')}};$('catback').onclick=()=>show('home');
-function openAcct(){sheetKind='acct';accSet('');$('sheet').innerHTML=`<div class="in acct" style="padding-top:24px"><h3>Akun & pengaturan</h3><p>${user?esc(user):'Masuk dengan Google'}</p>
+function openAcct(){sheetKind='acct';accSet('');$('sheet').innerHTML=`<div class="in acct" style="padding-top:24px"><h3>Akun & pengaturan</h3><p>${who()?esc(who()):'Masuk dengan Google'}</p>
 <button class="pr pgo" id="toprefs">${PI.gear}<span class="tx"><b>Pengaturan Aplikasi</b><small>Pemutaran, notifikasi, download, info perangkat, diagnosis</small></span>${PI.chev}</button>
 ${statsHtml()}
 <h4>Sumber konten</h4>${ytRow()}
@@ -1443,7 +1444,7 @@ $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pg
 <div class="pr pri">${PI.box}<span class="tx"><b>Lokasi Download</b><small>Penyimpanan aplikasi. Hanya bisa diputar di AniDrive.</small></span></div>
 <button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus Semua Hasil Download</b><small id="offinfo">${nOff} trek · ${mb(dlB)}</small></span></button><div class="pgsto" id="pgsto"></div>
 <h3>Tentang</h3><div class="pr pri">${PI.phone}<span class="tx"><b>Perangkat</b><small id="pgdev">${pgDev()}</small></span></div>
-<div class="pr pri">${PI.user}<span class="tx"><b>Akun</b><small>${user?esc(user):'Akun Google'}</small></span><button class="b pgout" id="pglogout">Keluar</button></div>
+<div class="pr pri">${PI.user}<span class="tx"><b>Akun</b><small>${who()?esc(who()):'Akun Google'}</small></span><button class="b pgout" id="pglogout">Keluar</button></div>
 <button class="pr" id="hardrl">${PI.reload}<span class="tx"><b>Muat ulang paksa</b><small>Bersihkan cache aplikasi. Unduhan dan login tetap ada.</small></span></button>
 <h3>Diagnosis</h3><button class="pr" id="pgnet">${PI.wifi}<span class="tx"><b>Periksa Jaringan</b><small>Internet, server AniDrive, Google Drive, dan AniList</small></span></button><div class="pgr" id="pgnetr" aria-live="polite" hidden></div>
 <button class="pr" id="pgspec" aria-expanded="false" aria-controls="pgspecr">${PI.info}<span class="tx"><b>Spesifikasi Pemutaran</b></span>${PI.chev}</button><div class="pgr" id="pgspecr" hidden></div>
@@ -1638,7 +1639,7 @@ try{await ensureToken()}catch(e){const c=ld('lk2_cache',null);if(c?.S?.length&&l
 sendTok();
 // daftar judul tersimpan langsung ditampilkan; nama akun diambil di latar supaya tidak menambah waktu tunggu saat buka app
 const c=ld('lk2_cache',null);if(c?.S?.length&&$('app').hidden)showCached(c);
-fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j){user=j.email||j.name;if(j.email)sv('lk2_hint',j.email)}}).catch(()=>{}).finally(()=>{$('av').textContent=(user||'?')[0].toUpperCase();aiCheck()});
+fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j){user=j.email||j.name;if(j.email)sv('lk2_hint',j.email)}}).catch(()=>{}).finally(()=>{$('av').textContent=(who()||'?')[0].toUpperCase();aiCheck()});
 try{libChk=Date.now();thlRefresh().catch(()=>{});topRunAll();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg)}
 catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}else toast(navigator.onLine===false?'Sedang offline. Menampilkan daftar tersimpan.':'Daftar belum bisa diperbarui. Menampilkan daftar tersimpan.')}}
 // ---------- pemutar audio ala Spotify (ASMR) ----------
