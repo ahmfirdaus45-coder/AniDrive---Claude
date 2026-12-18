@@ -92,7 +92,7 @@ body.clipon header{display:none}body.clipon .tabs{background:#1f1c23cc}
 .cinfo h3{font-size:24px;line-height:1.15;margin:0 0 6px;text-shadow:0 2px 10px #000;text-wrap:balance;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .cinfo .meta{color:#fff;font-weight:600;font-size:14px;margin-bottom:10px}
 .cprog{height:3px;border-radius:2px;background:#ffffff40;overflow:hidden}.cprog i{display:block;height:100%;width:0;background:#fff}
-.cpos{position:absolute;right:12px;z-index:3;bottom:calc(80px + var(--sb));width:68px;height:68px;border-radius:50%;overflow:hidden;border:2px solid #fff;padding:0;background:var(--card)}.cpos img{width:100%;height:100%;object-fit:cover}
+.cpos{position:absolute;right:12px;z-index:3;bottom:calc(80px + var(--sb));width:68px;height:68px;border-radius:50%;overflow:hidden;border:2px solid #fff;padding:0;background:var(--card)}.cpos img,.cpos .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cpos .ph{padding:0}
 .cpaused{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;background:#0008;display:none;place-items:center;pointer-events:none}.cpaused svg{width:40px;height:40px;fill:#fff}.cl.paused .cpaused{display:grid}
 .cempty{color:var(--mute);text-align:center;padding:40vh 24px 0}
 .kp{position:relative;margin:18px max(4vw,16px) 10px;border-radius:16px;overflow:hidden;min-height:clamp(240px,62vw,340px);display:flex;align-items:center;background:var(--card)}
@@ -1024,7 +1024,7 @@ if(!CL.length){c.innerHTML='<div class="cempty">Belum ada video untuk klip.</div
 c.innerHTML=CL.map((x,i)=>{const inL=list.includes(x.s.id),po=posterSrc(x.s);return `<div class="cl" data-ci="${i}">${imgTag(x.e.thumb||po,'','cpo',po)}<video playsinline loop preload="none" muted></video><button class="ctap" data-ctap="${i}" aria-label="Putar atau jeda"></button><div class="cpaused">${PLAY}</div>
 <div class="cside"><button class="cbtn" data-cmute aria-label="Suara">${clMuted?MUTE:SOUND}</button><button class="cbtn" data-tog="${esc(x.s.id)}" aria-label="Daftarku">${inL?CHECK:PLUS}</button>${x.mine?`<button class="cbtn" data-cdel="${x.mine}" aria-label="Hapus klip ini">${DEL}</button>`:''}</div>
 <div class="cinfo"><button class="ctt" data-cplay="${i}" aria-label="Putar ${esc(x.s.title)}"><h3>${esc(x.s.title)}</h3></button><div class="meta">${x.s.cat?`<span>${esc(x.s.cat)}</span>`:''}${x.mine?'<span>Klipmu</span>':''}<span>${x.s.wide?(x.e.dur?fmt(x.e.dur):'Video'):esc(x.e.name)}</span></div><div class="cprog"><i></i></div></div>
-<button class="cpos" data-s="${esc(x.s.id)}" aria-label="Buka ${esc(x.s.title)}">${imgTag(po||x.e.thumb,'','')||phTag(x.s,1)}</button></div>`}).join('');
+<button class="cpos" data-s="${esc(x.s.id)}" aria-label="Buka ${esc(x.s.title)}">${phTag(x.s,1)}${imgTag(po||x.e.thumb,'','')}</button></div>`}).join('');
 clObs?.disconnect();clObs=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting&&en.intersectionRatio>.6)clActivate(+en.target.dataset.ci);else if(clCur===+en.target.dataset.ci&&en.intersectionRatio<.3)clStop()}),{root:c,threshold:[.3,.6]});
 c.querySelectorAll('.cl').forEach(el=>clObs.observe(el));c.scrollTop=0}
 function clEl(i){return $('clip').querySelector(`[data-ci="${i}"]`)}
