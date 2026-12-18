@@ -88,6 +88,15 @@ function tapMkv(id, r, req, clientId) {
   return new Response(r.body.pipeThrough(ts), { status: r.status, statusText: r.statusText, headers: r.headers });
 }
 
+// simpan salinan logo/ikon; versi lama dari file yang sama (?v= lain) dibuang supaya cache tidak menumpuk
+async function keepStatic(url, r) {
+  try {
+    const c = await caches.open(SHELL);
+    for (const k of await c.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) await c.delete(k); }
+    await c.put(url.pathname + url.search, r);
+  } catch (e) {}
+}
+
 async function fromOffline(id, req) {
   try {
     const c = await caches.open(OFF);
@@ -128,6 +137,22 @@ self.addEventListener('fetch', e => {
       });
       if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
       try { return await net; } catch (err) { return Response.error(); }
+    })());
+    return;
+  }
+  // Logo, ikon, dan manifest: tetap diambil dari jaringan seperti biasa (logo baru langsung terpakai), tapi salinannya
+  // disimpan, jadi saat offline logo di pojok kiri atas tidak tampil sebagai gambar rusak.
+  if (e.request.method === 'GET' && /\.(png|ico|webmanifest)$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      try {
+        const r = await fetch(e.request);
+        if (r.ok && r.type === 'basic') e.waitUntil(keepStatic(url, r.clone()));
+        return r;
+      } catch (err) {
+        const hit = await (await caches.open(SHELL)).match(url.pathname + url.search);
+        if (hit) return hit;
+        throw err;
+      }
     })());
     return;
   }
