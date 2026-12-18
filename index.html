@@ -1442,7 +1442,7 @@ $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pg
 <h3>Notifikasi</h3>${pgTg('pgnot',PI.bell,'Izinkan Notifikasi',!nt?'Perangkat ini tidak mendukung notifikasi':np==='denied'?'Diblokir di pengaturan HP atau browser. Izinkan notifikasi untuk AniDrive di sana dulu.':'Kabari kalau unduhan selesai atau gagal saat AniDrive tidak sedang dibuka',nt&&notifOn&&np==='granted',!nt)}
 <h3>Download</h3>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Unduhan offline tidak jalan pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi, jadi unduhan tidak bisa dibatasi ke Wi-Fi',ct&&wifiOnly,!ct)}
 <div class="pr pri">${PI.box}<span class="tx"><b>Lokasi Download</b><small>Penyimpanan aplikasi. Hanya bisa diputar di AniDrive.</small></span></div>
-<button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus Semua Hasil Download</b><small id="offinfo">${nOff} trek · ${mb(dlB)}</small></span></button><div class="pgsto" id="pgsto"></div>
+<button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus Semua Hasil Download</b><small id="offinfo">${nOff?`${nOff} trek · ${mb(dlB)}`:'Belum ada unduhan'}</small></span></button><div class="pgsto" id="pgsto"></div>
 <h3>Tentang</h3><div class="pr pri">${PI.phone}<span class="tx"><b>Perangkat</b><small id="pgdev">${pgDev()}</small></span></div>
 <div class="pr pri">${PI.user}<span class="tx"><b>Akun</b><small>${who()?esc(who()):'Akun Google'}</small></span><button class="b pgout" id="pglogout">Keluar</button></div>
 <button class="pr" id="hardrl">${PI.reload}<span class="tx"><b>Muat ulang paksa</b><small>Bersihkan cache aplikasi. Unduhan dan login tetap ada.</small></span></button>
@@ -1461,7 +1461,7 @@ $('tgdup').onclick=async()=>{hideDup=!hideDup;sv('lk2_hidedup',hideDup);pgSet('t
 $('pgnot').onclick=async()=>{if(!('Notification'in window))return;if(notifOn&&Notification.permission==='granted'){notifOn=false;sv('lk2_notif',false);pgSet('pgnot',false);toast('Notifikasi mati');return}
 let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission()}catch(e){}}if(p==='granted'){notifOn=true;sv('lk2_notif',true);pgSet('pgnot',true);toast('Notifikasi aktif')}else{notifOn=false;sv('lk2_notif',false);pgSet('pgnot',false);toast(p==='denied'?'Izin notifikasi diblokir. Izinkan dulu di pengaturan HP atau browser.':'Izin notifikasi belum diberikan')}};
 $('pgwifi').onclick=()=>{wifiOnly=!wifiOnly;sv('lk2_wifi',wifiOnly);pgSet('pgwifi',wifiOnly);toast(wifiOnly?'Unduhan hanya lewat Wi-Fi':'Unduhan boleh pakai data seluler')};
-$('offclr').onclick=async()=>{const n=Object.keys(offl).length;if(!n||!confirm(`Hapus semua hasil download (${n} trek)? File di Google Drive tidak ikut terhapus.`))return;await dlRemove(Object.keys(offl));if($('offinfo'))$('offinfo').textContent='0 trek · 0 MB';if($('offclr'))$('offclr').disabled=true;toast('Semua unduhan dihapus');pgSto()};
+$('offclr').onclick=async()=>{const n=Object.keys(offl).length;if(!n||!confirm(`Hapus semua hasil download (${n} trek)? File di Google Drive tidak ikut terhapus.`))return;await dlRemove(Object.keys(offl));if($('offinfo'))$('offinfo').textContent='Belum ada unduhan';if($('offclr'))$('offclr').disabled=true;toast('Semua unduhan dihapus');pgSto()};
 $('pglogout').onclick=logout;$('hardrl').onclick=hardReload;$('pgnet').onclick=pgNet;$('pgspec').onclick=pgSpec;$('pgspd').onclick=pgSpeed;
 pgSto();pgDevHi()}
 
@@ -1846,7 +1846,7 @@ $('vbox').addEventListener('touchmove',e=>{if(!sw||e.touches.length!==1)return;c
 $('vbox').addEventListener('touchend',()=>{if(sw?.on)swAt=Date.now();sw=null},{passive:true});
 // ---------- unduh ASMR untuk offline ----------
 let offl=ld('lk2_off',{}),dlBusy=false;const DLI='<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-3 6-6-1.4-1.4-3.6 3.6V3h-2v10.2L7.4 9.6 6 11z"/></svg>',DLOK='<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm4.4-6.4L6.6 10.8 5.2 12.2 9.4 16.4 18.8 7l-1.4-1.4z"/></svg>';
-const mb=b=>(b/1048576).toFixed(b>1e8?0:1)+' MB';
+const mb=b=>fmtB(b);
 function dlBtn(){const b=$('mpdl');if(!AS){b.innerHTML='';return}const all=AS.eps.every(e=>offl[e.id]);b.innerHTML=(all?DLOK:DLI)+(dlBusy?'<span id="dlp">…</span>':all?'Offline':'Unduh');b.classList.toggle('on',all)}
 async function dlWork(s){if(dlBusy)return;if(wifiOnly&&cellNow()){toast('Unduhan hanya lewat Wi-Fi. Ubah di Pengaturan Aplikasi.');return}dlBusy=true;dlBtn();try{await navigator.storage?.persist?.()}catch(e){}sendTok();const c=await caches.open('ad-offline');let n=0;const todo=s.eps.filter(e=>!offl[e.id]);
 let fail='';for(const e of todo){n++;if(wifiOnly&&cellNow()){fail='Pindah ke data seluler, unduhan dihentikan (hanya Wi-Fi)';toast(fail);break}try{const r=await fetch('/drive/'+e.id);if(!r.ok)throw new Error(r.status);const tot=+r.headers.get('Content-Length')||0;const[a,b]=r.body.tee();const put=c.put('/drive/'+e.id,new Response(a,{headers:{'Content-Type':r.headers.get('Content-Type')||'audio/mp4'}}));
