@@ -18,6 +18,9 @@ test('tanda › ada di tombol, bukan di dalam judul yang dipotong', () => {
   assert.match(c, /\.ctt::after\{content:"\\203A"/);
 });
 
-test('lingkaran sampul Klip pakai warna pengganti kalau tidak ada gambar', () => {
-  assert.match(html(), /imgTag\(po\|\|x\.e\.thumb,'',''\)\|\|phTag\(x\.s,1\)/);
+test('lingkaran sampul Klip: warna cadangan tetap ada di bawah gambar, jadi tidak kosong kalau gambarnya gagal', () => {
+  const h = html();
+  assert.match(h, /<button class="cpos"[^>]*>\$\{phTag\(x\.s,1\)\}\$\{imgTag\(po\|\|x\.e\.thumb,'',''\)\}<\/button>/,
+    'phTag selalu dirender, gambar di atasnya');
+  assert.match(h, /\.cpos img,\.cpos \.ph\{position:absolute;inset:0/, 'gambar & cadangan saling menumpuk');
 });
