@@ -55,3 +55,19 @@ test('online: perilaku lama tetap (coba ulang Drive lalu dibuang)', () => {
   imgErr(im);
   assert.equal(im.removed, true);
 });
+
+test('banner sorotan gagal: ikon rusak & teks "Banner 1" tidak tampil, slide tidak dibuang', () => {
+  const h = html();
+  const bn = h.match(/<img src="\$\{esc\(dimg\(id\)\)\}"[^`]*>/)?.[0] || '';
+  assert.match(bn, /onerror="imgErr\(this\)"/, 'banner memakai imgErr');
+  assert.match(bn, /data-keep="1"/, 'banner tidak dibuang dari deretan slide');
+  const { imgErr, mkImg } = setup(true);
+  const im = mkImg('https://lh3.example/banner');
+  im.dataset.keep = '1';
+  imgErr(im);
+  assert.equal(im.removed, false, 'slide tetap ada supaya urutan titik & geser tidak bergeser');
+  assert.equal(im.dataset.bad, 1, 'tetap tersembunyi');
+  const lain = mkImg('https://lh3.example/poster');
+  imgErr(lain);
+  assert.equal(lain.removed, true, 'gambar lain tetap dibuang seperti sebelumnya');
+});
