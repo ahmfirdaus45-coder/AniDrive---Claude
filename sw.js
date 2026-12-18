@@ -71,8 +71,10 @@ function tapMkv(id, r, req, clientId) {
   if (r.status === 206 && !r.headers.get('Content-Range')) return r;
   const m = /bytes (\d+)-/.exec(r.headers.get('Content-Range') || '') || /bytes=(\d+)-/.exec(req.headers.get('Range') || '');
   const start = m ? +m[1] : 0;
-  // dari tengah file hanya berguna kalau info trek sudah diketahui dari awal file
-  if (start > 0 && !MKV.get(id)) return r;
+  // dari tengah file hanya berguna kalau info trek sudah diketahui dari awal file. Respons tetap dibungkus ulang
+  // (tanpa dipindai): potongan pertama sudah dibuat SW, dan Chrome menolak potongan berikutnya yang datang langsung
+  // dari asal lain (Drive), jadi video MP4 yang dilanjutkan/digeser ke bagian yang belum termuat gagal diputar.
+  if (start > 0 && !MKV.get(id)) return new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
   const post = async msg => {
     try {
       const c = clientId && await self.clients.get(clientId);
