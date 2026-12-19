@@ -618,6 +618,11 @@ const epNum=n=>{n=n.replace(VIDEXT,'').replace(AUDEXT,'');const m=n.match(/(?:ep
 // bukan angka pertama di nama (dulu "S01E05.srt" masuk ke episode 1)
 const loneEp=(eps,nm)=>{const z=seOf(nm),n=z.n??epNum(nm.replace(SUBEXT,''));return n<9999&&eps.find(e=>e.n===n&&(z.ss==null||e.ss==null||e.ss===z.ss))||null};
 const big=l=>l?l.replace(/=s\d+$/,'=w640'):'';
+// teks berkas dari Drive (subtitel, info .txt): UTF-8, UTF-16 (dengan/tanpa BOM, umum dari Notepad/Aegisub), atau ANSI Windows-1252 (SRT lama).
+// Dulu semua dibaca sebagai UTF-8, jadi subtitel UTF-16 jadi kotak-kotak dan huruf é/ñ/’ di SRT lama jadi tanda tanya.
+const txtDec=b=>{const u=new Uint8Array(b),D=(e,o)=>new TextDecoder(e,o).decode(u);if(u[0]===0xFF&&u[1]===0xFE)return D('utf-16le');if(u[0]===0xFE&&u[1]===0xFF)return D('utf-16be');
+const n=Math.min(u.length,400)&~1;let ev=0,od=0;for(let i=0;i<n;i+=2){if(!u[i])ev++;if(!u[i+1])od++}if(n>=8&&od>n/8&&ev<n/40)return D('utf-16le');if(n>=8&&ev>n/8&&od<n/40)return D('utf-16be');
+try{return D('utf-8',{fatal:true})}catch(e){return D('windows-1252')}};
 async function scan(){$('ltxt').textContent='Membaca folder Drive…';const CATS=[],FD=new Set(),ch=id=>{FD.add(id);return children(id)};let tok='';try{tok=(await api(CHG+'/startPageToken',{fields:'startPageToken'})).startPageToken||''}catch(e){}const top=await ch(cfg.root);const folders=top.filter(f=>f.mimeType==='application/vnd.google-apps.folder');
 const loose=top.filter(f=>f.mimeType.startsWith('video/')||VIDEXT.test(f.name));
 const isVid=x=>x.mimeType.startsWith('video/')||VIDEXT.test(x.name),isDir=x=>x.mimeType==='application/vnd.google-apps.folder';
@@ -780,7 +785,7 @@ for(const k in PC)if(!live.has(k))delete PC[k];await save();
 const M=ytFixTitles(ytSeasons(ytMerge(out)));ytPend=pend;sv('lk2_ytpend',pend);
 if(M.length)await ytPut('lib',{v:YT_V,src:YT_LAB,t:Date.now(),part:quota,S:M});return M}
 const epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]};
-async function loadInfo(s){if(!s.info||s.infoText)return;try{let t=s.infoRaw;if(t==null){const r=await api('/'+s.info,{alt:'media'});t=(await r.text()).trim().slice(0,6000);s.infoRaw=t}const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){s.title=m[1].trim().slice(0,120);s._tt=1;t=t.replace(m[0],'').trim()}
+async function loadInfo(s){if(!s.info||s.infoText)return;try{let t=s.infoRaw;if(t==null){const r=await api('/'+s.info,{alt:'media'});t=txtDec(await r.arrayBuffer()).trim().slice(0,6000);s.infoRaw=t}const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){s.title=m[1].trim().slice(0,120);s._tt=1;t=t.replace(m[0],'').trim()}
 t=t.replace(/^\s*(?:e|ep|eps|episode|trek|track)\s*\.?\s*(\d+)\s*[:.\-–]\s*(.+)$/gim,(all,n,ti)=>{const ep=s.eps.find(e=>e.n===+n)||s.eps[+n-1];if(ep){ep.name=ti.trim().slice(0,140);s._tt=1;return ''}return all}).replace(/\n{3,}/g,'\n\n').trim();s.infoText=t.slice(0,1200)}catch(e){}}
 
 // ---------- sync riwayat & Daftarku ke Google Drive (folder data aplikasi, tersembunyi) ----------
@@ -1285,7 +1290,7 @@ for(let a=0;a<cues.length;){let b=a,len=0;while(b<cues.length&&b-a<80&&len+cues[
 let res=await tr(part);if(!res){res=[];for(const c of part)res.push(((await tr([c]))||[c.txt])[0])}res.forEach((t,k)=>out[a+k]=t);a+=part.length;done=a;const p=$('subprog');if(p)p.textContent=Math.round(done/cues.length*100)+'%'}
 cues.forEach((c,k)=>{const t=(out[k]||c.txt).replace(/\s*⏎\s*/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');blocks[c.i]=c.head+'\n'+t});
 const res=blocks.join('\n\n');try{C&&await C.put('/tr/'+key,new Response(res))}catch(e){}return res}
-async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{const r=await api('/'+x.id,{alt:'media'});let t=await r.text();if(x.fmt==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(x.fmt==='srt')t=srt2vtt(t);else if(x.fmt==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
+async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{const r=await api('/'+x.id,{alt:'media'});let t=txtDec(await r.arrayBuffer());if(x.fmt==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(x.fmt==='srt')t=srt2vtt(t);else if(x.fmt==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
 if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null}}
 // ---------- subtitel bawaan MKV: blok ASS/SSA/SRT dibaca service worker dari aliran video (mkvsub.js), digambar sendiri di atas video ----------
 // Lapisan #asub dipasang pada kotak video "ukuran asli" (pas layar), bukan pada video yang di-zoom/dicubit, jadi posisinya tidak ikut bergeser.
