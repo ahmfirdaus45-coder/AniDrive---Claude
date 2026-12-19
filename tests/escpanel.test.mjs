@@ -8,17 +8,19 @@ import { html, extractConst } from './_util.mjs';
 function harness(stack) {
   const NS = [...stack], log = [];
   const topNav = () => NS[NS.length - 1];
-  let afterPop = null;
   const undo = e => log.push('undo:' + e.t);
   const closeP = () => log.push('closeP');
   // history.back tiruan: buang satu entri, jalankan undo, lalu afterPop (seperti penangan popstate di index.html)
   const pend = [];
-  const history = { back: () => pend.push(() => { undo(NS.pop()); if (afterPop) { const f = afterPop; afterPop = null; f(); } }) };
+  let take = () => null;
+  const history = { back: () => pend.push(() => { undo(NS.pop()); const f = take(); if (f) f(); }) };
   const src = extractConst(html(), 'closePlayer');
-  const api = new Function('topNav', 'history', 'closeP', 'set', `
-    ${src.replace(/afterPop=/g, 'set(').replace(/set\(\(\)=>closePlayer\(\);/, 'set(()=>closePlayer());')}
-    return closePlayer;`);
-  const closePlayer = api(topNav, history, closeP, f => { afterPop = f; });
+  const api = new Function('topNav', 'history', 'closeP', `let afterPop=null;
+    ${src}
+    return {closePlayer,take:()=>{const f=afterPop;afterPop=null;return f}};`);
+  const o = api(topNav, history, closeP);
+  take = o.take;
+  const closePlayer = o.closePlayer;
   const flush = () => { while (pend.length) pend.shift()(); };
   return { closePlayer, flush, NS, log };
 }

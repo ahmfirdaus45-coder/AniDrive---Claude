@@ -1055,7 +1055,8 @@ function undo(e){if(e.t==='prefs'){if($('modal').classList.contains('on'))openAc
 let afterPop=null;addEventListener('popstate',ev=>{if(!NS.length&&!afterPop){if(curView!=='home')showRaw('home');else history.back();return}const n=ev.state?.n??0,k=n<NS.length?NS.length-n:1;for(let i=0;i<k&&NS.length;i++)undo(NS.pop());if(afterPop){const f=afterPop;afterPop=null;f()}});
 function show(v){if(v===curView)return;if(v==='home'){if(topNav()?.t==='view')history.back();else showRaw('home');return}if(curView==='home')navPush({t:'view',v:'home'});showRaw(v)}
 function closeModal(){if(!$('modal').classList.contains('on'))return;if(topNav()?.t==='prefs'&&NS[NS.length-2]?.t==='modal')history.go(-2);else if(topNav()?.t==='modal')history.back();else $('modal').classList.remove('on')}
-function closePlayer(){if(topNav()?.t==='land'||topNav()?.t==='panel'){afterPop=()=>closePlayer();history.back();return}if(topNav()?.t==='player')history.back();else closeP()}
+// f (opsional) dijalankan sesudah pemutar benar-benar tertutup; tombol kembali ditutup lewat history.back, jadi itu baru terjadi di popstate
+function closePlayer(f){const t=topNav()?.t;if(t==='land'||t==='panel'){afterPop=()=>closePlayer(f);history.back();return}if(t==='player'){if(f)afterPop=f;history.back()}else{closeP();if(f)f()}}
 function leaveFull(){if(topNav()?.t==='land')history.back();else exitFull()}
 // ---------- lapisan layar penuh (detail, pemutar video, pemutar audio): fokus keyboard & pembaca layar ----------
 // Lapisan yang terbuka menutupi halaman di belakangnya. Bagian yang tertutup dibuat inert, supaya Tab dan pembaca layar
@@ -1714,7 +1715,9 @@ const ART0=HEADP,REP0='<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6
 const ADD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg>',ADDED='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="m7.5 12.2 3 3 6-6" fill="none" stroke="#000" stroke-width="2"/></svg>';
 const aPic=(s,e)=>(e&&artUrl(e.id))||posterSrc(s),aArt=(s,e)=>{const p=aPic(s,e);return p?acImg(p):ART0};
 function mcFrom(src){const r=document.documentElement.style;if(!src){r.setProperty('--mc','90 60 120');return}const im=new Image();if(!src.startsWith('/'))im.crossOrigin='anonymous';im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=cv.height=12;const x=cv.getContext('2d');x.drawImage(im,0,0,12,12);const d=x.getImageData(0,0,12,12).data;let r1=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){const w=1+Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);r1+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}let c=[r1/n,g/n,b/n];const mx=Math.max(...c,1),sc=Math.min(1.6,150/mx);c=c.map(v=>Math.round(Math.min(255,v*sc)));r.setProperty('--mc',c.join(' '))}catch(e){}};im.src=src}
-function playA(s,e,at,quiet){if(!s||!e)return;if(curView==='clip')clStop();if($('player').classList.contains('on'))closePlayer();
+// dari pemutar video yang terbuka (mis. trek audio di daftar episode panel): tunggu pemutarnya tertutup dulu, baru buka pemutar mini.
+// Dulu pemutar mini dibuka (pushState) sebelum history.back selesai, lalu langsung ikut tertutup oleh popstate itu.
+function playA(s,e,at,quiet,_w){if(!s||!e)return;if(curView==='clip')clStop();if(!_w&&$('player').classList.contains('on')){closePlayer(()=>playA(s,e,at,quiet,1));return}
 if(AE&&AE.id!==e.id)saveA(1);const same=AE&&AE.id===e.id&&A.src;AS=s;AE=e;sendTok();
 if(!same){A.src=dimg(e.id);const p=prog[e.id];A._at=at!=null?at:aResume(p);try{A.currentTime=A._at}catch(x){}A.playbackRate=aRate}else if(at!=null)A.currentTime=at;
 document.body.classList.add('hasmini');renderA();mcFrom(aPic(s,e));setMeta();artSoon(e);if(!quiet){A.play().catch(()=>{});mpOpen()}}
