@@ -57,3 +57,16 @@ test('tanpa acak: urutan biasa tidak berubah', () => {
   p.opt({ aRep: 1 });
   assert.equal(p.nextIdx(1), 0);
 });
+
+test('urutan acak adil: tiap trek sama seringnya jadi trek pertama sesudah trek yang diputar', () => {
+  const N = 6, RUNS = 12000, cnt = new Array(N).fill(0);
+  for (let r = 0; r < RUNS; r++) {
+    const p = make(), A = series('a', N);
+    p.set(A, A.eps[0]);
+    cnt[p.nextIdx(1)]++;
+  }
+  assert.equal(cnt[0], 0);
+  const exp = RUNS / (N - 1);
+  // dengan sort(random) trek tertentu bisa meleset jauh dari rata-rata; Fisher-Yates tetap dekat (batas longgar supaya tes tidak acak gagal)
+  for (let k = 1; k < N; k++) assert.ok(Math.abs(cnt[k] - exp) < exp * 0.15, `trek ${k}: ${cnt[k]} kali, harapan sekitar ${exp}`);
+});
