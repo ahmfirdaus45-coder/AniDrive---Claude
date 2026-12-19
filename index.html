@@ -1047,7 +1047,7 @@ function undo(e){if(e.t==='prefs'){if($('modal').classList.contains('on'))openAc
 let afterPop=null;addEventListener('popstate',ev=>{if(!NS.length&&!afterPop){if(curView!=='home')showRaw('home');else history.back();return}const n=ev.state?.n??0,k=n<NS.length?NS.length-n:1;for(let i=0;i<k&&NS.length;i++)undo(NS.pop());if(afterPop){const f=afterPop;afterPop=null;f()}});
 function show(v){if(v===curView)return;if(v==='home'){if(topNav()?.t==='view')history.back();else showRaw('home');return}if(curView==='home')navPush({t:'view',v:'home'});showRaw(v)}
 function closeModal(){if(!$('modal').classList.contains('on'))return;if(topNav()?.t==='prefs'&&NS[NS.length-2]?.t==='modal')history.go(-2);else if(topNav()?.t==='modal')history.back();else $('modal').classList.remove('on')}
-function closePlayer(){if(topNav()?.t==='land'){afterPop=()=>closePlayer();history.back();return}if(topNav()?.t==='player')history.back();else closeP()}
+function closePlayer(){if(topNav()?.t==='land'||topNav()?.t==='panel'){afterPop=()=>closePlayer();history.back();return}if(topNav()?.t==='player')history.back();else closeP()}
 function leaveFull(){if(topNav()?.t==='land')history.back();else exitFull()}
 // ---------- lapisan layar penuh (detail, pemutar video, pemutar audio): fokus keyboard & pembaca layar ----------
 // Lapisan yang terbuka menutupi halaman di belakangnya. Bagian yang tertutup dibuat inert, supaya Tab dan pembaca layar
@@ -1358,7 +1358,7 @@ if(b.dataset.subtr!=null){subTrPref=1;sv('lk2_subtr',1);subOn=1;sv('lk2_sub',1);
 if(b.dataset.play){saveProg(1);play(b.dataset.play)}});
 $('pfs').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else if(!curE?.yt&&!document.fullscreenEnabled&&V.webkitEnterFullscreen){try{V.webkitEnterFullscreen()}catch(x){}}else goFull();wake()};
 document.addEventListener('keydown',e=>{if(!$('player').classList.contains('on')&&$('mp').classList.contains('on')){mpKey(e);return}if(!$('player').classList.contains('on')){if(e.key==='Escape')closeModal();return}
-if($('player').classList.contains('locked'))return;if(e.key==='Escape'){if(!$('player').classList.contains('land'))closePlayer();return}
+if($('player').classList.contains('locked'))return;if(e.key==='Escape'){if($('ppanel').classList.contains('on'))closePanel();else if(!$('player').classList.contains('land'))closePlayer();return}
 // pintasan keyboard: abaikan Ctrl/Cmd/Alt (Ctrl+F dsb. tetap milik browser) dan kolom isian; di bilah posisi, panah memakai lompatan 10 detik
 if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target,tn=tg&&tg.tagName;if(tg&&tg.isContentEditable||tn==='TEXTAREA'||tn==='SELECT'||(tn==='INPUT'&&tg.id!=='pseek'))return;
 const k=e.key.length===1?e.key.toLowerCase():e.key;
