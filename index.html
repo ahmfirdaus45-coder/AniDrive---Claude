@@ -614,6 +614,9 @@ async function children(id){let out=[],pt='';do{const j=await api('',{q:`'${id}'
 const seOf=n=>{const m=n.match(/\bS(\d{1,2})\s*[._ -]?\s*E(\d{1,3})\b/i);return m?{ss:+m[1],n:+m[2]}:{}};
 // ekstensi video/audio dibuang dulu supaya angka di .mp4/.m4v/.mp3 tidak terbaca sebagai nomor episode
 const epNum=n=>{n=n.replace(VIDEXT,'').replace(AUDEXT,'');const m=n.match(/(?:ep(?:isode)?|e)\s*\.?\s*(\d+)/i)||n.match(/(\d+)/);return m?+m[1]:9999};
+// subtitel lepas ke episode mana: nomor dibaca seperti nomor episode video (S01E05 -> season 1 episode 5, "Ep 5", "- 05"),
+// bukan angka pertama di nama (dulu "S01E05.srt" masuk ke episode 1)
+const loneEp=(eps,nm)=>{const z=seOf(nm),n=z.n??epNum(nm.replace(SUBEXT,''));return n<9999&&eps.find(e=>e.n===n&&(z.ss==null||e.ss==null||e.ss===z.ss))||null};
 const big=l=>l?l.replace(/=s\d+$/,'=w640'):'';
 async function scan(){$('ltxt').textContent='Membaca folder Drive…';const CATS=[],FD=new Set(),ch=id=>{FD.add(id);return children(id)};let tok='';try{tok=(await api(CHG+'/startPageToken',{fields:'startPageToken'})).startPageToken||''}catch(e){}const top=await ch(cfg.root);const folders=top.filter(f=>f.mimeType==='application/vnd.google-apps.folder');
 const loose=top.filter(f=>f.mimeType.startsWith('video/')||VIDEXT.test(f.name));
@@ -642,7 +645,7 @@ const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({
 {const used=new Set(eps.flatMap(e=>e.subs.map(x=>x.id)));const lone=subf.filter(x=>!used.has(x.id)&&!k.some(v=>isMedF(v)&&base(x.name).startsWith(base(v.name))));
 const lab=n=>{const b=base(n).split(/[\s._-]+/).filter(Boolean),l=b[b.length-1]||'';return (/^[a-z]{2,3}$/i.test(l)?l.toUpperCase():b.join(' ').replace(/^./,c=>c.toUpperCase()))||'Subtitel'};
 const mk=x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:lab(x.name)});
-if(eps.length===1)eps[0].subs.push(...lone.map(mk));else lone.forEach(x=>{const n=(x.name.match(/(\d+)/)||[])[1];const e=n&&eps.find(e=>e.n===+n);if(e)e.subs.push(mk(x))})}
+if(eps.length===1)eps[0].subs.push(...lone.map(mk));else lone.forEach(x=>{const e=loneEp(eps,x.name);if(e)e.subs.push(mk(x))})}
 return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),fn:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoMod:info?.modifiedTime||'',infoText:'',added:f.createdTime,eps}}
 // ---------- video ganda: file yang sama terunggah lebih dari sekali (nama sama setelah dibuang "(1)"/"Copy of", ukuran sama) ----------
 // Tidak ada file yang dihapus dari Drive. Salinannya hanya disembunyikan (bisa ditampilkan lagi di Pengaturan).
