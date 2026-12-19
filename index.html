@@ -1167,8 +1167,11 @@ if(nx&&!nxCancel&&!nxFired&&!vsEOT&&cs!=null&&V.currentTime>=cs&&left>0){$('nxt'
 if(nx&&nxShown&&!nxCancel&&!nxFired&&!vsEOT&&cs!=null&&left<=0&&left>-3&&rem>1&&!V.paused){nxFired=true;c.classList.remove('on');saveProg(1);toast(nx.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+nx.s.title);play(nx.e.id);return}
 const t=V.currentTime,sk=skipNow(t),win=!!sk;if(win&&!skipAt)skipAt=Date.now();if(!win)skipAt=0;if(sk)$('skipt').textContent=sk.lab;$('skipi').dataset.k=sk?.k||'';$('skipi').classList.toggle('on',win&&(!$('ov').classList.contains('hide')||Date.now()-skipAt<8000))}
 // urutan: tanda intro buatanmu > data AniSkip > perkiraan (video > 10 mnt, detik 5-180)
+// Perkiraan hanya untuk episode: film (kategori Movie/Film, atau satu video lebih dari 50 menit) tidak punya intro 85 detik,
+// jadi tombol "Lewati Intro" tidak muncul di 3 menit pertama film (dulu sekali tekan melompati 85 detik film).
+const introGuess=(s,d)=>d>600&&!MOVIE_CATS.includes((s.cat||'').trim().toLowerCase())&&!(s.eps.length===1&&d>3000);
 function skipNow(t){if(!curS||curS.wide||curE.aud)return null;const im=intro[curS.id],op=askPart('op'),ed=askPart('ed');
-if(!skipDone){if(im){if(t>=Math.max(0,im.s-1)&&t<im.e-2)return{k:'op',to:im.e,lab:'Lewati Intro'}}else if(op){if(t>=Math.max(0,op.s-1)&&t<op.e-2)return{k:'op',to:op.e,lab:'Lewati Intro'}}else if(V.duration>600&&t>=5&&t<180)return{k:'op',to:t+SKIPLEN,lab:'Lewati Intro'}}
+if(!skipDone){if(im){if(t>=Math.max(0,im.s-1)&&t<im.e-2)return{k:'op',to:im.e,lab:'Lewati Intro'}}else if(op){if(t>=Math.max(0,op.s-1)&&t<op.e-2)return{k:'op',to:op.e,lab:'Lewati Intro'}}else if(introGuess(curS,V.duration)&&t>=5&&t<180)return{k:'op',to:t+SKIPLEN,lab:'Lewati Intro'}}
 if(!skipEd&&ed&&t>=ed.s&&t<ed.e-2&&!edCountdown())return{k:'ed',to:ed.e,lab:'Lewati Outro'};return null}
 // hitung mundur 10 detik mulai dari awal ending (data AniSkip, kalau ending-nya di ujung video) atau 10 detik sebelum video habis
 function nxStart(){const d=V.duration;if(!curE||!d||d<=60)return null;const ed=askPart('ed');return ed&&ed.e>=d-30&&ed.s<d-NXS?ed.s:Math.max(0,d-NXS)}
