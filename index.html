@@ -1204,6 +1204,10 @@ if(o.classList.contains('hide'))wake();else{clearTimeout(hideT);o.classList.add(
 $('ov').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()});
 $('ppp').onclick=()=>{if(ytOn()){mPaused()?YP.playVideo():YP.pauseVideo();setTimeout(ui,80);wake();return}V.paused?V.play():V.pause()};$('pback').onclick=()=>{mSeek(mT()-10);setTimeout(ui,80);wake()};$('pfwd').onclick=()=>{mSeek(mT()+10);setTimeout(ui,80);wake()};
 $('pseek').oninput=e=>{$('pseek')._drag=1;$('pcur').textContent=fmt(+e.target.value)};$('pseek').onchange=e=>{mSeek(+e.target.value);$('pseek')._drag=0;wake()};
+// Geser bilah posisi lalu dilepas di nilai awalnya: browser tidak mengirim 'change', jadi tanda geser dulu tertinggal dan bilah berhenti bergerak.
+// Sesudah jari/kursor dilepas (atau gerakan dibatalkan), tanda dibereskan; posisi yang dipilih dipakai kalau berbeda dari posisi putar.
+const seekLoose=(sk,cur,go)=>{if(!sk._drag)return false;sk._drag=0;const v=+sk.value;if(Math.abs(v-cur)>.5)go(v);return true};
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>{if(seekLoose($('pseek'),mT(),mSeek))ui();if(seekLoose($('mpseek'),A.currentTime||0,v=>{A.currentTime=v}))aUi()},300),true));
 $('pclose').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else closePlayer()};
 // ---------- kontrol player: kunci, kecepatan, episode, audio & subtitel, kecerahan ----------
 let rate=1,subOn=ld('lk2_sub',1),subCur=null;
