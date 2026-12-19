@@ -783,11 +783,13 @@ t=t.replace(/^\s*(?:e|ep|eps|episode|trek|track)\s*\.?\s*(\d+)\s*[:.\-–]\s*(.+
 // ---------- sync riwayat & Daftarku ke Google Drive (folder data aplikasi, tersembunyi) ----------
 const SYNC_NAME='anidrive-state.json',UP='https://www.googleapis.com/upload/drive/v3/files';let rates=ld('lk2_rate',{}),ratesAt=ld('lk2_rateAt',0),myc=ld('lk2_myc',[]),mycAt=ld('lk2_mycAt',0),syncId=null,syncOk=false,syncT=0,syncAt=0,listAt=ld('lk2_listAt',0),feat=ld('lk2_feat',[]),featAt=ld('lk2_featAt',0);
 const auth=()=>({Authorization:'Bearer '+token});
+// Riwayat tonton digabung per episode: yang lebih baru menang. 'ha' = waktu kartu disembunyikan/dimunculkan lagi dari Lanjutkan Menonton;
+// dihitung terpisah dari 'at' (urutan tonton tetap sama) supaya sembunyikan & urungkan ikut ke HP/PC lain dan tidak tertimpa oleh salinan lama.
+const pStamp=p=>Math.max(p?.at||0,p?.ha||0);
+const progMerge=(L,R)=>{let ch=false,need=false;for(const[k,v]of Object.entries(R))if(v&&(!L[k]||pStamp(v)>pStamp(L[k]))){L[k]=v;ch=true}for(const[k,v]of Object.entries(L))if(!R[k]||pStamp(v)>pStamp(R[k]))need=true;return{ch,need}};
 async function syncLoad(){if(Date.now()-syncAt<20000)return;syncAt=Date.now();try{await ensureToken();const u=new URL(API);u.searchParams.set('spaces','appDataFolder');u.searchParams.set('q',`name='${SYNC_NAME}' and trashed=false`);u.searchParams.set('fields','files(id)');
 let r=await fetch(u,{headers:auth()});if(!r.ok){syncOk=false;return}syncOk=true;thumbsLoad();const f=(await r.json()).files?.[0];if(!f){await syncPush();return}syncId=f.id;
-r=await fetch(API+'/'+f.id+'?alt=media',{headers:auth()});if(!r.ok)return;const d=await r.json(),rp=d.prog||{};let ch=false,need=false;
-for(const[k,v]of Object.entries(rp))if(!prog[k]||(v.at||0)>(prog[k].at||0)){prog[k]=v;ch=true}
-for(const[k,v]of Object.entries(prog))if(!rp[k]||(v.at||0)>(rp[k].at||0))need=true;
+r=await fetch(API+'/'+f.id+'?alt=media',{headers:auth()});if(!r.ok)return;const d=await r.json();let{ch,need}=progMerge(prog,d.prog||{});
 if((d.listAt||0)>listAt){list=d.list||[];listAt=d.listAt;ch=true}else if(listAt>(d.listAt||0))need=true;
 if((d.featAt||0)>featAt){feat=d.feat||[];featAt=d.featAt;ch=true}else if(featAt>(d.featAt||0))need=true;
 if((d.rateAt||0)>ratesAt){rates=d.rate||{};ratesAt=d.rateAt;ch=true}else if(ratesAt>(d.rateAt||0))need=true;
@@ -1840,7 +1842,7 @@ addEventListener('pageshow',()=>watch(1500));setTimeout(()=>watch(0),2000)}
 function snack(msg,undo){const e=$('snack');$('snackt').textContent=msg;$('snackb').style.display=undo?'':'none';$('snackb').onclick=()=>{e.classList.remove('on');undo&&undo()};e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),4500)}
 // ---------- tekan lama kartu Lanjutkan Menonton untuk menghapus ----------
 (()=>{let t=0,x0=0,y0=0,card=null,fired=false;const clear=()=>{clearTimeout(t);card?.classList.remove('lp');card=null};
-const hide=id=>{const p=prog[id];if(!p)return;p.h=1;sv('lk2_prog',prog);syncSoon();renderHome();snack('Dihapus dari Lanjutkan Menonton',()=>{delete prog[id].h;sv('lk2_prog',prog);syncSoon();renderHome()})};
+const hide=id=>{const p=prog[id];if(!p)return;p.h=1;p.ha=Date.now();sv('lk2_prog',prog);syncSoon();renderHome();snack('Dihapus dari Lanjutkan Menonton',()=>{const q=prog[id];if(!q)return;delete q.h;q.ha=Date.now();sv('lk2_prog',prog);syncSoon();renderHome()})};
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('#rows .ccard .cc');if(!b)return;fired=false;x0=e.clientX;y0=e.clientY;card=b.closest('.ccard');card.classList.add('lp');t=setTimeout(()=>{fired=true;const id=b.dataset.play;clear();navigator.vibrate?.(20);hide(id)},550)},true);
 document.addEventListener('pointermove',e=>{if(card&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)clear()},true);
 ['pointerup','pointercancel','scroll'].forEach(ev=>document.addEventListener(ev,clear,true));
