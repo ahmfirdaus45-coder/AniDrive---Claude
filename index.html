@@ -790,6 +790,10 @@ for(const k in PC)if(!live.has(k))delete PC[k];await save();
 const M=ytFixTitles(ytSeasons(ytMerge(out)));ytPend=pend;sv('lk2_ytpend',pend);
 if(M.length)await ytPut('lib',{v:YT_V,src:YT_LAB,t:Date.now(),part:quota,S:M});return M}
 const epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]};
+// "Lanjutkan Menonton": satu kartu per judul, episode yang terakhir ditonton (dulu dua episode setengah jalan dari judul yang sama jadi dua kartu kembar)
+const contPick=(P,byId)=>{const seen=new Set();return Object.entries(P).filter(([id,p])=>p.t>15&&!p.done&&!p.h).sort((a,b)=>b[1].at-a[1].at).map(([id])=>byId(id)).filter(x=>x.length&&!seen.has(x[0].id)&&seen.add(x[0].id)).slice(0,12)};
+// episode setengah jalan dari judul yang sama ikut disembunyikan, supaya kartu judul itu tidak muncul lagi dengan episode lain
+const contSame=(P,s,id)=>s?s.eps.map(e=>e.id).filter(x=>x===id||P[x]&&P[x].t>15&&!P[x].done&&!P[x].h):[id];
 async function loadInfo(s){if(!s.info||s.infoText)return;try{let t=s.infoRaw;if(t==null){const r=await api('/'+s.info,{alt:'media'});t=txtDec(await r.arrayBuffer()).trim().slice(0,6000);s.infoRaw=t}const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){s.title=m[1].trim().slice(0,120);s._tt=1;t=t.replace(m[0],'').trim()}
 t=t.replace(/^\s*(?:e|ep|eps|episode|trek|track)\s*\.?\s*(\d+)\s*[:.\-–]\s*(.+)$/gim,(all,n,ti)=>{const ep=s.eps.find(e=>e.n===+n)||s.eps[+n-1];if(ep){ep.name=ti.trim().slice(0,140);s._tt=1;return ''}return all}).replace(/\n{3,}/g,'\n\n').trim();s.infoText=t.slice(0,1200)}catch(e){}}
 
@@ -879,7 +883,7 @@ $('cflt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 let hi=0;
 function renderHome(){if(railBusy()){clearTimeout(rhT);rhT=setTimeout(renderHome,RAIL_IDLE);return}clearTimeout(rhT);try{applyThumbs()}catch(e){}if(!S.length){$('hero').innerHTML='';rowsH='';$('rows').innerHTML=`<div class="empty" style="padding-top:110px">Folder Drive-mu belum berisi video.<br>Buat subfolder per judul, isi dengan file video dan <b>cover.jpg</b>.</div>`;return}
 renderBanner();const chH=CT.map(c=>`<button data-cat="${esc(c)}">${esc(c)}</button>`).join('')+(S.some(s=>list.includes(s.id))?'<button data-v="list">Daftarku</button>':'');const ch=$('chips');if(ch.dataset.h!==chH){const x=ch.scrollLeft;ch.dataset.h=chH;ch.innerHTML=chH;if(x)ch.scrollLeft=x}
-const cont=Object.entries(prog).filter(([id,p])=>p.t>15&&!p.done&&!p.h).sort((a,b)=>b[1].at-a[1].at).map(([id])=>epById(id)).filter(x=>x.length).slice(0,12);
+const cont=contPick(prog,epById);
 const latest=S.filter(s=>!isAsmr(s)).flatMap(s=>s.eps.map(e=>[s,e])).sort((a,b)=>(b[1].added||'').localeCompare(a[1].added||'')).slice(0,14);
 // tiap bagian punya kunci: setRows hanya mengganti bagian yang isinya berubah, rak lain tidak digambar ulang
 setRows([['cont',row('Lanjutkan Menonton',cont.map(([s,e])=>cCard(s,e)).join(''))],['top',topRow()],['new',newRow()],...(CT.length?[...CT.flatMap((c,i)=>[['c:'+c,row(c,S.filter(s=>s.cat===c).map(sCard).join(''),c)],...(i===0?[['kp',klipPromo()]]:[])]),['nocat',row('Tanpa kategori',S.filter(s=>!s.cat).map(sCard).join(''))]]:[['all',row('Semua judul',S.map(sCard).join(''))],['kp',klipPromo()]]),['bc',becauseRow()],['fav',row('Paling kamu sukai',S.filter(s=>rates[s.id]===2).map(sCard).join(''))],['late',row('Episode terbaru',latest.map(([s,e])=>eCard(s,e)).join(''))],['mine',row('Daftarku',S.filter(s=>list.includes(s.id)).map(sCard).join(''))]]);
@@ -1876,7 +1880,7 @@ addEventListener('pageshow',()=>watch(1500));setTimeout(()=>watch(0),2000)}
 function snack(msg,undo){const e=$('snack');$('snackt').textContent=msg;$('snackb').style.display=undo?'':'none';$('snackb').onclick=()=>{e.classList.remove('on');undo&&undo()};e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),4500)}
 // ---------- tekan lama kartu Lanjutkan Menonton untuk menghapus ----------
 (()=>{let t=0,x0=0,y0=0,card=null,fired=false;const clear=()=>{clearTimeout(t);card?.classList.remove('lp');card=null};
-const hide=id=>{const p=prog[id];if(!p)return;p.h=1;p.ha=Date.now();sv('lk2_prog',prog);syncSoon();renderHome();snack('Dihapus dari Lanjutkan Menonton',()=>{const q=prog[id];if(!q)return;delete q.h;q.ha=Date.now();sv('lk2_prog',prog);syncSoon();renderHome()})};
+const hide=id=>{if(!prog[id])return;const ids=contSame(prog,epById(id)[0],id).filter(x=>prog[x]),now=Date.now();ids.forEach(x=>{prog[x].h=1;prog[x].ha=now});sv('lk2_prog',prog);syncSoon();renderHome();snack('Dihapus dari Lanjutkan Menonton',()=>{const t=Date.now();ids.forEach(x=>{const q=prog[x];if(q){delete q.h;q.ha=t}});sv('lk2_prog',prog);syncSoon();renderHome()})};
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('#rows .ccard .cc');if(!b)return;fired=false;x0=e.clientX;y0=e.clientY;card=b.closest('.ccard');card.classList.add('lp');t=setTimeout(()=>{fired=true;const id=b.dataset.play;clear();navigator.vibrate?.(20);hide(id)},550)},true);
 document.addEventListener('pointermove',e=>{if(card&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)clear()},true);
 ['pointerup','pointercancel','scroll'].forEach(ev=>document.addEventListener(ev,clear,true));

@@ -50,7 +50,7 @@ test('entri kosong di file sync tidak menggagalkan penggabungan', () => {
 
 test('tekan lama dan urungkan mencatat waktu ha, dan syncLoad memakai progMerge', () => {
   const h = html();
-  assert.match(h, /p\.h=1;p\.ha=Date\.now\(\)/);
-  assert.match(h, /delete q\.h;q\.ha=Date\.now\(\)/);
+  assert.match(h, /now=Date\.now\(\);ids\.forEach\(x=>\{prog\[x\]\.h=1;prog\[x\]\.ha=now\}\)/);
+  assert.match(h, /const t=Date\.now\(\);ids\.forEach\(x=>\{const q=prog\[x\];if\(q\)\{delete q\.h;q\.ha=t\}\}\)/);
   assert.match(h, /progMerge\(prog,d\.prog\|\|\{\}\)/);
 });
