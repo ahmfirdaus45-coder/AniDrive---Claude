@@ -523,7 +523,7 @@ html:not(.light) .sheet>.art:not(.tall)+.in :is(h3,.meta){text-shadow:0 2px 14px
 html.light .rnav{background:#ffffffeb;border-color:#0000001a;box-shadow:0 6px 18px #0002}html.light .rnav svg{fill:var(--ink)}
 }
 </style>
-<div class="player" id="player"><div class="vbox" id="vbox"><video id="vid" playsinline preload="metadata"></video><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small>Video mulai otomatis begitu buffer awal siap</small></div>
+<div class="player" id="player"><div class="vbox" id="vbox"><video id="vid" playsinline preload="metadata"></video><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small id="bufs">Video mulai otomatis begitu buffer awal siap</small></div>
 <div class="msg" id="pmsg"></div><div class="cdn" id="pcdn"></div>
 <div class="ov" id="ov">
 <div class="ptop"><button class="ic" id="pclose" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="tt" id="ptt"></div><div class="prate" id="prate"></div><button class="ic" id="plock" aria-label="Kunci layar" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0z"/></svg></button></div>
@@ -623,9 +623,9 @@ const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://aw
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=13');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=14');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
-else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
+else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='stage')awkStage(m.data);else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}
 function tgCall(fn,...args){return new Promise((res,rej)=>{const id=++TG.seq;TG.calls.set(id,{res,rej});tgW().postMessage({t:'call',id,fn,args})})}
 // api_id/api_hash aplikasi Telegram Awanku Drive (bukan login, bukan rahasia akun)
@@ -642,9 +642,19 @@ TG.st=q;q.then(r=>{if(TG.st!==q)return;if(r==='ok')TG.off=0;else if(r!=='offline
 // Telegram mencabut login (mis. dikeluarkan lewat Telegram > Perangkat): daftar tersimpan tetap tampil, minta masuk lagi
 function tgLost(){localStorage.removeItem('lk2_tgs');TG.st=null;if(isAwk()&&!$('app').hidden)toastHtml('Login Telegram AniDrive berakhir. <button class="b" id="tgagain" style="min-height:32px;padding:0 12px;margin-left:8px">Masuk lagi</button>');const b=$('tgagain');if(b)b.onclick=()=>{$('toast').classList.remove('on');tgOpen()}}
 // service worker meminta potongan file Awanku Drive: port diteruskan ke worker, worker menjawab langsung
+// Tahap penyiapan video Awanku ditampilkan di bawah "Menyiapkan pemutaran…", jadi kelihatan apa yang ditunggu
+// (bukan muter terus tanpa keterangan). Sesudah 20 detik tanpa data, muncul saran.
+const AWS={tg:'Menyambung ke Telegram…',file:'Mencari file di Awanku Drive…',dc:'Menyambung ke server file Telegram…',dl:'Mengunduh video…'};
+let awsT=0,awsLast='';
+function awkStage(d){if(!d||!$('player').classList.contains('on')||!isAwkId(curE?.id))return;const el=$('bufs');if(!el)return;
+const txt=d.s==='flood'?`Telegram meminta menunggu ${d.n} detik…`:AWS[d.s];if(!txt)return;awsLast=d.s;el.textContent=txt;
+clearTimeout(awsT);if(d.s!=='dl')awsT=setTimeout(()=>{if($('buf').classList.contains('on')&&awsLast===d.s)el.textContent=txt+' Belum ada data dari Telegram. Cek internet, atau tutup lalu buka lagi videonya.'},20000)}
+// balik ke app: sambungan Telegram dicek dan disambung ulang kalau mati diam-diam selama di latar belakang
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isAwk()&&TG.ok)tgCall('ping').catch(()=>{})});
+const bufReset=()=>{clearTimeout(awsT);awsLast='';const el=$('bufs');if(el)el.textContent='Video mulai otomatis begitu buffer awal siap'};
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
-tgStart().then(r=>{if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});tgW().postMessage({t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0},[p])})
+if(!d.th&&!TG.ok)awkStage({s:'tg'});tgStart().then(r=>{TG.ok=r==='ok';if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});tgW().postMessage({t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0},[p])})
 .catch(err=>p.postMessage({ok:false,status:err.status||503,err:err.message||String(err)}))});
 const awkMime=n=>/\.(jpe?g)$/i.test(n)?'image/jpeg':/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.gif$/i.test(n)?'image/gif':/\.txt$/i.test(n)?'text/plain':/\.mp4|\.m4v$/i.test(n)?'video/mp4':/\.mkv$/i.test(n)?'video/x-matroska':/\.webm$/i.test(n)?'video/webm':/\.mp3$/i.test(n)?'audio/mpeg':/\.m4a$/i.test(n)?'audio/mp4':'application/octet-stream';
 const awkIso=t=>t?new Date(t).toISOString():'';
@@ -1198,7 +1208,7 @@ function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){p
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 // muat ulang untuk memulihkan layar penuh hanya saat baru dibuka (15 dtk pertama) dan sekali per sesi
@@ -1287,7 +1297,7 @@ let hT=0;document.addEventListener('pointerdown',warm,{passive:true,capture:true
 const edCountdown=()=>{const cs=nxStart();return!!nxTarget()&&!nxCancel&&!nxFired&&cs!=null&&V.currentTime>=cs};
 $('nxc').onclick=e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.stopPropagation();if(b.dataset.nx==='go'){const T=nxTarget();if(T){nxFired=true;saveProg(1);play(T.e.id)}}else{nxCancel=true;$('nxc').classList.remove('on');toast('Putar otomatis dibatalkan')}};
 $('skipi').onclick=e=>{e.stopPropagation();const sk=curS&&skipNow(V.currentTime);if(sk){if(sk.k==='ed'){skipEd=true;const T=nxTarget();if(sk.to>=(V.duration||0)-3&&T&&!nxCancel){saveProg(1);play(T.e.id);return}}else skipDone=true;V.currentTime=Math.min((V.duration||0)-1,sk.to)}$('skipi').classList.remove('on');wake()};['play','pause','loadedmetadata','durationchange'].forEach(ev=>V.addEventListener(ev,()=>{ui();wake()}));
-V.addEventListener('waiting',()=>$('buf').classList.add('on'));['playing','canplay','pause'].forEach(ev=>V.addEventListener(ev,()=>$('buf').classList.remove('on')));
+V.addEventListener('waiting',()=>$('buf').classList.add('on'));V.addEventListener('playing',bufReset);['playing','canplay','pause'].forEach(ev=>V.addEventListener(ev,()=>$('buf').classList.remove('on')));
 V.addEventListener('ended',()=>{saveProg(1);const T=nxTarget();$('nxc').classList.remove('on');if(vsEOT){vsClear();toast('Timer tidur selesai');return}if(T&&!nxCancel&&!nxFired){nxFired=true;toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}});
 V.addEventListener('error',()=>{$('buf').classList.remove('on');if(curE)cdFail(curE,V.currentTime||null,V.error?.code||0)});
 let lastTap=0;
@@ -1688,9 +1698,14 @@ function restoreNav(){if(restored||!S.length)return;restored=true;let n=null;try
 if(n.v==='cat'&&n.cat&&S.some(s=>s.cat===n.cat))showCat(n.cat);else if(n.v==='search'){$('q').value=n.q||'';show('search');$('q').blur()}else if(n.v==='list'||n.v==='clip')show(n.v);
 if(n.v!=='clip')setTimeout(()=>scrollTo(0,n.y||0),60);
 if(n.m&&S.some(s=>s.id===n.m)){openSeries(n.m);if(n.dt==='more'&&dtab!=='more'){dtab='more';redraw()}setTimeout(()=>{$('sheet').scrollTop=n.sy||0},60)}
-if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n.ao&&!n.p)mpOpen()}if(n.p&&epById(n.p).length){play(n.p);if(wasDisc())toast('Android sempat menutup AniDrive di latar belakang. Video dilanjutkan')}}
-// halaman dimuat ulang karena Android/Chrome membuang AniDrive dari memori saat di latar belakang (bukan dari kode AniDrive)
-const wasDisc=()=>!!document.wasDiscarded;
+if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n.ao&&!n.p)mpOpen()}if(n.p&&epById(n.p).length)play(n.p);rlNote()}
+// Kenapa halaman dimuat ulang: dari AniDrive sendiri (versi baru / layar penuh, ditandai rlWhy), dibuang Android dari memori
+// saat di latar belakang (document.wasDiscarded), atau dari Chrome. Disebutkan sekali supaya penyebabnya kelihatan.
+const rlWhy=w=>{try{sessionStorage.setItem('lk2_rlwhy',w)}catch(e){}};
+const rlCause=(why,disc,type)=>why==='versi'?'AniDrive dimuat ulang untuk memasang versi baru':why==='layar'?'AniDrive dimuat ulang untuk memulihkan layar penuh':disc?'Android sempat menutup AniDrive di latar belakang, jadi dibuka lagi dari awal':type==='reload'?'Halaman dimuat ulang oleh Chrome':'';
+function rlNote(){let why='';try{why=sessionStorage.getItem('lk2_rlwhy')||'';sessionStorage.removeItem('lk2_rlwhy')}catch(e){}const m=rlCause(why,!!document.wasDiscarded,performance.getEntriesByType?.('navigation')?.[0]?.type);if(m)setTimeout(()=>toast(m),1500)}
+// halaman baru dibuka lagi dengan pemutar/halaman sebelumnya: jangan langsung dimuat ulang untuk versi baru
+const restoring=()=>{try{const n=JSON.parse(sessionStorage.getItem('lk2_nav')||'null');return !!(n&&(n.p||n.a||n.m))||!!document.wasDiscarded}catch(e){return false}};
 
 // ---------- boot ----------
 // ---------- metadata otomatis dari AniList (poster, sinopsis, genre, skor, tahun) berdasarkan nama folder ----------
@@ -2051,7 +2066,8 @@ addEventListener('pagehide',()=>saveA(1));
 let chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''),ss=sessionStorage;
 const fix=()=>{if(!appNow()||document.hidden||document.fullscreenElement)return;const g=gap();if(g<=16){ss.setItem('lk2_rlc','0');return}if(typing()||(AE&&!A.paused))return;
 // pemutar terbuka / halaman baru dipulihkan sesudah dibuang Android: jangan muat ulang (penyiapan video mulai dari nol lagi)
-if(!fsMayReload(performance.now(),+(ss.getItem('lk2_rlc')||0))||$('player').classList.contains('on')||document.wasDiscarded){armFs();return}ss.setItem('lk2_rlc',1);ss.setItem('lk2_rl',Date.now());saveNav();location.reload()};
+// 23 Des Iyos: "Nonaktifkan reload otomatis" -> layar penuh dipulihkan lewat ketukan berikutnya saja, tidak pernah memuat ulang
+armFs()};
 // Sesudah app dibuka, balik dari aplikasi lain tidak lagi memuat ulang halaman (bikin "refresh" tiap kembali).
 // Status bar yang muncul lagi disembunyikan pada ketukan berikutnya lewat layar penuh, tanpa muat ulang.
 let fsArm=false;const armFs=()=>{const d=document.documentElement;if(fsArm||!d.requestFullscreen)return;fsArm=true;
@@ -2082,9 +2098,10 @@ V.addEventListener('enterpictureinpicture',()=>b.classList.add('on'));V.addEvent
 // kalau sedang dipakai, muncul tombol "Muat ulang". Salinan tersimpan ikut diganti supaya muat ulang langsung dapat versi baru.
 (()=>{let base=null;const t0=Date.now(),h=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x};
 const idle=()=>!$('player').classList.contains('on')&&A.paused&&V.paused&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'');
-const apply=()=>{saveA?.(1);try{saveNav()}catch(e){}location.reload()};
+const apply=()=>{saveA?.(1);try{saveNav()}catch(e){}rlWhy('versi');location.reload()};
 const fresh=()=>{let last=0;try{last=+sessionStorage.getItem('lk2_upd')||0}catch(e){}
-if(Date.now()-t0<12000&&Date.now()-last>60000&&!document.hidden&&idle()){try{sessionStorage.setItem('lk2_upd',Date.now())}catch(e){}apply()}else $('upd').classList.add('on')};
+// tidak pernah memuat ulang sendiri (Iyos: "Nonaktifkan reload otomatis"): cukup tombol "Muat ulang" yang diketuk
+$('upd').classList.add('on')};
 const chk=async()=>{try{const r=await fetch('/?_v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),v=h(t);if(base==null){base=v;return}if(v===base)return;
 try{await (await caches.open('ad-shell')).put('/',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}))}catch(e){}base=v;fresh()}catch(e){}};
 $('updb').onclick=apply;navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='shell-new')fresh()});
@@ -2178,7 +2195,8 @@ return `<div class="throw"><b>${st.done} dari ${st.total} selesai</b><span>${run
 function thUi(){const el=$('thst');if(el&&$('modal').classList.contains('on')&&sheetKind==='acct')el.innerHTML=thStatusHtml();const p=$('thpill');if(p){const st=thStat();p.classList.toggle('on',thForce&&thBusy);p.textContent=`Membuat thumbnail ${st.done}/${st.total}`}}
 async function thWake(on){try{if(on&&!thLock&&!document.hidden&&navigator.wakeLock){thLock=await navigator.wakeLock.request('screen');thLock.addEventListener('release',()=>{thLock=null})}else if(!on&&thLock){await thLock.release();thLock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&thBusy)thWake(true)});
-(async()=>{if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller&&!sessionStorage.getItem('lk2_r')){sessionStorage.setItem('lk2_r',1);location.reload();return}}catch(e){}}
+(async()=>{if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;// pemasangan pertama: tunggu service worker mengambil alih halaman (clients.claim), tanpa memuat ulang
+if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000)})}catch(e){}}
 navigator.serviceWorker?.addEventListener('controllerchange',sendTok);
 if(!cfg.cid)return showSetup();if(ld('lk2_signed',0)||isAwk()&&tgOn())boot();else showScr('login')})();
 function sfIcon(){const b=$('sfb');b.classList.toggle('on',safe);b.setAttribute('aria-pressed',safe);b.setAttribute('aria-label',safe?'Mode aman aktif — ketuk untuk matikan':'Nyalakan mode aman');b.innerHTML=safe?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 5 5.5V11c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V5.5l-7-2.7z"/></svg>'}
