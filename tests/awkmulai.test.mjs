@@ -31,5 +31,5 @@ test('readSpan: isi tetap benar lintas potongan dan lintas bagian file', async (
 test('service worker: potongan pertama dari tengah file berhenti di batas 1 MB', () => {
   const sw = read('sw.js');
   assert.match(sw, /const first = await awkAsk\(c, \{ id, start: a, end: Math\.min\(want, a - \(a % AWK_CH\) \+ AWK_CH - 1\) \}\);/);
-  assert.match(read('index.html'), /new Worker\('\/tg-worker\.js\?v=6'\)/);
+  assert.match(read('index.html'), /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });
