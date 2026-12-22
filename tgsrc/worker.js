@@ -8,7 +8,7 @@ import { computeCheck } from 'telegram/Password';
 import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
-import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, DATA_NAME, STATE_NAME } from './awkindex.mjs';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, DATA_NAME, STATE_NAME } from './awkindex.mjs';
 import { readSpan } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
@@ -168,6 +168,27 @@ async function readAll(g) {
   return readSpan(parts, 0, size - 1, (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 2, chunk: CHUNK });
 }
 async function stateGet({ st }) { return new TextDecoder().decode(await readAll(st.g)); }
+/**
+ * Riwayat terbaru untuk sinkron saat app sedang terbuka. Dulu isi dibaca dari file yang dicatat halaman, dengan dokumen
+ * yang tersimpan di worker sejak daftar terakhir dibaca: setelah HP/PC lain menyimpan riwayat (pesan yang sama diedit),
+ * perangkat ini tetap membaca isi lama sampai app ditutup, dan file riwayat kembar tidak pernah ketemu.
+ * Sekarang pesan dicari dan dibaca segar dari Telegram. Hasil { st, text } atau null kalau belum ada riwayat.
+ */
+async function stateLatest({ st, f }) {
+  if (f) dataF = f;
+  if (!dataF) return null;
+  const got = new Map();
+  const keep = (m) => { if (m?.id && !got.has(m.id)) got.set(m.id, m); };
+  try { for (const m of await client.getMessages(peer, { search: STATE_NAME, limit: 30 })) keep(m); } catch (e) { if (isLost(e)) throw e; }
+  const mid = st?.g?.[0];
+  if (mid && !got.has(mid)) { try { const [m] = await client.getMessages(peer, { ids: [mid] }); keep(m); } catch (e) { if (isLost(e)) throw e; } }
+  const raw = [...got.values()].map((m) => ({ msgId: m.id, text: m.message || '', ...docInfo(m) }));
+  const best = latestState(raw, dataF);
+  if (!best) return null;
+  const m = got.get(best.g[0]);
+  docs.set(m.id, { doc: m.media.document, msg: m });
+  return { st: best, text: new TextDecoder().decode(await readAll(best.g)) };
+}
 async function statePut({ text, f, st }) {
   const folder = await dataFolder(f);
   return { f: folder, st: await upload(STATE_NAME, new TextEncoder().encode(text), 'application/json', folder, st) };
@@ -236,7 +257,8 @@ async function fetchChunk(msgId, offset) {
   }
 }
 function chunk(msgId, offset) {
-  const key = `${msgId}:${offset}`;
+  // id dokumen ikut jadi kunci: pesan yang diedit (riwayat dari HP/PC lain) berisi dokumen baru, potongan lama tidak dipakai lagi
+  const key = `${msgId}:${docs.get(msgId)?.doc?.id}:${offset}`;
   if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
   const p = fetchChunk(msgId, offset);
   p.catch(() => cache.delete(key));
@@ -265,7 +287,7 @@ async function thumb({ g, tm }) {
   return new Uint8Array(b);
 }
 
-const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, statePut, thumbPut };
+const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut };
 const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
 const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
 
