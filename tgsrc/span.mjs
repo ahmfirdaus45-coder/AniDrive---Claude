@@ -50,3 +50,14 @@ export function concat(list) {
   for (const b of list) { u.set(b, o); o += b.length; }
   return u;
 }
+
+/**
+ * Telegram minta menunggu (FLOOD_WAIT, e.seconds) saat mengambil potongan file: berapa ms ditunggu sebelum mencoba lagi,
+ * atau -1 kalau langsung dilaporkan gagal. Jeda sampai 60 detik sudah ditunggu GramJS sendiri, jadi yang sampai ke sini
+ * biasanya lebih lama: dulu ditunggu tanpa batas, video diam berputar tanpa pesan. Sekarang maks. 30 detik, 3 kali.
+ */
+export function floodDelay(e, attempt) {
+  const s = Number(e?.seconds) || 0;
+  if (!s) return 0;
+  return s <= 30 && attempt < 3 ? s * 1000 + 300 : -1;
+}
