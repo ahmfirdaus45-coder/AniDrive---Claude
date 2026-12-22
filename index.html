@@ -893,8 +893,10 @@ try{if(syncId){const r=await fetch(`${UP}/${syncId}?uploadType=media`,{method:'P
 else{const b='ad'+Date.now(),mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:SYNC_NAME,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
 const r=await fetch(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{...auth(),'Content-Type':'multipart/related; boundary='+b},body:mp});if(r.ok)syncId=(await r.json()).id}}catch(e){}}
 function syncSoon(){if(!syncOk)return;clearTimeout(syncT);syncT=setTimeout(()=>syncPush(),8000)}
-function updSync(){const e=$('sync');if(e)e.dataset.s=syncOk?(isAwk()?' · riwayat tersimpan di Awanku Drive':' · riwayat tersimpan di Drive'):'';renderSyncNote()}
-function renderSyncNote(){const e=$('sync'),c=ld('lk2_cache',{});if(!e||!S.length)return;e.textContent=`Sinkron dengan ${isAwk()?'Awanku Drive':'Drive'} · ${CT.length?CT.length+' kategori · ':''}${S.length} judul · ${S.reduce((a,s)=>a+s.eps.length,0)} episode · diperbarui ${c.t?new Date(c.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):''}${syncOk?' · riwayat tersimpan di Drive':''}`}
+// Sumber Awanku: riwayat disimpan lewat Telegram, jadi tidak butuh login Google (bisa saja sudah kedaluwarsa atau tidak pernah dipakai)
+const syncCan=()=>isAwk()?tgOn():!!token,syncWhere=()=>isAwk()?' · riwayat tersimpan di Awanku Drive':' · riwayat tersimpan di Drive';
+function updSync(){const e=$('sync');if(e)e.dataset.s=syncOk?syncWhere():'';renderSyncNote()}
+function renderSyncNote(){const e=$('sync'),c=ld('lk2_cache',{});if(!e||!S.length)return;e.textContent=`Sinkron dengan ${isAwk()?'Awanku Drive':'Drive'} · ${CT.length?CT.length+' kategori · ':''}${S.length} judul · ${S.reduce((a,s)=>a+s.eps.length,0)} episode · diperbarui ${c.t?new Date(c.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):''}${syncOk?syncWhere():''}`}
 
 // ---------- render ----------
 const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return h};
@@ -1474,7 +1476,7 @@ if(k===' '||k==='k'){e.preventDefault();if(e.repeat)return;if(tn==='BUTTON')tg.b
 else if(k==='ArrowLeft'||k==='j'){e.preventDefault();$('pback').click()}else if(k==='ArrowRight'||k==='l'){e.preventDefault();$('pfwd').click()}
 else if(k==='f'){if(!e.repeat)$('pfs').click()}else if(k==='m'){if(!e.repeat)pMute()}else if(k==='n'){if(!e.repeat&&!$('pnext').disabled)$('pnext').click()}});
 function pMute(){if(ytOn()){try{const m=!YP.isMuted();m?YP.mute():YP.unMute();gInd('v',m?0:(YP.getVolume()||100)/100)}catch(x){}}else{V.muted=!V.muted;if(!V.muted&&!V.volume)V.volume=1;gInd('v',V.muted?0:V.volume)}wake()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){saveProg(1);ytSave();if(syncT)syncPush(1)}else if(token&&!$('app').hidden)syncLoad()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveProg(1);ytSave();if(syncT)syncPush(1)}else if(syncCan()&&!$('app').hidden)syncLoad()});
 
 // ---------- events ----------
 document.addEventListener('click',e=>{if(e.target.id==='modal'){closeModal();return}const b=e.target.closest('button');if(!b||b.closest('#vbox'))return;
@@ -1831,7 +1833,7 @@ try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===
 const c=ld('lk2_cache',null);if(c?.S?.length&&$('app').hidden)showCached(c);
 if(token)fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j){user=j.email||j.name;if(j.email)sv('lk2_hint',j.email)}}).catch(()=>{}).finally(()=>{$('av').textContent=(who()||'?')[0].toUpperCase();aiCheck()});else $('av').textContent=(who()||'A')[0].toUpperCase();
 if(!tgOn()){if(S.length){showScr('app');tgLost()}else tgOpen();return}
-try{libChk=Date.now();topRunAll();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();if(token)syncLoad();afterLib();ytRestore().then(ytBg);
+try{libChk=Date.now();topRunAll();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg);
 if(sessionStorage.getItem('lk2_awkok')){sessionStorage.removeItem('lk2_awkok');toast('Sekarang memutar dari Awanku Drive')}}
 catch(e){if(e.tg==='lost'||e.tg==='none'){if(!S.length)tgOpen('');else{showScr('app');tgLost()}return}if(!S.length)return tgOpen(e.noroot?'Folder AniDrive tidak ditemukan di Awanku Drive. Pastikan folder bernama AniDrive ada (bukan di sampah), lalu Coba lagi.':tgErr(e));
 toast(navigator.onLine===false?'Sedang offline. Menampilkan daftar tersimpan.':'Daftar belum bisa diperbarui. Menampilkan daftar tersimpan.')}}
