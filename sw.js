@@ -211,6 +211,24 @@ async function awkServe(e, id, th) {
   }
 }
 
+// Tombol Download untuk file Awanku Drive (/drive/awk_<id>?dl=1&n=<nama>): file Telegram tidak punya halaman unduhan
+// seperti Google Drive, jadi isinya dialirkan dari sini. Selalu sebagai lampiran (attachment, octet-stream, nosniff),
+// jadi tidak pernah dibuka sebagai halaman di domain AniDrive walau datang lewat navigasi.
+function awkDlName(n, id) {
+  const t = String(n || '').replace(/[\u0000-\u001f\u007f"\\/:*?<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+  return t || id;
+}
+async function awkDownload(e, id, n) {
+  const r = (await fromOffline(id, e.request)) || await awkServe(e, id, false);
+  if (!r.ok) return new Response('File belum bisa diunduh. Buka AniDrive, pastikan Awanku Drive tersambung, lalu coba lagi.', { status: r.status || 502, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } });
+  const name = awkDlName(n, id);
+  const ascii = name.replace(/[^\x20-\x7e]/g, '_');
+  const h = new Headers({ 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+  const len = r.headers.get('Content-Length');
+  if (len) h.set('Content-Length', len);
+  return new Response(r.body, { status: 200, headers: h });
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
@@ -263,6 +281,10 @@ self.addEventListener('fetch', e => {
   // File Drive hanya boleh dimuat sebagai video/audio/gambar/subtitel atau lewat fetch() aplikasi,
   // jangan pernah dibuka sebagai halaman (dokumen/iframe/objek). Kalau dibuka sebagai halaman, file HTML
   // di Drive akan berjalan di domain AniDrive dan bisa membaca token login.
+  if (e.request.method === 'GET' && url.searchParams.get('dl') === '1' && /^\/drive\/awk_[\w-]+$/.test(url.pathname)) {
+    e.respondWith(awkDownload(e, url.pathname.slice(7), url.searchParams.get('n')));
+    return;
+  }
   if (!DRIVE_DEST.has(e.request.destination) || e.request.mode === 'navigate') return;
   const id = url.pathname.slice(7).replace(/[^\w-]/g, '');
   if (e.request.destination === 'video' && url.searchParams.get('mkv') === '1' && !MKV.has(id)) mkvAdd(id, null);
