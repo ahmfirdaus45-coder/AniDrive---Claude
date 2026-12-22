@@ -8,7 +8,7 @@ import { computeCheck } from 'telegram/Password';
 import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
-import { buildIndex, findRoot, subtree, parseMeta, dataOf, DATA_NAME, STATE_NAME } from './awkindex.mjs';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, DATA_NAME, STATE_NAME } from './awkindex.mjs';
 import { readSpan } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
@@ -177,9 +177,15 @@ async function thumbPut({ key, bytes, f }) {
   return { f: folder, th: await upload(`thumb-${key}.jpg`, new Uint8Array(bytes), 'image/jpeg', folder, null) };
 }
 
-/** Ada perubahan sejak pts? Pesan catatan lain (antrean pindahan, dsb.) tidak dihitung. */
-async function changed(since, f) {
+/**
+ * Ada perubahan sejak pts? Pesan catatan lain (antrean pindahan, dsb.) tidak dihitung.
+ * ids = id item yang dikenal halaman (tanpa awk_), mids = id pesan file-file itu (dipakai kalau worker baru mulai
+ * dan belum pernah membaca daftar, supaya penghapusan pesan lain di Awanku Drive tidak dihitung).
+ */
+async function changed(since, f, ids, mids) {
   if (f) dataF = f;
+  const kid = Array.isArray(ids) && ids.length ? new Set(ids.map(String)) : null;
+  if (!known.size && Array.isArray(mids)) for (const x of mids) known.add(Number(x));
   if (!since) return { changed: true, pts: await pts() };
   let cur = since;
   for (let i = 0; i < 20; i++) {
@@ -189,7 +195,7 @@ async function changed(since, f) {
     const msgs = [...(r.newMessages || []), ...(r.otherUpdates || []).map((u) => u.message).filter(Boolean)];
     const del = (r.otherUpdates || []).filter((u) => u instanceof Api.UpdateDeleteChannelMessages).flatMap((u) => u.messages || []);
     // perubahan di folder data AniDrive sendiri (riwayat, thumbnail) tidak perlu membaca ulang daftar judul
-    const rel = (m) => { const meta = parseMeta(m.message); return !!meta && !(dataF && (meta.p === dataF || meta.id === dataF)); };
+    const rel = (m) => relChange(parseMeta(m.message), { dataF, ids: kid });
     if (msgs.some(rel) || del.some((id) => !known.size || known.has(id))) return { changed: true, pts: await pts() };
     cur = r.pts;
     if (r.final) return { changed: false, pts: cur };
