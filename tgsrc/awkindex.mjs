@@ -133,3 +133,18 @@ export function dataOf(items) {
   }
   return out;
 }
+
+/**
+ * Pesan baru/diubah di channel termasuk perubahan isi folder AniDrive?
+ * ids = Set id item (tanpa awalan awk_) yang sudah ada di daftar halaman: folder root, kategori, judul, episode,
+ * subtitel, sampul, info. Kosong/null = setiap file atau folder Awanku dihitung (perilaku lama).
+ * Unggahan lain di Awanku Drive (pindahan dari Google, foto dari HP, dsb.) tidak memicu pembacaan ulang seluruh channel.
+ */
+export function relChange(meta, { dataF = '', ids = null } = {}) {
+  if (!meta || !meta.id) return false;
+  if (dataF && (meta.p === dataF || meta.id === dataF)) return false; // riwayat & thumbnail AniDrive sendiri
+  if (!ids || !ids.size) return true;
+  if (ids.has(meta.id) || ids.has(meta.p)) return true; // berubah/dipindah/dibuang, atau isi baru di folder yang dikenal
+  // folder bernama AniDrive baru (atau dipulihkan dari sampah) bisa menggantikan folder sumber
+  return meta.k === 'd' && String(meta.n || '').trim().toLowerCase() === 'anidrive';
+}
