@@ -50,15 +50,11 @@ test('Range terbuka dari awal: 206 dengan Content-Range dan isi benar', async ()
   const s = sw();
   const r = await s.get('/drive/awk_abc', { range: 'bytes=0-' });
   assert.equal(r.status, 206);
-  // maks 1 MB per jawaban (seperti Awanku Drive): browser meminta lanjutannya sendiri
-  assert.equal(r.headers.get('Content-Range'), `bytes 0-${1048576 - 1}/${SIZE}`);
+  assert.equal(r.headers.get('Content-Range'), `bytes 0-${SIZE - 1}/${SIZE}`);
   assert.equal(r.headers.get('Content-Type'), 'video/mp4');
   const b = await bytes(r);
-  assert.equal(b.length, 1048576);
-  assert.deepEqual(b.slice(1048560, 1048576), DATA.slice(1048560, 1048576));
-  const r2 = await s.get('/drive/awk_abc', { range: 'bytes=1048570-' });
-  assert.equal(r2.headers.get('Content-Range'), `bytes 1048570-${1048570 + 1048576 - 1}/${SIZE}`);
-  assert.deepEqual((await bytes(r2)).slice(0, 20), DATA.slice(1048570, 1048590));
+  assert.equal(b.length, SIZE);
+  assert.deepEqual(b.slice(1048570, 1048590), DATA.slice(1048570, 1048590));
   assert.ok(s.asks.every(a => a.type === 'awk-read' && a.id === 'awk_abc'));
 });
 

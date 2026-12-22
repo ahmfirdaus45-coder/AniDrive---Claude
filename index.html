@@ -623,7 +623,7 @@ const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://aw
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=14');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=15');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='stage')awkStage(m.data);else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}
@@ -649,8 +649,6 @@ let awsT=0,awsLast='';
 function awkStage(d){if(!d||!$('player').classList.contains('on')||!isAwkId(curE?.id))return;const el=$('bufs');if(!el)return;
 const txt=d.s==='flood'?`Telegram meminta menunggu ${d.n} detik…`:AWS[d.s];if(!txt)return;awsLast=d.s;el.textContent=txt;
 clearTimeout(awsT);if(d.s!=='dl')awsT=setTimeout(()=>{if($('buf').classList.contains('on')&&awsLast===d.s)el.textContent=txt+' Belum ada data dari Telegram. Cek internet, atau tutup lalu buka lagi videonya.'},20000)}
-// balik ke app: sambungan Telegram dicek dan disambung ulang kalau mati diam-diam selama di latar belakang
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isAwk()&&TG.ok)tgCall('ping').catch(()=>{})});
 const bufReset=()=>{clearTimeout(awsT);awsLast='';const el=$('bufs');if(el)el.textContent='Video mulai otomatis begitu buffer awal siap'};
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
