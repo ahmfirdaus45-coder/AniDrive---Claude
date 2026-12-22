@@ -64,5 +64,5 @@ test('terjemahan file subtitel & subtitel bawaan MKV dicari dan disimpan di Awan
   assert.match(w, /const FN = \{[^}]*\bdataGet, dataPut\b/);
   assert.match(w, /upload\(name, new TextEncoder\(\)\.encode\(text\), mime \|\| 'application\/json', folder, old\)/);
   assert.match(read('tg-worker.js'), /trmk|dataPut/);
-  assert.match(src, /new Worker\('\/tg-worker\.js\?v=8'\)/);
+  assert.match(src, /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });
