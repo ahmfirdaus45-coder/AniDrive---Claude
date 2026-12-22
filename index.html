@@ -620,7 +620,7 @@ $('reauthb').onclick=()=>{tokTry=0;tokFresh(999)};
 const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://awanku-drive.vercel.app';
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
-const TG={w:null,seq:0,calls:new Map(),st:null};
+const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
 function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=1');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
@@ -630,9 +630,13 @@ function tgCall(fn,...args){return new Promise((res,rej)=>{const id=++TG.seq;TG.
 async function tgCfg(){const c=ld('lk2_tgcfg',null);if(c?.apiId&&c.apiHash)return c;let r;try{r=await fetch(AWK_CFG,{cache:'no-store'})}catch(e){throw new Error('Awanku Drive tidak bisa dihubungi. Cek internet.')}
 if(!r.ok)throw new Error(r.status===503?'API Telegram di Awanku Drive belum diatur.':'Pengaturan Awanku Drive tidak bisa diambil (HTTP '+r.status+').');const j=await r.json();sv('lk2_tgcfg',j);return j}
 // sambung pakai login tersimpan lalu buka channel Awanku Drive. Hasil: 'ok' | 'offline' (tetap dianggap masuk) | 'none' | 'lost'
-function tgStart(){if(TG.st)return TG.st;const p=(async()=>{const r=await tgCall('init',{...await tgCfg(),session:ld('lk2_tgs','')});if(r==='lost'){tgLost();return r}if(r==='none')return r;
+function tgStart(){if(TG.st){if(TG.off&&Date.now()-TG.off>20000)tgRecheck();return TG.st}TG.off=0;const p=(async()=>{const r=await tgCall('init',{...await tgCfg(),session:ld('lk2_tgs','')});if(r==='lost'){tgLost();return r}if(r==='none')return r;
 try{sv('lk2_tgc',await tgCall('open',ld('lk2_tgc','')))}catch(e){if(e.lost){tgLost();return'lost'}if(r==='ok')throw e}return r})();
-TG.st=p;p.then(r=>{if(r!=='ok'&&r!=='offline'&&TG.st===p)TG.st=null},()=>{if(TG.st===p)TG.st=null});return p}
+TG.st=p;p.then(r=>{if(TG.st!==p)return;if(r==='offline')TG.off=Date.now();else if(r!=='ok')TG.st=null},()=>{if(TG.st===p)TG.st=null});return p}
+// Dibuka saat Telegram belum bisa dihubungi ('offline'): dulu hasil itu disimpan sampai app ditutup, jadi riwayat, cek judul baru,
+// dan thumbnail berhenti walau internet sudah kembali. Sekarang dicek lagi (getMe, hanya membaca) paling cepat tiap 20 detik.
+function tgRecheck(){const p0=TG.st;TG.off=Date.now();const q=p0.then(r=>r!=='offline'?r:Promise.race([tgCall('me').then(()=>tgCall('open',ld('lk2_tgc',''))).then(c=>{if(c)sv('lk2_tgc',c);return'ok'},e=>{if(e?.lost){tgLost();return'lost'}return'offline'}),new Promise(res=>setTimeout(()=>res('offline'),8000))]));
+TG.st=q;q.then(r=>{if(TG.st!==q)return;if(r==='ok')TG.off=0;else if(r!=='offline')TG.st=null},()=>{if(TG.st===q)TG.st=null})}
 // Telegram mencabut login (mis. dikeluarkan lewat Telegram > Perangkat): daftar tersimpan tetap tampil, minta masuk lagi
 function tgLost(){localStorage.removeItem('lk2_tgs');TG.st=null;if(isAwk()&&!$('app').hidden)toastHtml('Login Telegram AniDrive berakhir. <button class="b" id="tgagain" style="min-height:32px;padding:0 12px;margin-left:8px">Masuk lagi</button>');const b=$('tgagain');if(b)b.onclick=()=>{$('toast').classList.remove('on');tgOpen()}}
 // service worker meminta potongan file Awanku Drive: port diteruskan ke worker, worker menjawab langsung
