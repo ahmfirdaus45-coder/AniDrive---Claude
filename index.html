@@ -623,7 +623,7 @@ const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://aw
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=5');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=6');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}

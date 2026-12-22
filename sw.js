@@ -174,7 +174,9 @@ async function awkServe(e, id, th) {
     let a = q && q.a != null ? q.a : 0;
     if (q && q.tail != null) a = Math.max(0, (await awkAsk(c, { id, start: 0, end: 0 })).size - q.tail);
     const want = q && q.b != null ? q.b : Infinity;
-    const first = await awkAsk(c, { id, start: a, end: Math.min(want, a + AWK_CH - 1) });
+    // potongan pertama berhenti di batas potongan Telegram (1 MB): mulai di tengah file (lanjut tonton, geser waktu)
+    // cukup menunggu satu potongan, bukan dua
+    const first = await awkAsk(c, { id, start: a, end: Math.min(want, a - (a % AWK_CH) + AWK_CH - 1) });
     const size = first.size;
     if (a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
     // satu jawaban Range maks. 16 MB: browser otomatis meminta lanjutannya, dan lompat waktu tidak menunggu sisa potongan

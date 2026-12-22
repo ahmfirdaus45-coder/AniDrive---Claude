@@ -44,5 +44,5 @@ test('worker: thumbPut mencari thumbnail yang sudah ada sebelum mengunggah', () 
   assert.match(fn, /latestFile\(/);
   assert.ok(fn.indexOf('latestFile(') < fn.indexOf('upload(name'));
   assert.match(read('tg-worker.js'), /thumb-/);
-  assert.match(read('index.html'), /new Worker\('\/tg-worker\.js\?v=5'\)/);
+  assert.match(read('index.html'), /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });
