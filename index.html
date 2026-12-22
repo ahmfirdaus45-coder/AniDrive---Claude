@@ -114,7 +114,7 @@ img[data-bad]{visibility:hidden}.kp img{position:absolute;inset:0;width:100%;hei
 .card .cap{bottom:24px;margin:0;font-size:13px;line-height:1.25}.card .sm{bottom:7px;margin:0;font-size:11.5px;color:#ffffffcc!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card.w .cap{-webkit-line-clamp:1}.card .ph b{display:none}
 /* sampul ASMR utuh: latar blur + gambar di tengah tanpa dipotong */
-:is(.card .im,.cc .im,.arow .ac,.mini .mart,.mp .mpart) img.lsb{filter:blur(14px) brightness(.5) saturate(1.2);transform:scale(1.3)}:is(.card .im,.cc .im,.arow .ac,.mini .mart,.mp .mpart) img.acf{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.arow .ac,.mini .mart,.mp .mpart{position:relative}
+:is(.card .im,.cc .im,.arow .ac,.mini .mart,.mp .mpart) img.lsb{filter:blur(14px) brightness(.5) saturate(1.2);transform:scale(1.3)}:is(.card .im,.cc .im,.arow .ac,.mini .mart,.mp .mpart) img.acf{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.arow .ac,.mini .mart,.mp .mpart{position:relative}
 .art.tall.aud>img:not(.blur){position:relative;object-fit:contain;object-position:center}.sheet>.art.tall.aud>img:not(.blur){object-fit:contain;object-position:center;aspect-ratio:auto;max-width:92%}
 /* sampul ASMR di halaman detail: utuh di tengah, sisa ruang diisi latar blur (dulu di HP rata kiri dengan celah hitam di kanan, dan latar gambar sementara membuat sampul tampak terpotong) */
 .sheet>.art.tall.aud>img.ok:not(.blur){background:none!important}@media(max-width:759px){.sheet>.art.tall.aud>img.blur{display:block}.sheet>.art.tall.aud>img:not(.blur){margin:0 auto}}
@@ -929,7 +929,8 @@ let ART=ld('lk2_art',{});const artUrl=id=>ART[id]===1?'/art/'+encodeURIComponent
 const posterSrc=(s,w)=>s.cover?thumbOr(s.cover,w===1?1000:500):artOf(s)||alOf(s)?.p||s.ytCover||s.eps[0]?.thumb||'';
 const NEWMS=7*864e5,isNew=s=>{const t=Math.max(0,...s.eps.map(e=>Date.parse(e.added||'')||0));return t&&Date.now()-t<NEWMS&&!s.eps.every(e=>prog[e.id]?.done)};
 // Sampul ASMR sering persegi/4:3 (bukan poster 2:3): tampilkan utuh di atas latar blur, jangan dipotong.
-const acImg=src=>imgTag(src,'','lsb')+imgTag(src,'','acf');
+// sampul ASMR diperbesar sampai penuh ke bingkai (pinggir yang lebih dipotong), bukan utuh dengan latar buram
+const acImg=src=>imgTag(src,'','acf');
 // tanpa aria-label: nama tombol diambil dari tulisan kartu (Baru, judul, jumlah episode), jadi pembaca layar & kontrol suara dapat semuanya
 const sCard=(s,sub)=>`<button class="card${s.wide?' w':''}" data-s="${esc(s.id)}"><span class="im">${isNew(s)?'<span class="nb">Baru</span>':''}${posterSrc(s)?(isAsmr(s)?acImg(posterSrc(s)):s.yt&&!s.wide&&!alOf(s)?.p?imgTag(posterSrc(s),'','lsb')+imgTag(posterSrc(s),'','lsf'):imgTag(posterSrc(s),'','')):phTag(s)}</span><span class="cap">${esc(s.title)}</span><span class="sm">${typeof sub==='string'?esc(sub):s.wide||(s.eps.length===1&&!s.aud)?(s.eps[0]?.dur?fmt(s.eps[0].dur):(s.wide?'Video':'Film')):(ssList(s)?ssList(s).length+' season · ':'')+s.eps.length+(s.aud?' trek':' episode')}</span></button>`;
 const QADD='<svg viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2v-3h2v3h3v2h-3v3h-2v-3h-3v-2z"/></svg>';
