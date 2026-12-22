@@ -621,7 +621,7 @@ const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://aw
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=2');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=3');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}
@@ -879,8 +879,9 @@ const progMerge=(L,R)=>{let ch=false,need=false;for(const[k,v]of Object.entries(
 // riwayat dari Google Drive (folder data aplikasi): null kalau belum ada
 async function gdStateGet(){await ensureToken();const u=new URL(API);u.searchParams.set('spaces','appDataFolder');u.searchParams.set('q',`name='${SYNC_NAME}' and trashed=false`);u.searchParams.set('fields','files(id)');
 let r=await fetch(u,{headers:auth()});if(!r.ok)throw new Error('Drive '+r.status);const f=(await r.json()).files?.[0];if(!f)return null;syncId=f.id;r=await fetch(API+'/'+f.id+'?alt=media',{headers:auth()});if(!r.ok)throw new Error('Drive '+r.status);return r.json()}
-// Sumber Awanku: riwayat disimpan di Awanku Drive (AniDrive Data/anidrive-state.json), bukan lagi di Google Drive
-async function syncLoad(){if(Date.now()-syncAt<20000)return;syncAt=Date.now();try{let d;if(isAwk()){if(!tgOn()||await tgStart()!=='ok'){syncOk=false;return}syncOk=true;thumbsLoad();const D=ld('lk2_awdata',{});if(!D.st){await syncPush();return}d=JSON.parse(await tgCall('stateGet',{st:D.st}))}
+// Sumber Awanku: riwayat disimpan di Awanku Drive (AniDrive Data/anidrive-state.json), bukan lagi di Google Drive.
+// Tiap sinkron mencari file riwayat terbaru (stateLatest), jadi simpanan HP/PC lain terbaca walau app tidak ditutup.
+async function syncLoad(){if(Date.now()-syncAt<20000)return;syncAt=Date.now();try{let d;if(isAwk()){if(!tgOn()||await tgStart()!=='ok'){syncOk=false;return}syncOk=true;thumbsLoad();const D=ld('lk2_awdata',{}),r=D.f?await tgCall('stateLatest',{st:D.st||null,f:D.f}):null;if(!r){await syncPush();return}sv('lk2_awdata',{...ld('lk2_awdata',{}),st:r.st});d=JSON.parse(r.text)}
 else{try{d=await gdStateGet()}catch(e){syncOk=false;return}syncOk=true;thumbsLoad();if(!d){await syncPush();return}}syncApply(d)}catch(e){}finally{if(!$('app').hidden)updSync()}}
 function syncApply(d){let{ch,need}=progMerge(prog,d.prog||{});
 if((d.listAt||0)>listAt){list=d.list||[];listAt=d.listAt;ch=true}else if(listAt>(d.listAt||0))need=true;

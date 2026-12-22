@@ -135,6 +135,25 @@ export function dataOf(items) {
 }
 
 /**
+ * Riwayat AniDrive yang paling baru dari pesan-pesan hasil pencarian "anidrive-state.json" (urutan bebas).
+ * HP/PC lain menyimpan riwayatnya dengan mengedit pesan yang sama, atau mengirim file baru kalau dua perangkat
+ * membuatnya bersamaan / pesan lama tidak bisa diedit. Yang dipakai: file di folder data f yang terakhir diubah.
+ * Hasil { id, g:[id pesan], s, cr, e } atau null.
+ */
+export function latestState(raw, f) {
+  let best = null;
+  for (const r of raw || []) {
+    const m = r.meta || parseMeta(r.text);
+    if (!m || m.k !== 'f' || m.n !== STATE_NAME || m.t || m.vh || (m.c || 1) !== 1 || (m.i || 0) !== 0) continue;
+    if (!f || m.p !== f) continue;
+    if (!r.size && r.size !== 0) continue; // pesan tanpa dokumen
+    const e = m.e || m.cr || 0;
+    if (!best || e > best.e || (e === best.e && r.msgId > best.g[0])) best = { id: m.id, g: [r.msgId], s: Number(r.size) || 0, cr: m.cr || 0, e };
+  }
+  return best;
+}
+
+/**
  * Pesan baru/diubah di channel termasuk perubahan isi folder AniDrive?
  * ids = Set id item (tanpa awalan awk_) yang sudah ada di daftar halaman: folder root, kategori, judul, episode,
  * subtitel, sampul, info. Kosong/null = setiap file atau folder Awanku dihitung (perilaku lama).
