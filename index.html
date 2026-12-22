@@ -623,7 +623,7 @@ const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://aw
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=7');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=8');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}
@@ -659,7 +659,7 @@ const x=await tgCall('scan','AniDrive');if(!x.root)throw Object.assign(new Error
 const kids=new Map(),m={};for(const it of x.items){if(!kids.has(it.p))kids.set(it.p,[]);kids.get(it.p).push(it);if(it.k==='f')m['awk_'+it.id]={g:it.g,s:it.s,m:it.m&&it.m!=='application/octet-stream'?it.m:awkMime(it.n),...(it.tm?{tm:it.tm}:{})}}
 AWK={kids};awkData(x.data,m);AWM=m;awRoot=x.root.id;awPts=x.pts||0;sv('lk2_awroot',awRoot);sv('lk2_awpts',awPts);try{localStorage.setItem('lk2_awm',JSON.stringify(m))}catch(e){}}
 // folder "AniDrive Data" di Awanku Drive: riwayat (anidrive-state.json) dan thumbnail episode (thumb-<id episode>.jpg)
-function awkData(d,m){const D=ld('lk2_awdata',{});if(d){D.f=d.f;if(d.st&&(!D.st||(d.st.e||0)>=(D.st.e||0)))D.st=d.st;for(const[k,x]of Object.entries(d.th||{})){m['awk_'+x.id]={g:x.g,s:x.s,m:'image/jpeg'};THUMB[k]='awk_'+x.id}sv('lk2_thumbs',THUMB)}
+function awkData(d,m){const D=ld('lk2_awdata',{});if(d){D.f=d.f;if(d.st&&(!D.st||(d.st.e||0)>=(D.st.e||0)))D.st=d.st;D.tr=D.tr||{};for(const[k,x]of Object.entries(d.tr||{}))if(!D.tr[k]||(x.e||0)>=(D.tr[k].e||0))D.tr[k]=x;for(const[k,x]of Object.entries(d.th||{})){m['awk_'+x.id]={g:x.g,s:x.s,m:'image/jpeg'};THUMB[k]='awk_'+x.id}sv('lk2_thumbs',THUMB)}
 for(const v of Object.values(THUMB))if(isAwkId(v)&&!m[v]&&AWM[v])m[v]=AWM[v];sv('lk2_awdata',D)}
 // Riwayat tonton, Daftarku, nilai, unduhan, dsb. tersimpan per id file. Saat pindah sumber, id lama dipetakan ke id baru
 // lewat kategori + nama folder judul + nama file (ukuran sebagai pembeda), jadi riwayat tidak hilang.
@@ -1234,7 +1234,7 @@ ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
 ${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||curE.yt||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
 prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
-function closeP(){vsClear();ytStop();saveProg(1);syncPush();$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
+function closeP(){vsClear();ytStop();saveProg(1);syncPush();if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();const pi=mPaused()?PLAY:PAUSE,pb=$('ppp');if(pb._i!==pi){pb._i=pi;pb.innerHTML=pi}$('pcur').textContent=fmt(T);$('pdur').textContent=DD?fmt(DD-T):(curE?.dur?fmt(curE.dur):'');const D=DD||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(T,D):0;$('pseek').style.setProperty('--p',(D?Math.min(T,D)/D*100:0)+'%')}}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!mPaused()&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
@@ -1394,6 +1394,7 @@ const j=await r.json(),res=(j[0]||[]).map(p=>p[0]||'').join('').split('\n');retu
 let res=await one(arr);if(res)return res;res=[];for(const p of arr)res.push(((await one([p]))||[p])[0]);return res}
 // terjemahan otomatis ke Indonesia: kalimat dikirim bertahap ke Google Terjemahan, hasilnya disimpan di HP agar tidak diterjemahkan ulang
 async function trVtt(vtt,key){const C=await caches.open('ad-subtr').catch(()=>null),hit=C&&await C.match('/tr/'+key);if(hit)return hit.text();
+const far=isAwkId(key)?await awkTrGet('trsub-'+key+'.vtt'):null;if(far&&/-->/.test(far)){try{C&&await C.put('/tr/'+key,new Response(far))}catch(e){}return far}
 const blocks=vtt.split(/\n\n+/),cues=[];blocks.forEach((b,i)=>{const ls=b.split('\n'),k=ls.findIndex(l=>l.includes('-->'));if(k>=0&&ls.length>k+1)cues.push({i,head:ls.slice(0,k+1).join('\n'),txt:ls.slice(k+1).join(' ⏎ ').replace(/<\/?[ib]>/g,'')})});
 const out=new Array(cues.length);let done=0;const tr=async arr=>{const q=arr.map(c=>c.txt.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')).join('\n');
 const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(q)});if(!r.ok)throw new Error('tr '+r.status);
@@ -1401,7 +1402,7 @@ const j=await r.json(),res=(j[0]||[]).map(p=>p[0]||'').join('').split('\n');retu
 for(let a=0;a<cues.length;){let b=a,len=0;while(b<cues.length&&b-a<80&&len+cues[b].txt.length<3800){len+=cues[b].txt.length+1;b++}const part=cues.slice(a,Math.max(b,a+1));
 let res=await tr(part);if(!res){res=[];for(const c of part)res.push(((await tr([c]))||[c.txt])[0])}res.forEach((t,k)=>out[a+k]=t);a+=part.length;done=a;const p=$('subprog');if(p)p.textContent=Math.round(done/cues.length*100)+'%'}
 cues.forEach((c,k)=>{const t=(out[k]||c.txt).replace(/\s*⏎\s*/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');blocks[c.i]=c.head+'\n'+t});
-const res=blocks.join('\n\n');try{C&&await C.put('/tr/'+key,new Response(res))}catch(e){}return res}
+const res=blocks.join('\n\n');try{C&&await C.put('/tr/'+key,new Response(res))}catch(e){}if(isAwkId(key))awkTrPut('trsub-'+key+'.vtt',res,'text/vtt');return res}
 async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{const r=await api('/'+x.id,{alt:'media'});let t=txtDec(await r.arrayBuffer());if(x.fmt==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(x.fmt==='srt')t=srt2vtt(t);else if(x.fmt==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
 if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null}}
 // ---------- subtitel bawaan MKV: blok ASS/SSA/SRT dibaca service worker dari aliran video (mkvsub.js), digambar sendiri di atas video ----------
@@ -1457,19 +1458,23 @@ const a=[...(MK.ev.get(MK.tr)?.values()||[])].sort((p,q)=>p.s-q.s);MK.arr=a.map(
 // tiap baris baru langsung diantrekan dan dikirim berkelompok ke Google Terjemahan, biasanya selesai sebelum baris itu
 // tampil. Selama belum selesai, baris asli yang tampil. Hasil disimpan di HP per video (cache ad-subtr), jadi menonton
 // lagi tidak menerjemahkan ulang. Tag ASS di awal baris (posisi, miring) dipertahankan.
-const MKT={id:'',v:0,map:new Map(),q:new Set(),busy:0,t:0,st:0,fail:0};
+const MKT={id:'',v:0,map:new Map(),q:new Set(),busy:0,t:0,st:0,fail:0,dirty:0};
 const mkRawTx=x=>{const t=MK?.meta?.tr.find(y=>y.n===x.n);return t?.t==='ass'?mkAssEv(x.x).tx:srtAss(x.x)};
 const mkPlain=tx=>String(tx||'').replace(/\{[^}]*\}/g,'').replace(/\\[Nn]/g,' ⏎ ').replace(/\\h/g,' ').replace(/\s+/g,' ').trim();
 function mkTrText(tx){const p=mkPlain(tx);if(!p)return tx;const r=MKT.map.get(p);if(r==null){mkTrQ(p);return tx}const lead=(/^(?:\{[^}]*\})*/.exec(tx)||[''])[0];
 return lead+(subSt.lang==='formal'?r:casualTxt(r)).replace(/[{}]/g,'').replace(/\s*⏎\s*/g,'\\N')}
-function mkTrStart(){if(!MK)return;if(MKT.id!==MK.id){MKT.id=MK.id;MKT.v++;MKT.map=new Map();MKT.q.clear();MKT.fail=0;const id=MK.id;
-caches.open('ad-subtr').then(c=>c.match('/trmk/'+id)).then(r=>r&&r.json()).then(o=>{if(o&&MKT.id===id){for(const[k,v]of Object.entries(o))if(!MKT.map.has(k))MKT.map.set(k,v);MKT.v++;if(MK){MK.key='';asubDraw()}}}).catch(()=>{})}
+function mkTrStart(){if(!MK)return;if(MKT.id!==MK.id){if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}MKT.id=MK.id;MKT.v++;MKT.map=new Map();MKT.q.clear();MKT.fail=0;MKT.dirty=0;const id=MK.id;
+const put=o=>{if(o&&MKT.id===id){for(const[k,v]of Object.entries(o))if(!MKT.map.has(k))MKT.map.set(k,v);MKT.v++;if(MK){MK.key='';asubDraw()}}};
+caches.open('ad-subtr').then(c=>c.match('/trmk/'+id)).then(r=>r&&r.json()).then(put).catch(()=>{});
+if(isAwkId(id))awkTrGet('trmk-'+id+'.json').then(t=>{try{put(t&&JSON.parse(t))}catch(e){}})}
 for(const x of MK.ev.get(MK.tr)?.values()||[])mkTrQ(mkPlain(mkRawTx(x)))}
 function mkTrQ(p){if(!p||MKT.map.has(p)||MKT.q.has(p)||MKT.fail>3)return;MKT.q.add(p);clearTimeout(MKT.t);MKT.t=setTimeout(mkTrRun,200)}
 async function mkTrRun(){if(MKT.busy)return;MKT.busy=1;try{while(MKT.q.size&&MKT.fail<=3){const id=MKT.id,arr=[];let len=0;for(const p of MKT.q){if(arr.length&&(arr.length>=80||len+p.length>3800))break;arr.push(p);len+=p.length+1}
 arr.forEach(p=>MKT.q.delete(p));let res;try{res=await trLines(arr)}catch(e){if(++MKT.fail>3){MKT.q.clear();if(MK?.trOn)toast('Subtitel gagal diterjemahkan, pakai subtitel asli');break}arr.forEach(p=>MKT.q.add(p));await new Promise(r=>setTimeout(r,1500*MKT.fail));continue}
-if(MKT.id!==id)continue;MKT.fail=0;arr.forEach((p,i)=>MKT.map.set(p,res[i]||p));MKT.v++;clearTimeout(MKT.st);MKT.st=setTimeout(mkTrSave,3000);if(MK){MK.key='';asubDraw()}}}finally{MKT.busy=0}}
-function mkTrSave(){const id=MKT.id;if(!id||!MKT.map.size)return;caches.open('ad-subtr').then(c=>c.put('/trmk/'+id,new Response(JSON.stringify(Object.fromEntries(MKT.map))))).catch(()=>{})}
+if(MKT.id!==id)continue;MKT.fail=0;arr.forEach((p,i)=>MKT.map.set(p,res[i]||p));MKT.v++;MKT.dirty=1;clearTimeout(MKT.st);MKT.st=setTimeout(mkTrSave,8000);if(MK){MK.key='';asubDraw()}}}finally{MKT.busy=0}}
+function mkTrSave(){const id=MKT.id,map=MKT.map;MKT.dirty=0;if(!id||!map.size)return;caches.open('ad-subtr').then(c=>c.put('/trmk/'+id,new Response(JSON.stringify(Object.fromEntries(map))))).catch(()=>{});
+// ke Awanku Drive: gabung dulu dengan yang mungkin sudah disimpan perangkat lain, baru disimpan
+if(isAwkId(id))awkTrPut('trmk-'+id+'.json',async()=>{const t=await awkTrGet('trmk-'+id+'.json');let o={};try{o=t?JSON.parse(t):{}}catch(e){}for(const[k,v]of map)o[k]=v;return JSON.stringify(o)},'application/json')}
 const asubClear=()=>{const o=$('asub');if(o){o.textContent='';o.style.display='none'}if(MK)MK.key=''};
 function asubDraw(){const o=$('asub');if(!o)return;if(!MK?.tr||!$('player').classList.contains('on')||$('player').classList.contains('ytm')){if(o.childNodes.length||o.style.display!=='none')asubClear();return}
 const b=$('vbox'),W=b.offsetWidth,H=b.offsetHeight,vw=V.videoWidth||W,vh=V.videoHeight||H;if(!W||!H)return;const rv=vw/vh,w=W/H>rv?H*rv:W,h=W/H>rv?H:W/rv;
@@ -2130,6 +2135,15 @@ async function thMake(id){const blob=await thGrab(id);if(isAwk())return thAwk(id
 const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: image/jpeg\r\n\r\n`,blob,`\r\n--${b}--`]);
 const r=await fetch(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{...auth(),'Content-Type':'multipart/related; boundary='+b},body});if(!r.ok)return;const fid=(await r.json()).id;THUMB[id]=fid;sv('lk2_thumbs',THUMB);
 const[s,e]=epById(id);if(e){e.thumb=dimg(fid);document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .th img`).forEach(im=>{im.src=e.thumb})}}
+// Hasil terjemahan subtitel disimpan juga di Awanku Drive (AniDrive Data/trmk-<id video>.json untuk subtitel bawaan MKV,
+// trsub-<id subtitel>.vtt untuk file subtitel), jadi HP/PC lain langsung memakainya tanpa menerjemahkan ulang.
+// Satu nama = satu file (diedit, tidak dibuat kembar). Tidak menyentuh folder video, jadi tidak bentrok dengan
+// file "Nama video.id.ass/.id.srt" yang dibuat Awanku Drive.
+async function awkTrGet(name){if(!isAwk()||!tgOn())return null;try{if(await tgStart()!=='ok')return null;const D=ld('lk2_awdata',{});if(!D.f)return null;const r=await tgCall('dataGet',{name,ref:D.tr?.[name]||null,f:D.f});
+if(r?.ref){const E=ld('lk2_awdata',{});E.tr={...(E.tr||{}),[name]:r.ref};sv('lk2_awdata',E)}return r?.text??null}catch(e){return null}}
+let awkTrP=Promise.resolve();
+function awkTrPut(name,text,mime){if(!isAwk()||!tgOn())return Promise.resolve();return awkTrP=awkTrP.then(async()=>{try{if(await tgStart()!=='ok')return;const D=ld('lk2_awdata',{}),r=await tgCall('dataPut',{name,text:typeof text==='function'?await text():text,mime,ref:D.tr?.[name]||null,f:D.f||'',root:awRoot||''});
+const E=ld('lk2_awdata',{});E.f=r.f;E.tr={...(E.tr||{}),[name]:r.ref};sv('lk2_awdata',E)}catch(e){}})}
 // thumbnail ke Awanku Drive (AniDrive Data/thumb-<id episode>.jpg)
 async function thAwk(id,bytes){if(await tgStart()!=='ok')throw new Error('offline');const D=ld('lk2_awdata',{}),r=await tgCall('thumbPut',{key:id,bytes,f:D.f||'',root:awRoot||''});sv('lk2_awdata',{...ld('lk2_awdata',{}),f:r.f});const v='awk_'+r.th.id;
 AWM[v]={g:r.th.g,s:r.th.s,m:'image/jpeg'};try{localStorage.setItem('lk2_awm',JSON.stringify(AWM))}catch(e){}THUMB[id]=v;sv('lk2_thumbs',THUMB);const[s,e]=epById(id);if(e){e.thumb=dimg(v);document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .th img`).forEach(im=>{im.src=e.thumb})}}

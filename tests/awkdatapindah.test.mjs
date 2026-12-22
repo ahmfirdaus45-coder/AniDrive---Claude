@@ -71,5 +71,5 @@ test('worker: folder data dibuat sekali, dicari dulu, dibuat di folder sumber; s
   const h = read('index.html');
   assert.match(h, /tgCall\('statePut',\{text:body,f:D\.f\|\|'',st:D\.st\|\|null,root:awRoot\|\|''\}\)/);
   assert.match(h, /const mv=!ld\('lk2_awdmv',0\),upd=await refreshLib\(mv\)/);
-  assert.match(h, /new Worker\('\/tg-worker\.js\?v=7'\)/);
+  assert.match(h, /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });
