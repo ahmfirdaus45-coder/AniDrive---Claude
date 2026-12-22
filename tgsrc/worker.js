@@ -254,6 +254,45 @@ async function thumbPut({ key, bytes, f, root }) {
   return { f: folder, th: await upload(name, new Uint8Array(bytes), 'image/jpeg', folder, null) };
 }
 
+// File kecil lain di folder data (hasil terjemahan subtitel). ref = catatan file dari halaman (hasil baca daftar atau
+// simpanan sebelumnya); kalau tidak ada atau sudah tidak cocok, file dicari lewat nama di folder data. Satu nama = satu
+// file: simpanan berikutnya mengedit file yang sama, jadi tidak ada file kembar.
+async function findData(name, ref) {
+  const mid = ref?.g?.[0];
+  if (mid) {
+    try {
+      const [m] = await client.getMessages(peer, { ids: [mid] });
+      const meta = parseMeta(m?.message);
+      if (m?.media?.document && meta && meta.n === name && !meta.t && !meta.vh) {
+        docs.set(m.id, { doc: m.media.document, msg: m });
+        return { id: meta.id, g: [m.id], s: Number(m.media.document.size), cr: meta.cr || 0, e: meta.e || 0 };
+      }
+    } catch (e) { if (isLost(e)) throw e; }
+  }
+  if (!dataF) return null;
+  try {
+    const ms = (await client.getMessages(peer, { search: name, limit: 10 })).filter((m) => m?.media?.document);
+    const have = latestFile(ms.map((m) => ({ msgId: m.id, text: m.message || '', ...docInfo(m) })), dataF, name);
+    if (have) {
+      const m = ms.find((x) => x.id === have.g[0]);
+      docs.set(m.id, { doc: m.media.document, msg: m });
+      return have;
+    }
+  } catch (e) { if (isLost(e)) throw e; }
+  return null;
+}
+async function dataGet({ name, ref, f }) {
+  if (f) dataF = f;
+  const x = await findData(name, ref);
+  if (!x) return null;
+  return { ref: x, text: new TextDecoder().decode(await readAll(x.g)) };
+}
+async function dataPut({ name, text, mime, ref, f, root }) {
+  const folder = await dataFolder(f, root);
+  const old = await findData(name, ref);
+  return { f: folder, ref: await upload(name, new TextEncoder().encode(text), mime || 'application/json', folder, old) };
+}
+
 /**
  * Ada perubahan sejak pts? Pesan catatan lain (antrean pindahan, dsb.) tidak dihitung.
  * ids = id item yang dikenal halaman (tanpa awk_), mids = id pesan file-file itu (dipakai kalau worker baru mulai
@@ -348,7 +387,7 @@ async function thumb({ g, tm }) {
   return new Uint8Array(b);
 }
 
-const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut };
+const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut };
 const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
 const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
 

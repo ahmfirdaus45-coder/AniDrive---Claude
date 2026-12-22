@@ -158,7 +158,7 @@ export function dataOf(items, rootId = '') {
   const plan = dataPlan(items, rootId);
   const f = plan && items.get(plan.target);
   if (!f) return null;
-  const out = { f: f.id, st: null, th: {} };
+  const out = { f: f.id, st: null, th: {}, tr: {} };
   for (const it of subtree(items, f.id)) {
     if (it.k !== 'f' || it.p !== f.id) continue;
     const x = { id: it.id, g: it.g, s: it.s, cr: it.c };
@@ -166,6 +166,8 @@ export function dataOf(items, rootId = '') {
       // thumbnail kembar (dua perangkat membuatnya sebelum saling tahu): yang terbaru dipakai, sama seperti riwayat
       const m = /^thumb-(.+)\.jpg$/.exec(it.n);
       if (m && (!out.th[m[1]] || it.e > out.th[m[1]].e)) out.th[m[1]] = { ...x, e: it.e };
+      // hasil terjemahan subtitel (trmk-<id video>.json, trsub-<id subtitel>.vtt), dipakai bersama semua perangkat
+      else if (/^tr(mk|sub)-/.test(it.n) && (!out.tr[it.n] || it.e > out.tr[it.n].e)) out.tr[it.n] = { ...x, e: it.e };
     }
   }
   return out;
