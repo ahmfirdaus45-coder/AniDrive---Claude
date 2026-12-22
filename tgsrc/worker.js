@@ -9,7 +9,7 @@ import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
 import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, pickDataFolder, DATA_NAME, STATE_NAME } from './awkindex.mjs';
-import { readSpan, floodDelay } from './span.mjs';
+import { readSpan, floodDelay, isEdge, edgeLast } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
 const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
@@ -359,11 +359,25 @@ async function fetchChunk(msgId, offset) {
     }
   }
 }
+// Potongan awal & akhir video (header, indeks Cues MKV / moov MP4 yang sering di ujung file) disimpan di HP
+// (Cache Storage "ad-awkedge", berkunci id dokumen), jadi memutar ulang / episode yang sudah disiapkan tidak menunggu
+// Telegram lagi untuk bagian yang dibaca pemutar sebelum gambar pertama muncul.
+const EDGE = 'ad-awkedge', EDGE_MAX = 90;
+async function edgeLoad(msgId, offset) {
+  const d = docs.get(msgId)?.doc;
+  if (!d || typeof caches === 'undefined' || !isEdge(offset, Number(d.size), CHUNK)) return fetchChunk(msgId, offset);
+  const key = `https://awk.edge/${d.id}/${offset}`;
+  try { const c = await caches.open(EDGE), r = await c.match(key); if (r) return new Uint8Array(await r.arrayBuffer()); } catch {}
+  const b = await fetchChunk(msgId, offset);
+  const copy = b.slice(); // salinan dulu: buffer potongan bisa dipindah (transfer) ke service worker sebelum tersimpan
+  (async () => { try { const c = await caches.open(EDGE); await c.put(key, new Response(copy)); const ks = await c.keys(); for (let i = 0; i < ks.length - EDGE_MAX; i++) await c.delete(ks[i]); } catch {} })();
+  return b;
+}
 function chunk(msgId, offset) {
   // id dokumen ikut jadi kunci: pesan yang diedit (riwayat dari HP/PC lain) berisi dokumen baru, potongan lama tidak dipakai lagi
   const key = `${msgId}:${docs.get(msgId)?.doc?.id}:${offset}`;
   if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
-  const p = fetchChunk(msgId, offset);
+  const p = edgeLoad(msgId, offset);
   p.catch(() => cache.delete(key));
   cache.set(key, p);
   while (cache.size > 24) cache.delete(cache.keys().next().value);
@@ -375,6 +389,20 @@ async function readRange({ g, start, end }) {
   if (start >= size) return { buf: new Uint8Array(0), size };
   const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 4, chunk: CHUNK });
   return { buf, size };
+}
+/**
+ * Siapkan pemutaran sebelum tombol Putar ditekan: data file (lokasi di Telegram), sambungan ke server file tempat
+ * video itu disimpan (bisa beda server dengan akun, butuh izin sambungan yang lama di pertama kali), dan potongan awal
+ * & akhir video. Dipanggil halaman saat detail judul dibuka, saat app siap (episode terakhir ditonton), dan menjelang
+ * episode berikutnya.
+ */
+async function warm({ g }) {
+  const parts = await ensureDocs(g);
+  const d = docs.get(parts[0].msgId).doc;
+  await client.getSender(d.dcId);
+  const last = parts[parts.length - 1];
+  await Promise.all([chunk(parts[0].msgId, 0), last.size > CHUNK ? chunk(last.msgId, edgeLast(last.size, CHUNK)) : null]);
+  return { dc: d.dcId };
 }
 async function thumb({ g, tm }) {
   if (tm) {
@@ -390,7 +418,7 @@ async function thumb({ g, tm }) {
   return new Uint8Array(b);
 }
 
-const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut };
+const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut, warm };
 const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
 const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
 
