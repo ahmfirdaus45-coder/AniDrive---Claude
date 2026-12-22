@@ -1198,6 +1198,8 @@ ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubCle
 nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
+// muat ulang untuk memulihkan layar penuh hanya saat baru dibuka (15 dtk pertama) dan sekali per sesi
+const fsMayReload=(sinceLoad,n)=>sinceLoad<15000&&n<1;
 let YP=null,YE=null,ytT=0,ytU=0,ytApi=null;
 const ytOn=()=>!!(curE?.yt&&YP?.getPlayerState),mPaused=()=>ytOn()?YP.getPlayerState()!==1&&YP.getPlayerState()!==3:V.paused,mT=()=>{try{return ytOn()?YP.getCurrentTime()||0:V.currentTime}catch(x){return 0}},mD=()=>{try{return ytOn()?YP.getDuration()||0:V.duration}catch(x){return 0}};
 function mSeek(t){const d=mD()||1e9;t=Math.max(0,Math.min(d,t));if(ytOn())YP.seekTo(t,true);else V.currentTime=t}
@@ -1766,8 +1768,10 @@ function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{cons
 if(ch===false&&Date.now()-cT<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
 function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000);setTimeout(topRunAll,6000);setTimeout(artAll,3000)}
+// balik ke app: cek isi baru paling sering tiap 15 menit (dulu tiap kembali), supaya beranda tak terus digambar ulang
+const bgBack=(now,last)=>now-last>=15*60000;
 async function bgLib(){if(!(token||isAwk()&&tgOn())||$('app').hidden||Date.now()-libChk<60000)return;libChk=Date.now();thlRefresh().catch(()=>{});topRunAll();try{if(await refreshLib()){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}}catch(e){}}
-setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgLib()});
+setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&bgBack(Date.now(),libChk))bgLib()});
 // ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
 // atau Drive lagi membatasi unduhan, tampilkan pesan yang menyebut masalahnya plus cara memperbaikinya.
 const CD=ld('lk2_cdc',{}),CDV=2;
@@ -2035,7 +2039,11 @@ addEventListener('pagehide',()=>saveA(1));
 // Di aplikasi, layar seharusnya penuh (gap ~0). Kalau status bar tetap tampil (gap besar) beberapa detik, muat ulang — itu yang memulihkan mode penuh.
 let chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''),ss=sessionStorage;
 const fix=()=>{if(!appNow()||document.hidden||document.fullscreenElement)return;const g=gap();if(g<=16){ss.setItem('lk2_rlc','0');return}if(typing()||(AE&&!A.paused))return;
-const n=+(ss.getItem('lk2_rlc')||0),last=+(ss.getItem('lk2_rl')||0);if(n>=3||Date.now()-last<8000)return;ss.setItem('lk2_rlc',n+1);ss.setItem('lk2_rl',Date.now());saveNav();location.reload()};
+if(!fsMayReload(performance.now(),+(ss.getItem('lk2_rlc')||0))){armFs();return}ss.setItem('lk2_rlc',1);ss.setItem('lk2_rl',Date.now());saveNav();location.reload()};
+// Sesudah app dibuka, balik dari aplikasi lain tidak lagi memuat ulang halaman (bikin "refresh" tiap kembali).
+// Status bar yang muncul lagi disembunyikan pada ketukan berikutnya lewat layar penuh, tanpa muat ulang.
+let fsArm=false;const armFs=()=>{const d=document.documentElement;if(fsArm||!d.requestFullscreen)return;fsArm=true;
+const go=e=>{removeEventListener('pointerup',go,true);fsArm=false;if(document.fullscreenElement||gap()<=16||e.target.closest?.('input,textarea'))return;try{d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(x){}};addEventListener('pointerup',go,true)};
 const watch=d=>{clearTimeout(chkT);chkT=setTimeout(fix,d)};
 addEventListener('resize',()=>{if(!typing())watch(3000)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch(1500)});
