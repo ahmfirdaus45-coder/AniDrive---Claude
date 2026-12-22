@@ -29,3 +29,7 @@ test('bgBack: cek isi baru saat kembali paling sering tiap 15 menit', () => {
   assert.equal(f(16 * 60000, 0), true);
   assert.match(src, /visibilitychange',\(\)=>\{if\(!document\.hidden&&bgBack\(Date\.now\(\),libChk\)\)bgLib\(\)\}/);
 });
+
+test('tidak memuat ulang saat pemutar terbuka atau halaman dipulihkan sesudah dibuang Android', () => {
+  assert.match(src, /\|\|\$\('player'\)\.classList\.contains\('on'\)\|\|document\.wasDiscarded\)\{armFs\(\);return\}/);
+});
