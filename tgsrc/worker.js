@@ -12,7 +12,8 @@ import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestStat
 import { readSpan, floodDelay } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
-const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
+// sama dengan pemutar Awanku Drive: potongan 512 KB (byte pertama datang lebih cepat daripada 1 MB)
+const CHUNK = 512 * 1024;
 const LOST = /^(AUTH_KEY_UNREGISTERED|AUTH_KEY_INVALID|AUTH_KEY_DUPLICATED|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED|USER_DEACTIVATED_BAN)$/;
 const isLost = (e) => LOST.test(e?.errorMessage || '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -343,7 +344,7 @@ async function fetchChunk(msgId, offset) {
       const sender = await client.getSender(d.dcId);
       const r = await client.invokeWithSender(new Api.upload.GetFile({
         location: new Api.InputDocumentFileLocation({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference, thumbSize: '' }),
-        offset: bigInt(offset), limit: CHUNK, precise: false,
+        offset: bigInt(offset), limit: CHUNK,
       }), sender);
       return new Uint8Array(r.bytes);
     } catch (e) {
@@ -366,14 +367,14 @@ function chunk(msgId, offset) {
   const p = fetchChunk(msgId, offset);
   p.catch(() => cache.delete(key));
   cache.set(key, p);
-  while (cache.size > 24) cache.delete(cache.keys().next().value);
+  while (cache.size > 32) cache.delete(cache.keys().next().value);
   return p;
 }
 async function readRange({ g, start, end }) {
   const parts = await ensureDocs(g);
   const size = parts.reduce((a, p) => a + p.size, 0);
   if (start >= size) return { buf: new Uint8Array(0), size };
-  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 4, chunk: CHUNK });
+  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 2, chunk: CHUNK });
   return { buf, size };
 }
 async function thumb({ g, tm }) {

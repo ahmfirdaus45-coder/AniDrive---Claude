@@ -18,10 +18,8 @@ export async function readSpan(parts, start, end, getChunk, { prefetch = 2, chun
     while (pos <= Math.min(end, pEnd)) {
       const local = pos - base;
       const aligned = local - (local % chunk);
-      const cur = getChunk(pi, aligned);
-      // potongan sesudahnya diminta SEKARANG, bersamaan dengan potongan ini (menyeberang ke bagian berikutnya kalau
-      // perlu). Dulu baru diminta sesudah potongan ini tiba, jadi awal putar/lompat waktu menunggu dua kali bolak-balik
-      // ke Telegram sebelum byte kedua datang.
+      const bytes = await getChunk(pi, aligned);
+      // potongan sesudahnya, menyeberang ke bagian berikutnya kalau perlu (sama dengan pemutar Awanku Drive)
       let q = pi;
       let nx = aligned;
       for (let k = 0; k < prefetch; k++) {
@@ -33,7 +31,6 @@ export async function readSpan(parts, start, end, getChunk, { prefetch = 2, chun
         }
         Promise.resolve(getChunk(q, nx)).catch(() => {});
       }
-      const bytes = await cur;
       const from = local - aligned;
       const to = Math.min(bytes.length, end - base - aligned + 1);
       if (to <= from) return concat(out);
