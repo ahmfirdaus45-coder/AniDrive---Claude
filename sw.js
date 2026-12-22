@@ -1,4 +1,5 @@
-// AniDrive service worker: streams Drive files into <video>/<img>/<audio> with the user's OAuth token,
+// AniDrive service worker: streams Drive files into <video>/<img>/<audio> with the user's OAuth token (or, for
+// Awanku Drive files "awk_<id>", from Telegram through the page's Web Worker),
 // serves downloaded (offline) files from cache with Range support, and keeps the app shell for offline use.
 let TOKEN = '';
 const TOK_CACHE = 'layarku-token';
@@ -118,6 +119,98 @@ async function fromOffline(id, req) {
   } catch (e) { return null; }
 }
 
+// ---------- Awanku Drive (Telegram) ----------
+// Service worker tidak bisa bicara dengan Telegram sendiri (login & koneksi ada di halaman). Tiap potongan diminta ke
+// halaman lewat MessageChannel; halaman meneruskannya ke Web Worker Telegram yang menjawab langsung di port itu.
+const AWK_IMG = 'ad-awkimg', AWK_CH = 1048576, AWK_MAX = 16 * 1048576, AWK_IMG_MAX = 400;
+async function awkClient(e) {
+  if (e.clientId) { const c = await self.clients.get(e.clientId); if (c) return c; }
+  const all = await self.clients.matchAll({ type: 'window' });
+  return all.find(c => c.focused) || all[0] || null;
+}
+function awkAsk(c, msg) {
+  return new Promise((res, rej) => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => rej(Object.assign(new Error('timeout'), { status: 504 })), 60000);
+    ch.port1.onmessage = ev => {
+      clearTimeout(t);
+      ch.port1.close();
+      const d = ev.data || {};
+      if (d.ok) res(d); else rej(Object.assign(new Error(d.err || 'gagal'), { status: d.status || 502 }));
+    };
+    c.postMessage(Object.assign({ type: 'awk-read' }, msg), [ch.port2]);
+  });
+}
+// "bytes=a-b" -> { a, b } (b = null kalau terbuka), { tail: n } untuk "bytes=-n", null kalau tanpa Range
+function awkRange(h) {
+  const m = /bytes=(\d*)-(\d*)/.exec(h || '');
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  if (m[1] === '') return { tail: +m[2] };
+  return { a: +m[1], b: m[2] === '' ? null : +m[2] };
+}
+async function awkKeep(key, r) {
+  try {
+    const c = await caches.open(AWK_IMG);
+    await c.put(key, r);
+    const ks = await c.keys();
+    for (const k of ks.slice(0, Math.max(0, ks.length - AWK_IMG_MAX))) await c.delete(k);
+  } catch (e) {}
+}
+async function awkServe(e, id, th) {
+  const rg = e.request.headers.get('Range');
+  const img = e.request.destination === 'image' && !rg;
+  const key = '/drive/' + id + (th ? '?th=1' : '');
+  if (img) { try { const hit = await (await caches.open(AWK_IMG)).match(key); if (hit) return hit; } catch (x) {} }
+  const c = await awkClient(e);
+  if (!c) return new Response('', { status: 503 });
+  try {
+    if (th) {
+      const d = await awkAsk(c, { id, th: 1 });
+      const r = new Response(d.buf, { headers: { 'Content-Type': d.mime || 'image/jpeg', 'Content-Length': String(d.buf.byteLength) } });
+      if (img) e.waitUntil(awkKeep(key, r.clone()));
+      return r;
+    }
+    const q = awkRange(rg);
+    let a = q && q.a != null ? q.a : 0;
+    if (q && q.tail != null) a = Math.max(0, (await awkAsk(c, { id, start: 0, end: 0 })).size - q.tail);
+    const want = q && q.b != null ? q.b : Infinity;
+    const first = await awkAsk(c, { id, start: a, end: Math.min(want, a + AWK_CH - 1) });
+    const size = first.size;
+    if (a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    // satu jawaban Range maks. 16 MB: browser otomatis meminta lanjutannya, dan lompat waktu tidak menunggu sisa potongan
+    const b = Math.min(size - 1, want, q ? a + AWK_MAX - 1 : Infinity);
+    let pos = a + first.buf.byteLength;
+    const body = new ReadableStream({
+      start(ctl) {
+        if (first.buf.byteLength) ctl.enqueue(new Uint8Array(first.buf));
+        if (pos > b) ctl.close();
+      },
+      async pull(ctl) {
+        if (pos > b) return ctl.close();
+        let err;
+        for (let t = 0; t < 3; t++) {
+          try {
+            const d = await awkAsk(c, { id, start: pos, end: Math.min(b, pos + AWK_CH - 1) });
+            if (!d.buf.byteLength) throw new Error('kosong');
+            pos += d.buf.byteLength;
+            ctl.enqueue(new Uint8Array(d.buf));
+            if (pos > b) ctl.close();
+            return;
+          } catch (x) { err = x; await new Promise(r => setTimeout(r, 800 * (t + 1))); }
+        }
+        ctl.error(err);
+      },
+    }, { highWaterMark: 2 });
+    const headers = { 'Content-Type': first.mime || 'application/octet-stream', 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+    if (q) headers['Content-Range'] = `bytes ${a}-${b}/${size}`;
+    const r = new Response(body, { status: q ? 206 : 200, headers });
+    if (img && size <= 8 * 1048576) e.waitUntil(awkKeep(key, r.clone()));
+    return r;
+  } catch (err) {
+    return new Response('', { status: err.status || 502 });
+  }
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
@@ -173,6 +266,16 @@ self.addEventListener('fetch', e => {
   if (!DRIVE_DEST.has(e.request.destination) || e.request.mode === 'navigate') return;
   const id = url.pathname.slice(7).replace(/[^\w-]/g, '');
   if (e.request.destination === 'video' && url.searchParams.get('mkv') === '1' && !MKV.has(id)) mkvAdd(id, null);
+  // File Awanku Drive (Telegram): byte diambil halaman AniDrive (Web Worker Telegram), bukan dari Google
+  if (id.startsWith('awk_')) {
+    const th = url.searchParams.get('th') === '1';
+    e.respondWith((async () => {
+      const off = th ? null : await fromOffline(id, e.request);
+      const r = off || await awkServe(e, id, th);
+      return e.request.destination === 'video' ? tapMkv(id, r, e.request, e.clientId) : r;
+    })());
+    return;
+  }
   e.respondWith((async () => {
     const off = await fromOffline(id, e.request);
     if (off) return e.request.destination === 'video' ? tapMkv(id, off, e.request, e.clientId) : off;

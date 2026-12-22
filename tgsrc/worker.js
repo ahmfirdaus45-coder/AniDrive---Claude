@@ -1,0 +1,291 @@
+// Web Worker AniDrive untuk Awanku Drive: login Telegram milik AniDrive sendiri, membaca folder "AniDrive" di
+// channel "Awanku Drive", dan mengambil potongan byte file untuk service worker (streaming dengan Range).
+// Sesi login hanya dikirim ke halaman (disimpan di perangkat), tidak pernah ke server mana pun.
+import './shim.js';
+import { TelegramClient, Api } from 'telegram';
+import { StringSession } from 'telegram/sessions';
+import { computeCheck } from 'telegram/Password';
+import bigInt from 'big-integer';
+import { CustomFile } from 'telegram/client/uploads';
+import { generateRandomLong } from 'telegram/Helpers';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, DATA_NAME, STATE_NAME } from './awkindex.mjs';
+import { readSpan } from './span.mjs';
+
+const CH_TITLE = 'Awanku Drive';
+const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
+const LOST = /^(AUTH_KEY_UNREGISTERED|AUTH_KEY_INVALID|AUTH_KEY_DUPLICATED|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED|USER_DEACTIVATED_BAN)$/;
+const isLost = (e) => LOST.test(e?.errorMessage || '');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let client = null, api = null, peer = null, inputChannel = null, dataF = '';
+const post = (m, t) => self.postMessage(m, t || []);
+const emit = (name, data) => post({ t: 'ev', name, data });
+
+// ---------- login ----------
+async function init({ apiId, apiHash, session }) {
+  if (!apiId || !apiHash) throw new Error('API Telegram belum diatur');
+  if (client) { try { await client.disconnect(); } catch {} }
+  api = { apiId: Number(apiId), apiHash: String(apiHash) };
+  client = new TelegramClient(new StringSession(session || ''), api.apiId, api.apiHash, {
+    connectionRetries: Infinity, retryDelay: 2000, autoReconnect: true, useWSS: true,
+    deviceModel: 'AniDrive', appVersion: '1.0', systemVersion: 'Web',
+  });
+  client.setLogLevel('error');
+  await client.connect();
+  if (!session) return 'none';
+  let last = null;
+  for (let i = 0; i < 3; i++) {
+    try { await client.invoke(new Api.updates.GetState()); return 'ok'; } catch (e) {
+      last = e;
+      if (isLost(e)) return 'lost';
+      await sleep(1500 * (i + 1));
+    }
+  }
+  return last ? 'offline' : 'ok';
+}
+const saveSession = () => emit('session', client.session.save());
+async function sendCode(phone) {
+  const r = await client.sendCode(api, String(phone).replace(/[^\d+]/g, ''));
+  return { hash: r.phoneCodeHash, app: !!r.isCodeViaApp };
+}
+async function signIn(phone, hash, code) {
+  try {
+    await client.invoke(new Api.auth.SignIn({ phoneNumber: String(phone).replace(/[^\d+]/g, ''), phoneCodeHash: hash, phoneCode: String(code).replace(/\D/g, '') }));
+  } catch (e) {
+    if (e.errorMessage === 'SESSION_PASSWORD_NEEDED') return 'password';
+    throw e;
+  }
+  saveSession();
+  return 'ok';
+}
+async function signInPassword(pw) {
+  const info = await client.invoke(new Api.account.GetPassword());
+  await client.invoke(new Api.auth.CheckPassword({ password: await computeCheck(info, pw) }));
+  saveSession();
+  return 'ok';
+}
+async function me() {
+  const u = await client.getMe();
+  return { name: [u?.firstName, u?.lastName].filter(Boolean).join(' '), user: u?.username || '' };
+}
+async function logout() { try { await client.invoke(new Api.auth.LogOut()); } catch {} }
+
+// ---------- channel Awanku Drive ----------
+function usePeer(id, hash) {
+  peer = new Api.InputPeerChannel({ channelId: bigInt(id), accessHash: bigInt(hash) });
+  inputChannel = new Api.InputChannel({ channelId: bigInt(id), accessHash: bigInt(hash) });
+  return `${id}:${hash}`;
+}
+async function open(saved) {
+  if (saved) {
+    const [id, hash] = String(saved).split(':');
+    usePeer(id, hash);
+    try { await client.invoke(new Api.channels.GetChannels({ id: [inputChannel] })); return saved; } catch (e) {
+      if (isLost(e)) throw e;
+      if (!/^(CHANNEL_|CHAT_|PEER_ID_INVALID)/.test(e?.errorMessage || '')) return saved; // cuma jaringan: pakai yang tersimpan
+    }
+  }
+  for await (const d of client.iterDialogs({})) {
+    const c = d.entity;
+    if (c instanceof Api.Channel && c.broadcast && c.creator && c.title === CH_TITLE) return usePeer(c.id.toString(), c.accessHash.toString());
+  }
+  const e = new Error('Channel Awanku Drive tidak ditemukan di akun Telegram ini');
+  e.errorMessage = 'NO_AWK_CHANNEL';
+  throw e;
+}
+
+// ---------- daftar file ----------
+const docs = new Map(); // id pesan -> { doc, msg }
+const known = new Set(); // id pesan yang termasuk daftar AniDrive terakhir
+async function pts() {
+  try { const f = await client.invoke(new Api.channels.GetFullChannel({ channel: inputChannel })); return f.fullChat.pts || 0; } catch { return 0; }
+}
+function docInfo(m) {
+  const d = m.media?.document;
+  if (!d) return {};
+  const th = (d.thumbs || []).some((t) => !(t instanceof Api.PhotoStrippedSize) && !(t instanceof Api.PhotoPathSize));
+  const v = (d.attributes || []).find((a) => a instanceof Api.DocumentAttributeVideo || a instanceof Api.DocumentAttributeAudio);
+  return { size: Number(d.size), mime: d.mimeType || '', th, dur: v?.duration ? Math.round(Number(v.duration)) : 0 };
+}
+async function scan(rootName) {
+  const p = await pts();
+  const raw = [];
+  let n = 0;
+  for await (const m of client.iterMessages(peer, {})) {
+    if (++n % 500 === 0) emit('progress', n);
+    const text = m.message || '';
+    if (!text.includes('#awkdrive')) continue;
+    raw.push({ msgId: m.id, text, ...docInfo(m) });
+    if (m.media?.document) docs.set(m.id, { doc: m.media.document, msg: m });
+  }
+  const items = buildIndex(raw);
+  const root = findRoot(items, rootName || 'AniDrive');
+  const data = dataOf(items);
+  if (data) dataF = data.f;
+  if (!root) return { root: null, n, data };
+  const list = subtree(items, root.id);
+  known.clear();
+  known.add(root.msgId);
+  for (const it of list) for (const g of it.g || []) known.add(g);
+  const ids = new Set(list.map((x) => x.id));
+  for (const it of items.values()) if (ids.has(it.id) && it.msgId) known.add(it.msgId);
+  return { root: { id: root.id, n: root.meta.n }, items: list, pts: p, n, data };
+}
+
+// ---------- data AniDrive di Awanku Drive (folder "AniDrive Data") ----------
+// Riwayat/progres (anidrive-state.json) dan thumbnail episode (thumb-<id episode>.jpg) disimpan sebagai file biasa
+// Awanku Drive (format keterangan yang sama), jadi tampil dan bisa dibuka di aplikasi Awanku Drive.
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const short = (n, max) => (n.length > max ? n.slice(0, max - 1) + '…' : n);
+const caption = (meta) => `${meta.k === 'd' ? '📁 ' : ''}${short(meta.n || '', 80)}\n\n#awkdrive ${JSON.stringify(meta)}`;
+async function dataFolder(f) {
+  if (f) return (dataF = f);
+  const now = Date.now();
+  const meta = { id: rid(), k: 'd', n: DATA_NAME, p: 'root', st: false, t: false, cr: now, e: now };
+  await client.invoke(new Api.messages.SendMessage({ peer, message: caption(meta), randomId: generateRandomLong() }));
+  return (dataF = meta.id);
+}
+/** Unggah file kecil ke folder data. old = file lama yang diganti isinya (pesan yang sama diedit). */
+async function upload(name, bytes, mime, parent, old) {
+  const now = Date.now();
+  const meta = { id: old?.id || rid(), k: 'f', i: 0, c: 1, n: name, p: parent, m: mime, s: bytes.length, st: false, t: false, cr: old?.cr || now, e: now };
+  const file = () => new CustomFile(name, bytes.length, '', Buffer.from(bytes));
+  let msg = null;
+  const mid = old?.g?.[0];
+  if (mid) {
+    try { msg = await client.editMessage(peer, { message: mid, text: caption(meta), file: file(), forceDocument: true, parseMode: false }); } catch (e) {
+      if (isLost(e)) throw e;
+      msg = null; // pesan lama sudah tidak ada/tidak bisa diedit: kirim baru
+    }
+  }
+  if (!msg?.media?.document) msg = await client.sendFile(peer, { file: file(), caption: caption(meta), forceDocument: true, parseMode: false, workers: 1 });
+  if (msg?.media?.document) docs.set(msg.id, { doc: msg.media.document, msg });
+  return { id: meta.id, g: [msg.id], s: bytes.length, cr: meta.cr, e: now };
+}
+async function readAll(g) {
+  const parts = await ensureDocs(g);
+  const size = parts.reduce((a, p) => a + p.size, 0);
+  return readSpan(parts, 0, size - 1, (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 2, chunk: CHUNK });
+}
+async function stateGet({ st }) { return new TextDecoder().decode(await readAll(st.g)); }
+async function statePut({ text, f, st }) {
+  const folder = await dataFolder(f);
+  return { f: folder, st: await upload(STATE_NAME, new TextEncoder().encode(text), 'application/json', folder, st) };
+}
+async function thumbPut({ key, bytes, f }) {
+  const folder = await dataFolder(f);
+  return { f: folder, th: await upload(`thumb-${key}.jpg`, new Uint8Array(bytes), 'image/jpeg', folder, null) };
+}
+
+/** Ada perubahan sejak pts? Pesan catatan lain (antrean pindahan, dsb.) tidak dihitung. */
+async function changed(since, f) {
+  if (f) dataF = f;
+  if (!since) return { changed: true, pts: await pts() };
+  let cur = since;
+  for (let i = 0; i < 20; i++) {
+    const r = await client.invoke(new Api.updates.GetChannelDifference({ channel: inputChannel, filter: new Api.ChannelMessagesFilterEmpty(), pts: cur, limit: 100, force: true }));
+    if (r instanceof Api.updates.ChannelDifferenceEmpty) return { changed: false, pts: r.pts };
+    if (r instanceof Api.updates.ChannelDifferenceTooLong) return { changed: true, pts: await pts() };
+    const msgs = [...(r.newMessages || []), ...(r.otherUpdates || []).map((u) => u.message).filter(Boolean)];
+    const del = (r.otherUpdates || []).filter((u) => u instanceof Api.UpdateDeleteChannelMessages).flatMap((u) => u.messages || []);
+    // perubahan di folder data AniDrive sendiri (riwayat, thumbnail) tidak perlu membaca ulang daftar judul
+    const rel = (m) => { const meta = parseMeta(m.message); return !!meta && !(dataF && (meta.p === dataF || meta.id === dataF)); };
+    if (msgs.some(rel) || del.some((id) => !known.size || known.has(id))) return { changed: true, pts: await pts() };
+    cur = r.pts;
+    if (r.final) return { changed: false, pts: cur };
+  }
+  return { changed: true, pts: await pts() };
+}
+
+// ---------- isi file ----------
+async function ensureDocs(g, force) {
+  const miss = force ? g : g.filter((id) => !docs.has(id));
+  if (miss.length) {
+    const ms = await client.getMessages(peer, { ids: miss });
+    for (const m of ms) if (m?.media?.document) docs.set(m.id, { doc: m.media.document, msg: m });
+  }
+  return g.map((id) => {
+    const x = docs.get(id);
+    if (!x) { const e = new Error('File sudah tidak ada di Awanku Drive'); e.status = 404; throw e; }
+    return { msgId: id, size: Number(x.doc.size) };
+  });
+}
+const cache = new Map();
+async function fetchChunk(msgId, offset) {
+  for (let a = 0; ; a++) {
+    const d = docs.get(msgId).doc;
+    try {
+      const sender = await client.getSender(d.dcId);
+      const r = await client.invokeWithSender(new Api.upload.GetFile({
+        location: new Api.InputDocumentFileLocation({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference, thumbSize: '' }),
+        offset: bigInt(offset), limit: CHUNK, precise: false,
+      }), sender);
+      return new Uint8Array(r.bytes);
+    } catch (e) {
+      if (e.errorMessage === 'FILE_REFERENCE_EXPIRED' && a < 2) { await ensureDocs([msgId], true); continue; }
+      if (e.seconds) { await sleep(e.seconds * 1000 + 300); continue; }
+      if (isLost(e) || a >= 5) throw e;
+      await sleep(700 * (a + 1));
+    }
+  }
+}
+function chunk(msgId, offset) {
+  const key = `${msgId}:${offset}`;
+  if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
+  const p = fetchChunk(msgId, offset);
+  p.catch(() => cache.delete(key));
+  cache.set(key, p);
+  while (cache.size > 24) cache.delete(cache.keys().next().value);
+  return p;
+}
+async function readRange({ g, start, end }) {
+  const parts = await ensureDocs(g);
+  const size = parts.reduce((a, p) => a + p.size, 0);
+  if (start >= size) return { buf: new Uint8Array(0), size };
+  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 4, chunk: CHUNK });
+  return { buf, size };
+}
+async function thumb({ g, tm }) {
+  if (tm) {
+    const [m] = await client.getMessages(peer, { ids: [tm] });
+    if (m?.media?.photo) { const b = await client.downloadMedia(m, {}); if (b?.length) return new Uint8Array(b); }
+  }
+  await ensureDocs(g.slice(0, 1));
+  const x = docs.get(g[0]);
+  const sizes = (x.doc.thumbs || []).filter((t) => !(t instanceof Api.PhotoStrippedSize) && !(t instanceof Api.PhotoPathSize));
+  if (!sizes.length) { const e = new Error('Tidak ada gambar kecil'); e.status = 404; throw e; }
+  const b = await client.downloadMedia(x.msg, { thumb: sizes[sizes.length - 1] });
+  if (!b?.length) { const e = new Error('Tidak ada gambar kecil'); e.status = 404; throw e; }
+  return new Uint8Array(b);
+}
+
+const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, statePut, thumbPut };
+const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
+const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
+
+self.onmessage = async (ev) => {
+  const m = ev.data || {};
+  if (m.t === 'call') {
+    try {
+      if (!FN[m.fn]) throw new Error('fungsi tidak dikenal');
+      if (m.fn !== 'init' && !client) throw new Error('Belum tersambung');
+      post({ t: 'ret', id: m.id, ok: true, val: await FN[m.fn](...(m.args || [])) });
+    } catch (e) {
+      if (isLost(e)) emit('lost', e.errorMessage);
+      post({ t: 'ret', id: m.id, ok: false, err: errOut(e) });
+    }
+  } else if (m.t === 'range') {
+    // dari service worker (lewat halaman), dijawab langsung di port
+    const port = ev.ports[0];
+    try {
+      if (!client || !peer) throw new Error('Awanku Drive belum tersambung');
+      if (m.th) { const b = await thumb(m); const buf = out(b); port.postMessage({ ok: true, buf, size: b.byteLength, mime: 'image/jpeg' }, [buf]); return; }
+      const r = await readRange(m);
+      const buf = out(r.buf);
+      port.postMessage({ ok: true, buf, size: r.size, mime: m.m || '' }, [buf]);
+    } catch (e) {
+      if (isLost(e)) emit('lost', e.errorMessage);
+      port.postMessage({ ok: false, err: e?.message || String(e), status: e?.status || 502 });
+    }
+  }
+};
