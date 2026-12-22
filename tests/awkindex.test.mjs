@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { buildIndex, findRoot, subtree, parseMeta, dataOf } from '../tgsrc/awkindex.mjs';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange } from '../tgsrc/awkindex.mjs';
 import { html, extractConst } from './_util.mjs';
 
 const cap = (meta) => `${meta.k === 'd' ? '📁 ' : ''}${meta.n}\n\n#awkdrive ${JSON.stringify(meta)}`;
@@ -107,4 +107,40 @@ test('folder AniDrive Data: riwayat terbaru dan thumbnail per episode, tidak ter
   assert.equal(d.st.id, 's2');
   assert.deepEqual(Object.keys(d.th), ['awk_ep1']);
   assert.equal(dataOf(buildIndex(channel())), null);
+});
+
+// Cek perubahan murah: unggahan lain di Awanku Drive (pindahan dari Google, foto HP) tidak memicu baca ulang seluruh channel
+test('relChange: hanya item/folder AniDrive yang dikenal yang dihitung', () => {
+  const ids = new Set(['root', 'catA', 'ser1', 'ep1']);
+  const o = { dataF: 'data', ids };
+  assert.equal(relChange({ id: 'x9', k: 'f', p: 'aplikasi', n: 'setup.exe' }, o), false, 'file di folder lain');
+  assert.equal(relChange({ id: 'x8', k: 'd', p: 'root', n: 'Foto' }, o), true, 'folder baru di root AniDrive');
+  assert.equal(relChange({ id: 'ep9', k: 'f', p: 'ser1', n: 'Ep 09.mkv' }, o), true, 'episode baru di folder judul');
+  assert.equal(relChange({ id: 'ep1', k: 'f', p: 'sampah', n: 'Ep 01.mkv', t: true }, o), true, 'episode dipindah/dibuang');
+  assert.equal(relChange({ id: 'th1', k: 'f', p: 'data', n: 'thumb-ep1.jpg' }, o), false, 'thumbnail AniDrive sendiri');
+  assert.equal(relChange({ id: 'nw', k: 'd', p: 'root', n: 'AniDrive' }, { dataF: 'data', ids: new Set(['zz']) }), true, 'folder AniDrive baru');
+  assert.equal(relChange(null, o), false);
+  assert.equal(relChange({ id: 'x9', k: 'f', p: 'lain' }, { dataF: 'data', ids: null }), true, 'tanpa daftar: perilaku lama');
+  assert.equal(relChange({ id: 'x9', k: 'f', p: 'data' }, { dataF: 'data', ids: null }), false);
+});
+
+test('drvChanged mengirim id yang dikenal (tanpa awk_) dan id pesannya ke worker', async () => {
+  const src = html();
+  const i = src.indexOf('async function drvChanged(');
+  const code = src.slice(i, src.indexOf('\n// dipakai saat buka app', i));
+  const calls = [];
+  const env = {
+    cFD: ['awk_root', 'awk_catA'], SA: [{ id: 'awk_ser1', cover: 'awk_cov', eps: [{ id: 'awk_ep1', subs: [{ id: 'awk_sub1' }] }] }], BN: [],
+    isAwk: () => true, isAwkId: (id) => /^awk_/.test(id), tgStart: async () => 'ok', ld: () => ({ f: 'data' }), sv: () => {},
+    AWM: { awk_ep1: { g: [11, 12] }, awk_cov: { g: [13] } }, awPts: 5,
+    tgCall: async (...a) => { calls.push(a); return { changed: false, pts: 7 }; },
+  };
+  const f = new Function(...Object.keys(env), code + '\nreturn drvChanged;')(...Object.values(env));
+  assert.equal(await f(), false);
+  const [name, pts, dataF, ids, mids] = calls[0];
+  assert.equal(name, 'changed');
+  assert.equal(pts, 5);
+  assert.equal(dataF, 'data');
+  assert.deepEqual(new Set(ids), new Set(['root', 'catA', 'ser1', 'cov', 'ep1', 'sub1']));
+  assert.deepEqual(new Set(mids), new Set([11, 12, 13]));
 });
