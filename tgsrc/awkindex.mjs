@@ -153,6 +153,22 @@ export function dataPlan(items, rootId) {
   return { target: target.id, moves };
 }
 
+/**
+ * Folder "AniDrive Data" untuk menyimpan, dari folder hasil pencarian (meta keterangan, urutan bebas), sebelum daftar
+ * lengkap terbaca. Urutan: yang ada di dalam folder sumber AniDrive (rootF), lalu f yang diingat halaman, lalu yang
+ * paling lama. Hasil { id } (pakai folder itu), { create: rootF } (buat baru di folder sumber), atau null: folder
+ * sumber belum diketahui, jadi jangan membuat folder di Drive Saya (root).
+ */
+export function pickDataFolder(metas, rootF, f) {
+  const fs = (metas || []).filter((x) => x && x.k === 'd' && !x.t && !x.vh && String(x.n || '').trim().toLowerCase() === DATA_NAME.toLowerCase());
+  fs.sort((a, b) => (!!rootF && b.p === rootF) - (!!rootF && a.p === rootF) || (!!f && b.id === f) - (!!f && a.id === f) || (a.cr || 0) - (b.cr || 0));
+  // folder data yang bukan di folder sumber tetap dipakai (bukan membuat kembaran); baca daftar berikutnya memindahkannya
+  if (fs[0]) return { id: fs[0].id };
+  if (f) return { id: f };
+  if (rootF) return { create: rootF };
+  return null;
+}
+
 /** { f: id folder, st: file riwayat terbaru | null, th: { id episode: file } } atau null kalau foldernya belum ada. */
 export function dataOf(items, rootId = '') {
   const plan = dataPlan(items, rootId);

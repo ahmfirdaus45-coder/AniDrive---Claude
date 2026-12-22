@@ -8,7 +8,7 @@ import { computeCheck } from 'telegram/Password';
 import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
-import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, DATA_NAME, STATE_NAME } from './awkindex.mjs';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, pickDataFolder, DATA_NAME, STATE_NAME } from './awkindex.mjs';
 import { readSpan, floodDelay } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
@@ -146,18 +146,21 @@ const caption = (meta) => `${meta.k === 'd' ? '📁 ' : ''}${short(meta.n || '',
 // di dalam folder sumber AniDrive (bukan di Drive Saya).
 let dataFP = null;
 function dataFolder(f, root) {
-  if (f) return Promise.resolve((dataF = f));
-  if (dataF) return Promise.resolve(dataF);
   if (root) rootF = root;
+  if (dataF) return Promise.resolve(dataF);
+  // Belum membaca daftar di sesi ini: f dari halaman bisa folder kembar lama di Drive Saya, jadi cari dulu dan utamakan
+  // folder data di dalam folder sumber AniDrive. Folder baru hanya dibuat di dalam folder sumber, tidak pernah di root.
   if (!dataFP) dataFP = (async () => {
+    let metas = [];
     try {
       const ms = await client.getMessages(peer, { search: DATA_NAME, limit: 30 });
-      const fs = ms.map((m) => parseMeta(m?.message)).filter((x) => x && x.k === 'd' && !x.t && !x.vh && String(x.n || '').trim().toLowerCase() === DATA_NAME.toLowerCase());
-      fs.sort((a, b) => (b.p === rootF) - (a.p === rootF) || (a.cr || 0) - (b.cr || 0));
-      if (fs[0]) return (dataF = fs[0].id);
-    } catch (e) { if (isLost(e)) throw e; }
+      metas = ms.map((m) => parseMeta(m?.message));
+    } catch (e) { if (isLost(e)) throw e; if (f) return (dataF = f); throw e; }
+    const pick = pickDataFolder(metas, rootF, f);
+    if (!pick) throw new Error('Folder sumber AniDrive belum terbaca, data disimpan nanti');
+    if (pick.id) return (dataF = pick.id);
     const now = Date.now();
-    const meta = { id: rid(), k: 'd', n: DATA_NAME, p: rootF || 'root', st: false, t: false, cr: now, e: now };
+    const meta = { id: rid(), k: 'd', n: DATA_NAME, p: pick.create, st: false, t: false, cr: now, e: now };
     await client.invoke(new Api.messages.SendMessage({ peer, message: caption(meta), randomId: generateRandomLong() }));
     return (dataF = meta.id);
   })().finally(() => { dataFP = null; });

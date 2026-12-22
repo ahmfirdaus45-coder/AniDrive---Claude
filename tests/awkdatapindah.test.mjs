@@ -65,7 +65,7 @@ test('worker: folder data dibuat sekali, dicari dulu, dibuat di folder sumber; s
   const w = read('tgsrc/worker.js');
   assert.match(w, /if \(!dataFP\) dataFP = \(async \(\) => \{/);
   assert.match(w, /getMessages\(peer, \{ search: DATA_NAME/);
-  assert.match(w, /p: rootF \|\| 'root'/);
+  assert.match(w, /p: pick\.create/);
   assert.match(w, /await placeData\(items, root\.id, texts\)/);
   assert.match(w, /subtree\(items, root\.id, data\?\.f \|\| ''\)/);
   const h = read('index.html');
