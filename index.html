@@ -1431,6 +1431,8 @@ ev.sort((p,q)=>p.s-q.s);return{hd,ev}}
 // SRT/WebVTT di MKV: tag HTML sederhana diubah ke tag ASS
 const srtAss=x=>String(x).replace(/\r/g,'').replace(/<(\/?)([ibu])>/gi,(m,c,t)=>`{\\${t.toLowerCase()}${c?0:1}}`).replace(/<[^>]*>/g,'').replace(/\n/g,'\\N');
 // satu baris teks ASS -> potongan teks + gaya. Tag yang tidak didukung (animasi, gambar vektor, karaoke) diabaikan.
+// baris tanpa \pos dengan perataan sama masuk satu kotak dan ditumpuk (dulu dipisah per margin, jadi gaya berbeda margin saling menimpa)
+const assBox=an=>'a'+an;
 function assLine(tx,st,wr){let an=st.an,pos=null,draw=0,cur={};const seg=[];
 for(const p of String(tx).split(/(\{[^}]*\})/)){if(!p)continue;
 if(p[0]==='{'&&p.endsWith('}')){for(const g of p.slice(1,-1).split('\\').slice(1)){const t=g.trim();let m;
@@ -1454,7 +1456,7 @@ function mkAuto(){if(!MK?.meta||!subOn||subCur||MK.tr)return;const n=mkPick(MK.m
 function mkUse(n,tr){clearSubs();if(!MK?.meta)return;const t=MK.meta.tr.find(x=>x.n===n);if(!t||t.t==='img')return;MK.tr=n;MK.trOn=tr&&!mkIsId(t)?1:0;MK.hd=t.t==='ass'?assHead(t.p):{x:384,y:288,wr:0,st:{}};MK.dirty=1;MK.key='';if(MK.trOn)mkTrStart();asubDraw()}
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(!d||!MK||d.id!==MK.id)return;
 if(d.type==='mkvhead'&&d.meta){mkMeta[d.id]=d.meta;const had=!!MK.meta;MK.meta=d.meta;if(!had)mkAuto();if($('ppanel').classList.contains('on')&&$('ppanel').querySelector('[data-sub]'))subPanel()}
-else if(d.type==='mkvsub'&&Array.isArray(d.ev)){for(const x of d.ev){let m=MK.ev.get(x.n);if(!m)MK.ev.set(x.n,m=new Map());m.set(x.s+'|'+x.x,x);if(MK.trOn&&x.n===MK.tr)mkTrQ(mkPlain(mkRawTx(x)))}MK.dirty=1;asubDraw()}});
+else if(d.type==='mkvsub'&&Array.isArray(d.ev)){for(const x of d.ev){let m=MK.ev.get(x.n);if(!m)MK.ev.set(x.n,m=new Map());m.set(x.s+'|'+x.x,x);if(MK.trOn&&x.n===MK.tr)mkTrQ(mkPlain(mkTrSrc(x)))}MK.dirty=1;asubDraw()}});
 function mkList(){if(MK.fixed||!MK.dirty)return MK.arr;MK.dirty=0;const t=MK.meta?.tr.find(x=>x.n===MK.tr),ass=t?.t==='ass';
 const a=[...(MK.ev.get(MK.tr)?.values()||[])].sort((p,q)=>p.s-q.s);MK.arr=a.map((x,i)=>{let j=i+1;while(j<a.length&&a[j].s<=x.s)j++;const nx=a[j];const e=x.d!=null&&x.d>0?x.s+x.d:Math.min(nx?nx.s:x.s+4000,x.s+8000);return Object.assign(ass?mkAssEv(x.x):{ro:i,l:0,st:'',ml:0,mr:0,mv:0,tx:srtAss(x.x)},{s:x.s,e})});return MK.arr}
 // Terjemahan otomatis subtitel bawaan MKV ke Indonesia. Baris datang bertahap saat video dibaca (service worker), jadi
@@ -1462,6 +1464,9 @@ const a=[...(MK.ev.get(MK.tr)?.values()||[])].sort((p,q)=>p.s-q.s);MK.arr=a.map(
 // tampil. Selama belum selesai, baris asli yang tampil. Hasil disimpan di HP per video (cache ad-subtr), jadi menonton
 // lagi tidak menerjemahkan ulang. Tag ASS di awal baris (posisi, miring) dipertahankan.
 const MKT={id:'',v:0,map:new Map(),q:new Set(),busy:0,t:0,st:0,fail:0,dirty:0};
+// lirik lagu (karaoke \k, gaya Romaji/Kanji/Kara) dibiarkan asli: diterjemahkan malah jadi baris ganda yang menimpa terjemahan lagunya
+const mkSong=ev=>/\\k[fo]?\d/i.test(ev.tx||'')||/kara|romaji|kanji|japanese|\bjpn?\b/i.test(ev.st||'');
+const mkTrSrc=x=>{const t=MK?.meta?.tr.find(y=>y.n===x.n);if(t?.t!=='ass')return srtAss(x.x);const ev=mkAssEv(x.x);return mkSong(ev)?'':ev.tx};
 const mkRawTx=x=>{const t=MK?.meta?.tr.find(y=>y.n===x.n);return t?.t==='ass'?mkAssEv(x.x).tx:srtAss(x.x)};
 const mkPlain=tx=>String(tx||'').replace(/\{[^}]*\}/g,'').replace(/\\[Nn]/g,' ⏎ ').replace(/\\h/g,' ').replace(/\s+/g,' ').trim();
 function mkTrText(tx){const p=mkPlain(tx);if(!p)return tx;const r=MKT.map.get(p);if(r==null){mkTrQ(p);return tx}const lead=(/^(?:\{[^}]*\})*/.exec(tx)||[''])[0];
@@ -1470,7 +1475,7 @@ function mkTrStart(){if(!MK)return;if(MKT.id!==MK.id){if(MKT.dirty){clearTimeout
 const put=o=>{if(o&&MKT.id===id){for(const[k,v]of Object.entries(o))if(!MKT.map.has(k))MKT.map.set(k,v);MKT.v++;if(MK){MK.key='';asubDraw()}}};
 caches.open('ad-subtr').then(c=>c.match('/trmk/'+id)).then(r=>r&&r.json()).then(put).catch(()=>{});
 if(isAwkId(id))awkTrGet('trmk-'+id+'.json').then(t=>{try{put(t&&JSON.parse(t))}catch(e){}})}
-for(const x of MK.ev.get(MK.tr)?.values()||[])mkTrQ(mkPlain(mkRawTx(x)))}
+for(const x of MK.ev.get(MK.tr)?.values()||[])mkTrQ(mkPlain(mkTrSrc(x)))}
 function mkTrQ(p){if(!p||MKT.map.has(p)||MKT.q.has(p)||MKT.fail>3)return;MKT.q.add(p);clearTimeout(MKT.t);MKT.t=setTimeout(mkTrRun,200)}
 async function mkTrRun(){if(MKT.busy)return;MKT.busy=1;try{while(MKT.q.size&&MKT.fail<=3){const id=MKT.id,arr=[];let len=0;for(const p of MKT.q){if(arr.length&&(arr.length>=80||len+p.length>3800))break;arr.push(p);len+=p.length+1}
 arr.forEach(p=>MKT.q.delete(p));let res;try{res=await trLines(arr)}catch(e){if(++MKT.fail>3){MKT.q.clear();if(MK?.trOn)toast('Subtitel gagal diterjemahkan, pakai subtitel asli');break}arr.forEach(p=>MKT.q.add(p));await new Promise(r=>setTimeout(r,1500*MKT.fail));continue}
@@ -1485,14 +1490,14 @@ const t=V.currentTime*1000,act=mkList().filter(x=>x.s<=t&&t<x.e),land=$('player'
 const key=`${w|0}x${h|0}|${ctl}|${subSt.sz}|${subSt.pos}|${MK.trOn?MKT.v+subSt.lang:''}|`+act.map(x=>x.s+':'+x.ro).join(',');if(key===MK.key)return;MK.key=key;
 Object.assign(o.style,{display:'block',left:(W-w)/2+'px',top:(H-h)/2+'px',width:w+'px',height:h+'px'});o.textContent='';if(!act.length)return;
 const hd=MK.hd,sx=w/hd.x,k=h/hd.y,up=ctl?h*(land?.15:.2):subSt.pos==='up'?h*.07:0,box={};
-for(const ev of act.sort((p,q)=>p.l-q.l||p.ro-q.ro)){const st=hd.st[ev.st]||hd.st.default||Object.values(hd.st)[0]||ASS_DEF,ln=assLine(MK.trOn?mkTrText(ev.tx):ev.tx,st,hd.wr);if(!ln.seg.length)continue;
+for(const ev of act.sort((p,q)=>p.l-q.l||p.ro-q.ro)){const st=hd.st[ev.st]||hd.st.default||Object.values(hd.st)[0]||ASS_DEF,ln=assLine(MK.trOn&&!mkSong(ev)?mkTrText(ev.tx):ev.tx,st,hd.wr);if(!ln.seg.length)continue;
 const el=document.createElement('div');el.className='al';el.style.zIndex=ev.l;const col=(ln.an-1)%3,row=ln.an>6?0:ln.an>3?1:2;el.style.textAlign=['left','center','right'][col];
 for(const s of ln.seg){if(s.br){el.appendChild(document.createElement('br'));continue}const g=s.g,sp=document.createElement('span');sp.textContent=s.t;
 const ol=g.ol*k,sh=g.sh*k;Object.assign(sp.style,{fontFamily:`"${g.fn}",sans-serif`,fontSize:(g.fs*k*mul).toFixed(1)+'px',fontWeight:g.b?'700':'400',fontStyle:g.i?'italic':'normal',textDecoration:[g.u?'underline':'',g.s?'line-through':''].join(' ').trim()||'none',color:g.c1,visibility:g.hide?'hidden':'visible'});
 if(g.bs===3){sp.style.background=g.c3;sp.style.padding=`0 ${ol.toFixed(1)}px`;sp.style.boxDecorationBreak='clone';sp.style.webkitBoxDecorationBreak='clone';sp.style.textShadow='none'}else sp.style.textShadow=assShadow(ol,sh,g.c3,g.c4);el.appendChild(sp)}
 if(ln.pos){Object.assign(el.style,{position:'absolute',left:ln.pos[0]*sx+'px',top:ln.pos[1]*k+'px',whiteSpace:'pre',transform:`translate(${[0,-50,-100][col]}%,${[0,-50,-100][row]}%)`});o.appendChild(el);continue}
-const ml=(ev.ml||st.ml)*sx,mr=(ev.mr||st.mr)*sx,mv=(ev.mv||st.mv)*k,bk=ln.an+'|'+(ml|0)+'|'+(mr|0)+'|'+(mv|0);let a=box[bk];
-if(!a){a=box[bk]=document.createElement('div');a.className='ab';Object.assign(a.style,{left:ml+'px',right:mr+'px',alignItems:['flex-start','center','flex-end'][col],justifyContent:['flex-start','center','flex-end'][row]});if(row===2){a.style.bottom=mv+up+'px';a.style.flexDirection='column-reverse'}else if(row===0)a.style.top=mv+'px';else{a.style.top='0';a.style.bottom='0'}o.appendChild(a)}
+const ml=(ev.ml||st.ml)*sx,mr=(ev.mr||st.mr)*sx,mv=(ev.mv||st.mv)*k,bk=assBox(ln.an);let a=box[bk];el.style.marginLeft=ml+'px';el.style.marginRight=mr+'px';
+if(!a){a=box[bk]=document.createElement('div');a.className='ab';Object.assign(a.style,{left:'0',right:'0',alignItems:['flex-start','center','flex-end'][col],justifyContent:['flex-start','center','flex-end'][row]});if(row===2){a.style.bottom=mv+up+'px';a.style.flexDirection='column-reverse'}else if(row===0)a.style.top=mv+'px';else{a.style.top='0';a.style.bottom='0'}o.appendChild(a)}
 a.appendChild(el)}}
 {let raf=0;const loop=()=>{raf=0;asubDraw();if(MK?.tr&&!V.paused)raf=requestAnimationFrame(loop)};const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
 ['play','playing','seeked','pause','timeupdate','loadedmetadata'].forEach(ev=>V.addEventListener(ev,kick));try{new ResizeObserver(()=>{if(MK)MK.key='';kick()}).observe($('vbox'))}catch(x){}
