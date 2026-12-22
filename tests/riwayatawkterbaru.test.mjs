@@ -72,5 +72,5 @@ test('worker: stateLatest terdaftar, potongan file berkunci id dokumen, versi wo
   assert.match(w, /getMessages\(peer, \{ search: STATE_NAME/);
   assert.match(w, /const key = `\$\{msgId\}:\$\{docs\.get\(msgId\)\?\.doc\?\.id\}:\$\{offset\}`/);
   assert.match(read('tg-worker.js'), /stateLatest/);
-  assert.match(src, /new Worker\('\/tg-worker\.js\?v=3'\)/);
+  assert.match(src, /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });

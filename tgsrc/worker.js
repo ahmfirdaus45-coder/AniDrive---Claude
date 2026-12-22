@@ -9,7 +9,7 @@ import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
 import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, DATA_NAME, STATE_NAME } from './awkindex.mjs';
-import { readSpan } from './span.mjs';
+import { readSpan, floodDelay } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
 const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
@@ -250,7 +250,12 @@ async function fetchChunk(msgId, offset) {
       return new Uint8Array(r.bytes);
     } catch (e) {
       if (e.errorMessage === 'FILE_REFERENCE_EXPIRED' && a < 2) { await ensureDocs([msgId], true); continue; }
-      if (e.seconds) { await sleep(e.seconds * 1000 + 300); continue; }
+      if (e.seconds) {
+        const ms = floodDelay(e, a);
+        if (ms < 0) { e.status = 429; e.message = `Telegram meminta menunggu ${e.seconds} detik. Coba putar lagi nanti.`; throw e; }
+        await sleep(ms);
+        continue;
+      }
       if (isLost(e) || a >= 5) throw e;
       await sleep(700 * (a + 1));
     }
