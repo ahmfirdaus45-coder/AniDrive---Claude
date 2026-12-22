@@ -9,7 +9,7 @@ import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
 import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, pickDataFolder, DATA_NAME, STATE_NAME } from './awkindex.mjs';
-import { readSpan, floodDelay, isEdge, edgeLast } from './span.mjs';
+import { readSpan, floodDelay, isEdge, edgeLast, makeSched } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
 const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
@@ -362,32 +362,46 @@ async function fetchChunk(msgId, offset) {
 // Potongan awal & akhir video (header, indeks Cues MKV / moov MP4 yang sering di ujung file) disimpan di HP
 // (Cache Storage "ad-awkedge", berkunci id dokumen), jadi memutar ulang / episode yang sudah disiapkan tidak menunggu
 // Telegram lagi untuk bagian yang dibaca pemutar sebelum gambar pertama muncul.
-const EDGE = 'ad-awkedge', EDGE_MAX = 90;
-async function edgeLoad(msgId, offset) {
+const EDGE = 'ad-awkedge', EDGE_MAX = 120;
+// Potongan pertama tiap permintaan pemutar (keep: awal putar, posisi lanjut tonton, lompat waktu) juga disimpan, jadi
+// kalau Android menutup AniDrive di latar belakang dan halaman dimuat ulang, penyiapan yang sama tidak mengunduh lagi.
+async function edgeLoad(msgId, offset, keep) {
   const d = docs.get(msgId)?.doc;
-  if (!d || typeof caches === 'undefined' || !isEdge(offset, Number(d.size), CHUNK)) return fetchChunk(msgId, offset);
+  if (!d || typeof caches === 'undefined') return fetchChunk(msgId, offset);
   const key = `https://awk.edge/${d.id}/${offset}`;
   try { const c = await caches.open(EDGE), r = await c.match(key); if (r) return new Uint8Array(await r.arrayBuffer()); } catch {}
+  if (!keep && !isEdge(offset, Number(d.size), CHUNK)) return fetchChunk(msgId, offset);
   const b = await fetchChunk(msgId, offset);
   const copy = b.slice(); // salinan dulu: buffer potongan bisa dipindah (transfer) ke service worker sebelum tersimpan
   (async () => { try { const c = await caches.open(EDGE); await c.put(key, new Response(copy)); const ks = await c.keys(); for (let i = 0; i < ks.length - EDGE_MAX; i++) await c.delete(ks[i]); } catch {} })();
   return b;
 }
-function chunk(msgId, offset) {
+const sched = makeSched(3), jobs = new Map();
+function chunk(msgId, offset, prio = 1) {
   // id dokumen ikut jadi kunci: pesan yang diedit (riwayat dari HP/PC lain) berisi dokumen baru, potongan lama tidak dipakai lagi
   const key = `${msgId}:${docs.get(msgId)?.doc?.id}:${offset}`;
-  if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
-  const p = edgeLoad(msgId, offset);
-  p.catch(() => cache.delete(key));
+  if (cache.has(key)) { sched.bump(jobs.get(key), prio); const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
+  const j = sched.add(prio, () => edgeLoad(msgId, offset, j.prio === 0));
+  const p = j.p;
+  j.onDrop = () => { cache.delete(key); jobs.delete(key); };
+  jobs.set(key, j);
+  p.then(() => jobs.delete(key), () => { jobs.delete(key); if (cache.get(key) === p) cache.delete(key); });
   cache.set(key, p);
   while (cache.size > 24) cache.delete(cache.keys().next().value);
   return p;
 }
-async function readRange({ g, start, end }) {
+let curSid = 0;
+async function readRange({ g, start, end, pr, sid }) {
+  // sid = nomor permintaan pemutar di service worker. Aliran lama yang masih dibaca browser sesudah ada permintaan
+  // baru (indeks di ujung file, lompat waktu) diberi prioritas di bawah aliran terbaru.
+  if (pr === 0 && sid) curSid = sid;
+  const prio = pr === 0 ? 0 : sid && curSid && sid < curSid ? 1.5 : 1;
+  // permintaan baru dari pemutar (lompat/indeks di ujung file): baca-duluan lama yang belum terkirim dibuang
+  if (prio === 0) sched.drop((j) => j.prio >= 2);
   const parts = await ensureDocs(g);
   const size = parts.reduce((a, p) => a + p.size, 0);
   if (start >= size) return { buf: new Uint8Array(0), size };
-  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 4, chunk: CHUNK });
+  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off, pp) => chunk(parts[pi].msgId, off, pp ?? prio), { prefetch: 4, chunk: CHUNK, prio });
   return { buf, size };
 }
 /**
@@ -401,7 +415,8 @@ async function warm({ g }) {
   const d = docs.get(parts[0].msgId).doc;
   await client.getSender(d.dcId);
   const last = parts[parts.length - 1];
-  await Promise.all([chunk(parts[0].msgId, 0), last.size > CHUNK ? chunk(last.msgId, edgeLast(last.size, CHUNK)) : null]);
+  // prioritas terendah: tidak menghalangi video yang sedang diputar; dinaikkan otomatis kalau pemutar memintanya
+  await Promise.all([chunk(parts[0].msgId, 0, 2), last.size > CHUNK ? chunk(last.msgId, edgeLast(last.size, CHUNK), 2) : null]);
   return { dc: d.dcId };
 }
 async function thumb({ g, tm }) {

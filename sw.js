@@ -123,6 +123,7 @@ async function fromOffline(id, req) {
 // Service worker tidak bisa bicara dengan Telegram sendiri (login & koneksi ada di halaman). Tiap potongan diminta ke
 // halaman lewat MessageChannel; halaman meneruskannya ke Web Worker Telegram yang menjawab langsung di port itu.
 const AWK_IMG = 'ad-awkimg', AWK_CH = 1048576, AWK_MAX = 16 * 1048576, AWK_IMG_MAX = 400;
+let awkSid = 0;
 async function awkClient(e) {
   if (e.clientId) { const c = await self.clients.get(e.clientId); if (c) return c; }
   const all = await self.clients.matchAll({ type: 'window' });
@@ -170,13 +171,14 @@ async function awkServe(e, id, th) {
       if (img) e.waitUntil(awkKeep(key, r.clone()));
       return r;
     }
-    const q = awkRange(rg);
+    const q = awkRange(rg), sid = ++awkSid;
     let a = q && q.a != null ? q.a : 0;
-    if (q && q.tail != null) a = Math.max(0, (await awkAsk(c, { id, start: 0, end: 0 })).size - q.tail);
+    if (q && q.tail != null) a = Math.max(0, (await awkAsk(c, { id, start: 0, end: 0, pr: 0 })).size - q.tail);
     const want = q && q.b != null ? q.b : Infinity;
     // potongan pertama berhenti di batas potongan Telegram (1 MB): mulai di tengah file (lanjut tonton, geser waktu)
     // cukup menunggu satu potongan, bukan dua
-    const first = await awkAsk(c, { id, start: a, end: Math.min(want, a - (a % AWK_CH) + AWK_CH - 1) });
+    // pr 0: potongan pertama permintaan baru didahulukan di antrean Telegram (lanjutan aliran pr 1, baca-duluan pr 2)
+    const first = await awkAsk(c, { id, start: a, end: Math.min(want, a - (a % AWK_CH) + AWK_CH - 1), pr: 0, sid });
     const size = first.size;
     if (a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
     // satu jawaban Range maks. 16 MB: browser otomatis meminta lanjutannya, dan lompat waktu tidak menunggu sisa potongan
@@ -192,7 +194,7 @@ async function awkServe(e, id, th) {
         let err;
         for (let t = 0; t < 3; t++) {
           try {
-            const d = await awkAsk(c, { id, start: pos, end: Math.min(b, pos + AWK_CH - 1) });
+            const d = await awkAsk(c, { id, start: pos, end: Math.min(b, pos + AWK_CH - 1), pr: 1, sid });
             if (!d.buf.byteLength) throw new Error('kosong');
             pos += d.buf.byteLength;
             ctl.enqueue(new Uint8Array(d.buf));

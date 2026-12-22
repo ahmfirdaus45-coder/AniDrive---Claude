@@ -22,7 +22,7 @@ test('worker: warm terdaftar, potongan tepi lewat cache HP', () => {
   const w = read('tgsrc/worker.js');
   assert.match(w, /async function warm\(\{ g \}\)/);
   assert.match(w, /await client\.getSender\(d\.dcId\)/);
-  assert.match(w, /const p = edgeLoad\(msgId, offset\);/);
+  assert.match(w, /edgeLoad\(msgId, offset, j\.prio === 0\)/);
   assert.match(w, /dataPut, warm \};/);
   assert.match(read('tg-worker.js'), /ad-awkedge/);
 });
@@ -32,7 +32,7 @@ test('halaman menyiapkan episode: detail judul, app siap, episode berikutnya', (
   assert.match(src, /setTimeout\(\(\)=>\{if\(curSid===id\)awkWarm\(nextEp\(s\)\)\},400\)/);
   assert.match(src, /setTimeout\(\(\)=>awkWarm\(awkWarmPick\(prog,epById,nextEp\)\),3000\)/);
   assert.match(src, /awkNxT=setTimeout\(\(\)=>\{if\(curE&&nxTarget\(\)\?\.e===T\.e\)awkWarm\(T\.e\)\},60000\)/);
-  assert.match(src, /new Worker\('\/tg-worker\.js\?v=10'\)/);
+  assert.match(src, /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });
 
 test('awkWarmPick: lanjutan judul terakhir ditonton, lewati yang disembunyikan & audio', () => {

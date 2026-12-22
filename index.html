@@ -623,7 +623,7 @@ const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://aw
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=10');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=11');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}
@@ -644,7 +644,7 @@ function tgLost(){localStorage.removeItem('lk2_tgs');TG.st=null;if(isAwk()&&!$('
 // service worker meminta potongan file Awanku Drive: port diteruskan ke worker, worker menjawab langsung
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
-tgStart().then(r=>{if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});tgW().postMessage({t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0},[p])})
+tgStart().then(r=>{if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});tgW().postMessage({t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0,pr:d.pr===0?0:1,sid:+d.sid||0},[p])})
 .catch(err=>p.postMessage({ok:false,status:err.status||503,err:err.message||String(err)}))});
 const awkMime=n=>/\.(jpe?g)$/i.test(n)?'image/jpeg':/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.gif$/i.test(n)?'image/gif':/\.txt$/i.test(n)?'text/plain':/\.mp4|\.m4v$/i.test(n)?'video/mp4':/\.mkv$/i.test(n)?'video/x-matroska':/\.webm$/i.test(n)?'video/webm':/\.mp3$/i.test(n)?'audio/mpeg':/\.m4a$/i.test(n)?'audio/mp4':'application/octet-stream';
 const awkIso=t=>t?new Date(t).toISOString():'';
@@ -1693,7 +1693,9 @@ function restoreNav(){if(restored||!S.length)return;restored=true;let n=null;try
 if(n.v==='cat'&&n.cat&&S.some(s=>s.cat===n.cat))showCat(n.cat);else if(n.v==='search'){$('q').value=n.q||'';show('search');$('q').blur()}else if(n.v==='list'||n.v==='clip')show(n.v);
 if(n.v!=='clip')setTimeout(()=>scrollTo(0,n.y||0),60);
 if(n.m&&S.some(s=>s.id===n.m)){openSeries(n.m);if(n.dt==='more'&&dtab!=='more'){dtab='more';redraw()}setTimeout(()=>{$('sheet').scrollTop=n.sy||0},60)}
-if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n.ao&&!n.p)mpOpen()}if(n.p&&epById(n.p).length)play(n.p)}
+if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n.ao&&!n.p)mpOpen()}if(n.p&&epById(n.p).length){play(n.p);if(wasDisc())toast('Android sempat menutup AniDrive di latar belakang. Video dilanjutkan')}}
+// halaman dimuat ulang karena Android/Chrome membuang AniDrive dari memori saat di latar belakang (bukan dari kode AniDrive)
+const wasDisc=()=>!!document.wasDiscarded;
 
 // ---------- boot ----------
 // ---------- metadata otomatis dari AniList (poster, sinopsis, genre, skor, tahun) berdasarkan nama folder ----------
@@ -2053,7 +2055,8 @@ addEventListener('pagehide',()=>saveA(1));
 // Di aplikasi, layar seharusnya penuh (gap ~0). Kalau status bar tetap tampil (gap besar) beberapa detik, muat ulang — itu yang memulihkan mode penuh.
 let chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''),ss=sessionStorage;
 const fix=()=>{if(!appNow()||document.hidden||document.fullscreenElement)return;const g=gap();if(g<=16){ss.setItem('lk2_rlc','0');return}if(typing()||(AE&&!A.paused))return;
-if(!fsMayReload(performance.now(),+(ss.getItem('lk2_rlc')||0))){armFs();return}ss.setItem('lk2_rlc',1);ss.setItem('lk2_rl',Date.now());saveNav();location.reload()};
+// pemutar terbuka / halaman baru dipulihkan sesudah dibuang Android: jangan muat ulang (penyiapan video mulai dari nol lagi)
+if(!fsMayReload(performance.now(),+(ss.getItem('lk2_rlc')||0))||$('player').classList.contains('on')||document.wasDiscarded){armFs();return}ss.setItem('lk2_rlc',1);ss.setItem('lk2_rl',Date.now());saveNav();location.reload()};
 // Sesudah app dibuka, balik dari aplikasi lain tidak lagi memuat ulang halaman (bikin "refresh" tiap kembali).
 // Status bar yang muncul lagi disembunyikan pada ketukan berikutnya lewat layar penuh, tanpa muat ulang.
 let fsArm=false;const armFs=()=>{const d=document.documentElement;if(fsArm||!d.requestFullscreen)return;fsArm=true;
