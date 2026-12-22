@@ -8,7 +8,7 @@ import { computeCheck } from 'telegram/Password';
 import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
-import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, DATA_NAME, STATE_NAME } from './awkindex.mjs';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, DATA_NAME, STATE_NAME } from './awkindex.mjs';
 import { readSpan, floodDelay } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
@@ -195,7 +195,18 @@ async function statePut({ text, f, st }) {
 }
 async function thumbPut({ key, bytes, f }) {
   const folder = await dataFolder(f);
-  return { f: folder, th: await upload(`thumb-${key}.jpg`, new Uint8Array(bytes), 'image/jpeg', folder, null) };
+  const name = `thumb-${key}.jpg`;
+  // HP/PC lain mungkin sudah membuat thumbnail episode ini sejak daftar terakhir dibaca: pakai itu, jangan unggah kembaran
+  try {
+    const ms = (await client.getMessages(peer, { search: name, limit: 10 })).filter((m) => m?.media?.document);
+    const have = latestFile(ms.map((m) => ({ msgId: m.id, text: m.message || '', ...docInfo(m) })), folder, name);
+    if (have) {
+      const m = ms.find((x) => x.id === have.g[0]);
+      docs.set(m.id, { doc: m.media.document, msg: m });
+      return { f: folder, th: have };
+    }
+  } catch (e) { if (isLost(e)) throw e; }
+  return { f: folder, th: await upload(name, new Uint8Array(bytes), 'image/jpeg', folder, null) };
 }
 
 /**
