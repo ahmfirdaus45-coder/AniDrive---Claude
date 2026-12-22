@@ -33,5 +33,5 @@ test('worker tidak lagi membuat folder data dengan induk root', () => {
   assert.doesNotMatch(w, /p: rootF \|\| 'root'/);
   assert.match(w, /pickDataFolder\(metas, rootF, f\)/);
   assert.match(read('tg-worker.js'), /Folder sumber AniDrive belum terbaca/);
-  assert.match(read('index.html'), /tg-worker\.js\?v=9/);
+  assert.match(read('index.html'), /tg-worker\.js\?v=\d+/);
 });

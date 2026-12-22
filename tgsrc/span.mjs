@@ -64,3 +64,8 @@ export function floodDelay(e, attempt) {
   if (!s) return 0;
   return s <= 30 && attempt < 3 ? s * 1000 + 300 : -1;
 }
+
+/** Potongan (offset kelipatan ch) yang termasuk tepi file: dua potongan awal atau potongan terakhir. */
+export function isEdge(offset, size, ch) { return offset < 2 * ch || offset >= size - ch; }
+/** Offset potongan terakhir file berukuran size. */
+export function edgeLast(size, ch) { return Math.max(0, Math.floor((size - 1) / ch) * ch); }
