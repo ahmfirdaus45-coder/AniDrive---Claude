@@ -623,7 +623,7 @@ const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://aw
 let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=6');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=7');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}
@@ -900,7 +900,7 @@ sv('lk2_prog',prog);sv('lk2_list',list);sv('lk2_listAt',listAt);sv('lk2_feat',fe
 let awkPushP=Promise.resolve();
 async function syncPush(keep){if(!syncOk||!(token||isAwk()))return;clearTimeout(syncT);syncT=0;const body=JSON.stringify({v:1,prog,list,listAt,feat,featAt,rate:rates,rateAt:ratesAt,clips:myc,clipsAt:mycAt,t:Date.now()});
 // Awanku: satu unggahan sekaligus (unggahan pertama membuat file; dua sekaligus bisa membuat file kembar)
-if(isAwk()){awkPushP=awkPushP.then(async()=>{try{const D=ld('lk2_awdata',{}),r=await tgCall('statePut',{text:body,f:D.f||'',st:D.st||null});sv('lk2_awdata',{...ld('lk2_awdata',{}),f:r.f,st:r.st})}catch(e){}});return awkPushP}
+if(isAwk()){awkPushP=awkPushP.then(async()=>{try{const D=ld('lk2_awdata',{}),r=await tgCall('statePut',{text:body,f:D.f||'',st:D.st||null,root:awRoot||''});sv('lk2_awdata',{...ld('lk2_awdata',{}),f:r.f,st:r.st})}catch(e){}});return awkPushP}
 try{if(syncId){const r=await fetch(`${UP}/${syncId}?uploadType=media`,{method:'PATCH',keepalive:!!keep&&body.length<60000,headers:{...auth(),'Content-Type':'application/json'},body});if(r.status===404){syncId=null;return syncPush()}}
 else{const b='ad'+Date.now(),mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:SYNC_NAME,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
 const r=await fetch(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{...auth(),'Content-Type':'multipart/related; boundary='+b},body:mp});if(r.ok)syncId=(await r.json()).id}}catch(e){}}
@@ -1876,7 +1876,7 @@ try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===
 const c=ld('lk2_cache',null);if(c?.S?.length&&$('app').hidden)showCached(c);
 if(token)fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j){user=j.email||j.name;if(j.email)sv('lk2_hint',j.email)}}).catch(()=>{}).finally(()=>{$('av').textContent=(who()||'?')[0].toUpperCase();aiCheck()});else $('av').textContent=(who()||'A')[0].toUpperCase();
 if(!tgOn()){if(S.length){showScr('app');tgLost()}else tgOpen();return}
-try{libChk=Date.now();topRunAll();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg);
+try{libChk=Date.now();topRunAll();const mv=!ld('lk2_awdmv',0),upd=await refreshLib(mv);if(mv)sv('lk2_awdmv',1);if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg);
 if(sessionStorage.getItem('lk2_awkok')){sessionStorage.removeItem('lk2_awkok');toast('Sekarang memutar dari Awanku Drive')}}
 catch(e){if(e.tg==='lost'||e.tg==='none'){if(!S.length)tgOpen('');else{showScr('app');tgLost()}return}if(!S.length)return tgOpen(e.noroot?'Folder AniDrive tidak ditemukan di Awanku Drive. Pastikan folder bernama AniDrive ada (bukan di sampah), lalu Coba lagi.':tgErr(e));
 toast(navigator.onLine===false?'Sedang offline. Menampilkan daftar tersimpan.':'Daftar belum bisa diperbarui. Menampilkan daftar tersimpan.')}}
@@ -2131,7 +2131,7 @@ const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\
 const r=await fetch(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{...auth(),'Content-Type':'multipart/related; boundary='+b},body});if(!r.ok)return;const fid=(await r.json()).id;THUMB[id]=fid;sv('lk2_thumbs',THUMB);
 const[s,e]=epById(id);if(e){e.thumb=dimg(fid);document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .th img`).forEach(im=>{im.src=e.thumb})}}
 // thumbnail ke Awanku Drive (AniDrive Data/thumb-<id episode>.jpg)
-async function thAwk(id,bytes){if(await tgStart()!=='ok')throw new Error('offline');const D=ld('lk2_awdata',{}),r=await tgCall('thumbPut',{key:id,bytes,f:D.f||''});sv('lk2_awdata',{...ld('lk2_awdata',{}),f:r.f});const v='awk_'+r.th.id;
+async function thAwk(id,bytes){if(await tgStart()!=='ok')throw new Error('offline');const D=ld('lk2_awdata',{}),r=await tgCall('thumbPut',{key:id,bytes,f:D.f||'',root:awRoot||''});sv('lk2_awdata',{...ld('lk2_awdata',{}),f:r.f});const v='awk_'+r.th.id;
 AWM[v]={g:r.th.g,s:r.th.s,m:'image/jpeg'};try{localStorage.setItem('lk2_awm',JSON.stringify(AWM))}catch(e){}THUMB[id]=v;sv('lk2_thumbs',THUMB);const[s,e]=epById(id);if(e){e.thumb=dimg(v);document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .th img`).forEach(im=>{im.src=e.thumb})}}
 // Thumbnail lama yang masih di Google Drive disalin sekali ke Awanku Drive (yang di Google Drive tidak dihapus). Butuh login Google masih aktif.
 let thCopyBusy=false;async function thCopy(){if(thCopyBusy||!isAwk()||!token||Date.now()>=tokExp||!navigator.onLine)return;const todo=Object.entries(THUMB).filter(([k,v])=>isAwkId(k)&&v&&!isAwkId(v));if(!todo.length)return;thCopyBusy=true;let n=0;

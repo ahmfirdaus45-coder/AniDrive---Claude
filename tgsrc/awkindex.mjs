@@ -94,11 +94,12 @@ export function findRoot(items, name = 'AniDrive') {
  *   file:   { id, k:'f', n, p, m, s, c, e, g:[id pesan per bagian], th?, tm?, d? }
  * p = id folder induk (root juga memakai id aslinya).
  */
-export function subtree(items, rootId) {
+export function subtree(items, rootId, skipId = '') {
   const out = [];
   for (const it of items.values()) {
     if (it.id === rootId || hidden(it) || it.broken) continue;
     const ch = chain(items, it);
+    if (skipId && (it.id === skipId || ch.some((x) => x.id === skipId))) continue; // folder data AniDrive bukan judul
     const at = ch.findIndex((x) => x.id === rootId);
     if (at < 0 || ch.slice(0, at).some(hidden)) continue;
     const m = it.meta;
@@ -118,9 +119,44 @@ export function subtree(items, rootId) {
 // Folder data AniDrive di Awanku Drive: riwayat (anidrive-state.json) dan thumbnail (thumb-<id episode>.jpg).
 export const DATA_NAME = 'AniDrive Data';
 export const STATE_NAME = 'anidrive-state.json';
+/** Teks keterangan pesan dengan meta baru; bagian sebelum tanda #awkdrive (nama, ikon) tidak diubah. */
+export function withMeta(text, meta) {
+  const t = text || '';
+  let k = t.indexOf('\n\n' + TAG + ' ');
+  k = k >= 0 ? k + 2 : t.lastIndexOf(TAG + ' ');
+  return (k >= 0 ? t.slice(0, k) : t ? t + '\n\n' : '') + TAG + ' ' + JSON.stringify(meta);
+}
+
+/** Folder bernama "AniDrive Data" yang hidup (tidak di sampah, induknya juga tidak). */
+function dataCands(items) {
+  const want = DATA_NAME.toLowerCase();
+  return [...items.values()].filter((it) => isFolder(it) && !hidden(it) && String(it.meta.n || '').trim().toLowerCase() === want && !chain(items, it).some(hidden));
+}
+const kidsOf = (items, id) => [...items.values()].filter((it) => it.id !== id && !hidden(it) && it.meta?.p === id);
+
+/**
+ * Folder data AniDrive tinggal di dalam folder sumber AniDrive (mis. Aplikasi > AniDrive), bukan di Drive Saya.
+ * Hasil: { target: id folder data yang dipakai, moves: [{ id, to }] } atau null kalau belum ada folder data.
+ * target = folder data yang sudah di dalam folder sumber, kalau tidak ada yang isinya paling banyak (lalu yang paling lama).
+ * moves: target dipindah ke folder sumber kalau belum di sana, dan isi folder data kembar dipindah ke target
+ * (folder kembar yang kosong dibiarkan, tidak dihapus).
+ */
+export function dataPlan(items, rootId) {
+  const cands = dataCands(items);
+  if (!cands.length) return null;
+  const n = (c) => kidsOf(items, c.id).length;
+  cands.sort((a, b) => (b.meta.p === rootId) - (a.meta.p === rootId) || n(b) - n(a) || (a.meta.cr || 0) - (b.meta.cr || 0));
+  const target = cands[0];
+  const moves = [];
+  if (rootId && target.meta.p !== rootId) moves.push({ id: target.id, to: rootId });
+  for (const c of cands.slice(1)) for (const k of kidsOf(items, c.id)) moves.push({ id: k.id, to: target.id });
+  return { target: target.id, moves };
+}
+
 /** { f: id folder, st: file riwayat terbaru | null, th: { id episode: file } } atau null kalau foldernya belum ada. */
-export function dataOf(items) {
-  const f = findRoot(items, DATA_NAME);
+export function dataOf(items, rootId = '') {
+  const plan = dataPlan(items, rootId);
+  const f = plan && items.get(plan.target);
   if (!f) return null;
   const out = { f: f.id, st: null, th: {} };
   for (const it of subtree(items, f.id)) {

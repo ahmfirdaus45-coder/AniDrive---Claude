@@ -8,7 +8,7 @@ import { computeCheck } from 'telegram/Password';
 import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
-import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, DATA_NAME, STATE_NAME } from './awkindex.mjs';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, DATA_NAME, STATE_NAME } from './awkindex.mjs';
 import { readSpan, floodDelay } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
@@ -17,7 +17,7 @@ const LOST = /^(AUTH_KEY_UNREGISTERED|AUTH_KEY_INVALID|AUTH_KEY_DUPLICATED|SESSI
 const isLost = (e) => LOST.test(e?.errorMessage || '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let client = null, api = null, peer = null, inputChannel = null, dataF = '';
+let client = null, api = null, peer = null, inputChannel = null, dataF = '', rootF = '';
 const post = (m, t) => self.postMessage(m, t || []);
 const emit = (name, data) => post({ t: 'ev', name, data });
 
@@ -110,20 +110,23 @@ function docInfo(m) {
 async function scan(rootName) {
   const p = await pts();
   const raw = [];
+  const texts = new Map();
   let n = 0;
   for await (const m of client.iterMessages(peer, {})) {
     if (++n % 500 === 0) emit('progress', n);
     const text = m.message || '';
     if (!text.includes('#awkdrive')) continue;
     raw.push({ msgId: m.id, text, ...docInfo(m) });
+    texts.set(m.id, text);
     if (m.media?.document) docs.set(m.id, { doc: m.media.document, msg: m });
   }
   const items = buildIndex(raw);
   const root = findRoot(items, rootName || 'AniDrive');
-  const data = dataOf(items);
+  if (root) { rootF = root.id; await placeData(items, root.id, texts); }
+  const data = dataOf(items, root?.id || '');
   if (data) dataF = data.f;
   if (!root) return { root: null, n, data };
-  const list = subtree(items, root.id);
+  const list = subtree(items, root.id, data?.f || '');
   known.clear();
   known.add(root.msgId);
   for (const it of list) for (const g of it.g || []) known.add(g);
@@ -138,12 +141,54 @@ async function scan(rootName) {
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const short = (n, max) => (n.length > max ? n.slice(0, max - 1) + '…' : n);
 const caption = (meta) => `${meta.k === 'd' ? '📁 ' : ''}${short(meta.n || '', 80)}\n\n#awkdrive ${JSON.stringify(meta)}`;
-async function dataFolder(f) {
-  if (f) return (dataF = f);
+// Folder data dibuat sekali saja: riwayat dan thumbnail pertama dulu bisa sama-sama membuat folder baru (dua folder
+// "AniDrive Data" kembar). Sekarang pembuatan diantrekan, folder yang sudah ada dicari dulu, dan folder baru dibuat
+// di dalam folder sumber AniDrive (bukan di Drive Saya).
+let dataFP = null;
+function dataFolder(f, root) {
+  if (f) return Promise.resolve((dataF = f));
+  if (dataF) return Promise.resolve(dataF);
+  if (root) rootF = root;
+  if (!dataFP) dataFP = (async () => {
+    try {
+      const ms = await client.getMessages(peer, { search: DATA_NAME, limit: 30 });
+      const fs = ms.map((m) => parseMeta(m?.message)).filter((x) => x && x.k === 'd' && !x.t && !x.vh && String(x.n || '').trim().toLowerCase() === DATA_NAME.toLowerCase());
+      fs.sort((a, b) => (b.p === rootF) - (a.p === rootF) || (a.cr || 0) - (b.cr || 0));
+      if (fs[0]) return (dataF = fs[0].id);
+    } catch (e) { if (isLost(e)) throw e; }
+    const now = Date.now();
+    const meta = { id: rid(), k: 'd', n: DATA_NAME, p: rootF || 'root', st: false, t: false, cr: now, e: now };
+    await client.invoke(new Api.messages.SendMessage({ peer, message: caption(meta), randomId: generateRandomLong() }));
+    return (dataF = meta.id);
+  })().finally(() => { dataFP = null; });
+  return dataFP;
+}
+/**
+ * Pindahkan folder "AniDrive Data" ke dalam folder sumber AniDrive dan satukan folder data kembar, dengan mengubah
+ * induk (p) di keterangan pesannya, cara yang sama dengan Pindahkan di Awanku Drive. Tidak ada yang dihapus;
+ * folder kembar yang sudah kosong dibiarkan. Gagal sebagian tidak menghentikan pembacaan daftar.
+ */
+async function placeData(items, rootId, texts) {
+  const plan = dataPlan(items, rootId);
+  if (!plan || !plan.moves.length) return;
   const now = Date.now();
-  const meta = { id: rid(), k: 'd', n: DATA_NAME, p: 'root', st: false, t: false, cr: now, e: now };
-  await client.invoke(new Api.messages.SendMessage({ peer, message: caption(meta), randomId: generateRandomLong() }));
-  return (dataF = meta.id);
+  for (const mv of plan.moves) {
+    const it = items.get(mv.id);
+    if (!it) continue;
+    const ids = it.k === 'folder' ? [it.msgId] : it.parts.map((x) => x.msgId);
+    try {
+      for (const mid of ids) {
+        const text = texts.get(mid);
+        const meta = parseMeta(text);
+        if (!meta || meta.id !== it.id) throw new Error('keterangan tidak cocok');
+        await client.editMessage(peer, { message: mid, text: withMeta(text, { ...meta, p: mv.to, e: now }), parseMode: false });
+      }
+      it.meta = { ...it.meta, p: mv.to, e: now };
+    } catch (e) {
+      if (isLost(e)) throw e;
+      console.warn('pindah folder data', mv.id, e?.errorMessage || e?.message);
+    }
+  }
 }
 /** Unggah file kecil ke folder data. old = file lama yang diganti isinya (pesan yang sama diedit). */
 async function upload(name, bytes, mime, parent, old) {
@@ -189,12 +234,12 @@ async function stateLatest({ st, f }) {
   docs.set(m.id, { doc: m.media.document, msg: m });
   return { st: best, text: new TextDecoder().decode(await readAll(best.g)) };
 }
-async function statePut({ text, f, st }) {
-  const folder = await dataFolder(f);
+async function statePut({ text, f, st, root }) {
+  const folder = await dataFolder(f, root);
   return { f: folder, st: await upload(STATE_NAME, new TextEncoder().encode(text), 'application/json', folder, st) };
 }
-async function thumbPut({ key, bytes, f }) {
-  const folder = await dataFolder(f);
+async function thumbPut({ key, bytes, f, root }) {
+  const folder = await dataFolder(f, root);
   const name = `thumb-${key}.jpg`;
   // HP/PC lain mungkin sudah membuat thumbnail episode ini sejak daftar terakhir dibaca: pakai itu, jangan unggah kembaran
   try {
