@@ -12,8 +12,8 @@ test('dua episode setengah jalan dari judul yang sama jadi satu kartu (yang tera
   assert.deepEqual(contPick(P, byId).map(([s, e]) => e.id), ['a3', 'b1']);
 });
 
-test('episode selesai, tersembunyi, atau baru 15 detik tidak dihitung', () => {
-  const P = { a1: { t: 100, at: 9, done: true }, a2: { t: 10, at: 8 }, a3: { t: 200, at: 1, h: 1 }, b1: { t: 50, at: 3 } };
+test('episode tersembunyi atau baru 15 detik tidak dihitung; episode terakhir yang selesai tidak punya lanjutan', () => {
+  const P = { a3: { t: 1400, at: 9, done: true }, a2: { t: 10, at: 8 }, a1: { t: 200, at: 1, h: 1 }, b1: { t: 50, at: 3 } };
   assert.deepEqual(contPick(P, byId).map(([s, e]) => e.id), ['b1']);
 });
 
@@ -26,5 +26,6 @@ test('sembunyikan kartu: semua episode setengah jalan judul itu ikut', () => {
 test('beranda dan tekan lama memakai aturan ini', () => {
   const h = html();
   assert.match(h, /const cont=contPick\(prog,epById\)/);
-  assert.match(h, /contSame\(prog,epById\(id\)\[0\],id\)/);
+  assert.match(h, /contSame\(prog,s0,id\)/);
+  assert.match(h, /id=contSrc\(prog,s0,id0\)/);
 });
