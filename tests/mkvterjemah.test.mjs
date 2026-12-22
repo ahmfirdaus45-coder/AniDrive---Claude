@@ -50,7 +50,7 @@ test('panel menawarkan "→ Indonesia" untuk trek bawaan, dan pilihan otomatis m
   assert.match(src, /function mkAuto\(\)\{[^}]*mkUse\(n,subTrPref\)\}/);
   assert.match(src, /MK\.trOn=tr&&!mkIsId\(t\)\?1:0/);
   assert.match(src, /subTrPref=ld\('lk2_trauto',1\)/);
-  assert.match(src, /ln=assLine\(MK\.trOn\?mkTrText\(ev\.tx\):ev\.tx,st,hd\.wr\)/);
+  assert.match(src, /ln=assLine\(MK\.trOn&&!mkSong\(ev\)\?mkTrText\(ev\.tx\):ev\.tx,st,hd\.wr\)/);
 });
 
 test('antrean: baris dikirim berkelompok, hasil disimpan dan subtitel digambar ulang', async () => {
