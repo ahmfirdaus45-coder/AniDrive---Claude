@@ -1,0 +1,135 @@
+// Membaca daftar file Awanku Drive dari pesan-pesan channel Telegram "Awanku Drive", lalu mengambil isi folder
+// "AniDrive" saja. Aturannya sama dengan Awanku Drive (src/worker/core.js loadAll):
+// - tiap file/folder = satu pesan dengan keterangan "...\n\n#awkdrive {json}"
+// - file > 1,95 GB = beberapa pesan (meta.i = urutan bagian, meta.c = jumlah bagian)
+// - bagian kembar (terkirim dua kali): yang paling lama dipakai
+// - item di sampah (t), versi lama (vh), dan file yang bagiannya belum lengkap tidak ditampilkan
+// File ini murni (tanpa Telegram) supaya bisa dites di Node dan dipakai worker AniDrive.
+
+export const TAG = '#awkdrive';
+
+/** Keterangan pesan -> meta JSON, atau null. Tanda asli selalu sesudah baris kosong. */
+export function parseMeta(text) {
+  const t = text || '';
+  let k = t.indexOf('\n\n' + TAG + ' ');
+  k = k >= 0 ? k + 2 : t.lastIndexOf(TAG + ' ');
+  if (k < 0) return null;
+  try { return JSON.parse(t.slice(k + TAG.length + 1)); } catch { return null; }
+}
+
+/**
+ * raw: daftar pesan urut dari yang TERBARU (seperti iterMessages), tiap entri
+ *   { msgId, text, size, mime, th (punya gambar kecil), dur (detik) } — size/mime hanya untuk pesan berdokumen.
+ * Hasil: Map id -> item ({ id, k:'folder'|'file', meta, ... }).
+ */
+export function buildIndex(raw) {
+  const folders = new Map();
+  const files = new Map();
+  for (const r of raw) {
+    const meta = r.meta || parseMeta(r.text);
+    if (!meta || !meta.id) continue;
+    if (meta.k === 'd') {
+      // folder yang sama tercatat dua kali: pakai yang paling baru diubah
+      const old = folders.get(meta.id);
+      if (!old || (meta.e || 0) > (old.meta.e || 0)) folders.set(meta.id, { id: meta.id, k: 'folder', msgId: r.msgId, meta });
+    } else if (meta.k === 'f') {
+      if (!r.size && r.size !== 0) continue; // pesan file tanpa dokumen
+      let f = files.get(meta.id);
+      if (!f) files.set(meta.id, (f = { id: meta.id, k: 'file', parts: [] }));
+      const i = meta.i || 0;
+      const dup = f.parts.findIndex((p) => p.i === i);
+      if (dup >= 0) f.parts.splice(dup, 1); // yang dibaca belakangan = lebih lama = dipakai
+      f.parts.push({ i, msgId: r.msgId, size: Number(r.size) || 0, mime: r.mime || '', th: !!r.th, dur: r.dur || 0 });
+      if (i === 0) Object.assign(f, { msgId: r.msgId, meta });
+    }
+  }
+  const items = new Map();
+  for (const [k, v] of folders) items.set(k, v);
+  for (const f of files.values()) {
+    f.parts.sort((a, b) => a.i - b.i);
+    if (!f.meta) continue; // bagian pertama hilang: tidak bisa dipakai
+    const want = f.meta.c || 1;
+    f.broken = f.parts.length !== want || f.parts.some((p, i) => p.i !== i);
+    f.s = f.parts.reduce((a, p) => a + p.size, 0);
+    items.set(f.id, f);
+  }
+  return items;
+}
+
+const isFolder = (it) => it && it.k === 'folder';
+const parentOf = (items, it) => {
+  const p = it?.meta?.p;
+  const x = p && p !== 'root' ? items.get(p) : null;
+  return isFolder(x) && x.id !== it.id ? x : null;
+};
+
+/** Rantai folder dari item sampai Drive Saya (tanpa item itu), tahan siklus. */
+function chain(items, it) {
+  const out = [];
+  const seen = new Set([it.id]);
+  let x = parentOf(items, it);
+  while (x && !seen.has(x.id) && out.length < 256) { out.push(x); seen.add(x.id); x = parentOf(items, x); }
+  return out;
+}
+
+const hidden = (it) => !!(it.meta?.t || it.meta?.vh);
+
+/**
+ * Folder AniDrive: folder bernama "AniDrive" (huruf besar/kecil bebas) yang tidak di sampah.
+ * Kalau ada beberapa, yang langsung di Drive Saya didahulukan, lalu yang isinya paling banyak.
+ */
+export function findRoot(items, name = 'AniDrive') {
+  const want = String(name).trim().toLowerCase();
+  const cands = [...items.values()].filter((it) => isFolder(it) && !hidden(it) && String(it.meta.n || '').trim().toLowerCase() === want && !chain(items, it).some(hidden));
+  if (!cands.length) return null;
+  const count = new Map(cands.map((c) => [c.id, 0]));
+  for (const it of items.values()) for (const p of chain(items, it)) if (count.has(p.id)) count.set(p.id, count.get(p.id) + 1);
+  cands.sort((a, b) => (parentOf(items, a) ? 1 : 0) - (parentOf(items, b) ? 1 : 0) || count.get(b.id) - count.get(a.id));
+  return cands[0];
+}
+
+/**
+ * Semua item yang hidup di bawah folder root (anak, cucu, dst.), versi ringan untuk halaman:
+ *   folder: { id, k:'d', n, p, c, e }
+ *   file:   { id, k:'f', n, p, m, s, c, e, g:[id pesan per bagian], th?, tm?, d? }
+ * p = id folder induk (root juga memakai id aslinya).
+ */
+export function subtree(items, rootId) {
+  const out = [];
+  for (const it of items.values()) {
+    if (it.id === rootId || hidden(it) || it.broken) continue;
+    const ch = chain(items, it);
+    const at = ch.findIndex((x) => x.id === rootId);
+    if (at < 0 || ch.slice(0, at).some(hidden)) continue;
+    const m = it.meta;
+    const base = { id: it.id, n: String(m.n || 'Tanpa nama'), p: ch[0].id, c: m.cr || 0, e: m.e || m.cr || 0 };
+    if (isFolder(it)) out.push({ ...base, k: 'd' });
+    else {
+      const o = { ...base, k: 'f', m: m.m || it.parts[0]?.mime || '', s: it.s, g: it.parts.map((p) => p.msgId) };
+      if (it.parts[0]?.th || m.tm) o.th = 1;
+      if (m.tm) o.tm = m.tm;
+      if (it.parts[0]?.dur) o.d = it.parts[0].dur;
+      out.push(o);
+    }
+  }
+  return out;
+}
+
+// Folder data AniDrive di Awanku Drive: riwayat (anidrive-state.json) dan thumbnail (thumb-<id episode>.jpg).
+export const DATA_NAME = 'AniDrive Data';
+export const STATE_NAME = 'anidrive-state.json';
+/** { f: id folder, st: file riwayat terbaru | null, th: { id episode: file } } atau null kalau foldernya belum ada. */
+export function dataOf(items) {
+  const f = findRoot(items, DATA_NAME);
+  if (!f) return null;
+  const out = { f: f.id, st: null, th: {} };
+  for (const it of subtree(items, f.id)) {
+    if (it.k !== 'f' || it.p !== f.id) continue;
+    const x = { id: it.id, g: it.g, s: it.s, cr: it.c };
+    if (it.n === STATE_NAME) { if (!out.st || it.e > (out.st.e || 0)) out.st = { ...x, e: it.e }; } else {
+      const m = /^thumb-(.+)\.jpg$/.exec(it.n);
+      if (m) out.th[m[1]] = x;
+    }
+  }
+  return out;
+}

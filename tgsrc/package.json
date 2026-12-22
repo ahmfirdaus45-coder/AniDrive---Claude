@@ -1,0 +1,12 @@
+{
+  "name": "anidrive-tg-worker",
+  "private": true,
+  "description": "Sumber tg-worker.js: pembaca Awanku Drive (Telegram) untuk AniDrive",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "big-integer": "^1.6.52",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.25.0",
+    "telegram": "2.26.22"
+  }
+}

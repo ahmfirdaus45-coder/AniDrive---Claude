@@ -24,7 +24,7 @@ test('kotak pesan di atas kontrol pemutar (.ov z-index 4)', () => {
 function run(args) {
   const src = html();
   const el = { innerHTML: '', classList: { add() {}, remove() {}, contains() { return false } }, querySelector() { return null } };
-  const ctx = { CDHB: '<div class="cdhb">HANDBRAKE</div>', esc: s => s, $: id => el };
+  const ctx = { CDHB: '<div class="cdhb">HANDBRAKE</div>', esc: s => s, $: id => el, isAwkId: id => /^awk_/.test(id) };
   vm.createContext(ctx);
   vm.runInContext(extractConst(src, 'cdMsg').replace(/^const cdMsg=/, 'var cdMsg=') , ctx);
   ctx.cdMsg(...args);
@@ -57,6 +57,8 @@ test('hanya pesan codec yang memakai panduan', () => {
 test('teks 404 menyebut tombol yang benar-benar ada', () => {
   const src = html();
   assert.match(src, /"Sinkron ulang dari Drive"/);
-  assert.ok(src.includes('>Sinkron ulang dari Drive<'));
+  // label tombol mengikuti sumber konten: "Sinkron ulang dari Drive" atau "Sinkron ulang dari Awanku Drive"
+  assert.ok(src.includes(">Sinkron ulang dari ${isAwk()?'Awanku Drive':'Drive'}<"));
+  assert.match(src, /"Sinkron ulang dari Awanku Drive"/);
   assert.ok(!src.includes('Sinkronkan ulang di menu'));
 });

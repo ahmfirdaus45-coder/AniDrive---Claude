@@ -1,11 +1,13 @@
 # AniDrive
 
-Aplikasi streaming pribadi ala Netflix yang memutar video langsung dari folder Google Drive.
+Aplikasi streaming pribadi ala Netflix yang memutar video langsung dari folder **AniDrive di Awanku Drive** (Telegram), atau dari folder Google Drive (sumber lama, masih bisa dipilih).
 Live: https://layarku-mocha.vercel.app
 
 ## Isi repo
 - `index.html`: seluruh aplikasi (HTML, CSS, JS dalam satu file)
 - `sw.js`: service worker yang meneruskan `/drive/<id>` ke Google Drive API pakai token login, memutar file unduhan offline, dan menyimpan kerangka aplikasi
+- `tg-worker.js`: Web Worker pembaca Awanku Drive (GramJS + `tgsrc/`). Dibangun dengan `cd tgsrc && npm ci && npm run build`, jangan diedit langsung
+- `tgsrc/`: sumber `tg-worker.js` (`awkindex.mjs` membaca daftar file dari pesan channel, dites di `tests/awkindex.test.mjs`)
 - `mkvsub.js`: pembaca subtitel teks (ASS/SSA/SRT) yang tertanam di file `.mkv`. Dipakai `sw.js`: byte video yang sedang diputar diperiksa saat lewat (tanpa unduhan tambahan), lalu subtitelnya digambar sendiri di atas video sehingga posisinya tetap saat video di-zoom/dicubit
 - `manifest.webmanifest`, `ad-192.png`, `ad-512.png`, `ad-maskable-512.png`, `icon-64.png`, `apple-touch-icon.png`, `logo-96.png`: ikon dan manifest supaya bisa dipasang sebagai aplikasi (PWA)
 - `api/`: fungsi server Vercel (`tmdb.js` keterangan kategori Sex, `asisten.js` dan `admin.js` asisten AI, `_ai.js` bagian bersama)
@@ -22,6 +24,15 @@ Jalankan `npm test` (Node 18 ke atas, tanpa `npm install`). Tes juga jalan otoma
 - subtitel bawaan MKV: trek dan blok subtitel terbaca dari aliran (dari awal maupun dari tengah file), byte video tetap utuh, gaya dan tag ASS dibaca benar
 - saat internet putus di tengah video, pemutar menampilkan pesan koneksi (bukan pesan codec) dan lanjut sendiri dari posisi terakhir
 - setiap host yang dipanggil dari browser ada di CSP, dan file yang dirujuk `index.html`, manifest, serta README benar-benar ada
+
+## Sumber konten: Awanku Drive
+- AniDrive membaca folder bernama **AniDrive** di Awanku Drive (channel Telegram "Awanku Drive"). Susunan isinya sama dengan folder Drive di bawah.
+- Login: sekali masuk dengan akun Telegram yang sama (nomor HP + kode, plus kata sandi verifikasi dua langkah kalau ada) di layar **Sambungkan Awanku Drive** atau menu Akun. Login ini khusus AniDrive, hanya tersimpan di perangkat, dan bisa dicabut di Telegram > Pengaturan > Perangkat. Tidak ada sesi atau token Telegram di kode atau server.
+- `api_id`/`api_hash` aplikasi Telegram diambil dari `https://awanku-drive.vercel.app/api/anidrive` (hanya untuk domain AniDrive).
+- Video, gambar, subtitel, dan unduhan offline tetap lewat `/drive/<id>` di service worker. Id file Awanku diawali `awk_`; potongan byte diminta ke halaman lalu ke `tg-worker.js` (mendukung Range/lompat waktu dan file > 2 GB yang terpecah).
+- Riwayat tonton, Daftarku, nilai, klip, dan thumbnail episode disimpan di folder **AniDrive Data** di Awanku Drive (file riwayat anidrive-state.json dan thumb-<id episode>.jpg). Saat pindah dari Google Drive, riwayat dan thumbnail lama disalin (yang di Google Drive tidak dihapus) dan id-nya dipetakan lewat kategori + judul + nama file.
+- Folder banner boleh ditaruh di dalam folder AniDrive sebagai `Banner/`.
+- Menu Akun > Sumber konten: **Pakai Google Drive lagi** untuk kembali ke sumber lama.
 
 ## Struktur folder Drive
 - Folder kategori (misalnya `Anime/`, `Hentai/`) berisi satu subfolder per judul; tiap subfolder berisi file video (episode), `cover.jpg`, dan `info.txt` opsional untuk sinopsis.
