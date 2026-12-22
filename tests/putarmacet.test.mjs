@@ -39,8 +39,7 @@ test('rlCause: penyebab muat ulang disebutkan', () => {
   assert.equal(f('', false, 'navigate'), '');
 });
 
-test('versi baru tidak memuat ulang halaman yang baru dibuka lagi dengan pemutar/halaman sebelumnya', () => {
-  assert.match(src, /idle\(\)&&!restoring\(\)\)\{/);
+test('reload hanya dari tombol: versi baru lewat tombol Muat ulang (ditandai)', () => {
   assert.match(src, /rlWhy\('versi'\);location\.reload\(\)/);
-  assert.match(src, /rlWhy\('layar'\);location\.reload\(\)/);
+  assert.match(src, /\$\('updb'\)\.onclick=apply/);
 });

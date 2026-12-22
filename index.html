@@ -2066,7 +2066,8 @@ addEventListener('pagehide',()=>saveA(1));
 let chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''),ss=sessionStorage;
 const fix=()=>{if(!appNow()||document.hidden||document.fullscreenElement)return;const g=gap();if(g<=16){ss.setItem('lk2_rlc','0');return}if(typing()||(AE&&!A.paused))return;
 // pemutar terbuka / halaman baru dipulihkan sesudah dibuang Android: jangan muat ulang (penyiapan video mulai dari nol lagi)
-if(!fsMayReload(performance.now(),+(ss.getItem('lk2_rlc')||0))||$('player').classList.contains('on')||document.wasDiscarded){armFs();return}ss.setItem('lk2_rlc',1);ss.setItem('lk2_rl',Date.now());saveNav();rlWhy('layar');location.reload()};
+// 23 Des Iyos: "Nonaktifkan reload otomatis" -> layar penuh dipulihkan lewat ketukan berikutnya saja, tidak pernah memuat ulang
+armFs()};
 // Sesudah app dibuka, balik dari aplikasi lain tidak lagi memuat ulang halaman (bikin "refresh" tiap kembali).
 // Status bar yang muncul lagi disembunyikan pada ketukan berikutnya lewat layar penuh, tanpa muat ulang.
 let fsArm=false;const armFs=()=>{const d=document.documentElement;if(fsArm||!d.requestFullscreen)return;fsArm=true;
@@ -2099,7 +2100,8 @@ V.addEventListener('enterpictureinpicture',()=>b.classList.add('on'));V.addEvent
 const idle=()=>!$('player').classList.contains('on')&&A.paused&&V.paused&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'');
 const apply=()=>{saveA?.(1);try{saveNav()}catch(e){}rlWhy('versi');location.reload()};
 const fresh=()=>{let last=0;try{last=+sessionStorage.getItem('lk2_upd')||0}catch(e){}
-if(Date.now()-t0<12000&&Date.now()-last>60000&&!document.hidden&&idle()&&!restoring()){try{sessionStorage.setItem('lk2_upd',Date.now())}catch(e){}apply()}else $('upd').classList.add('on')};
+// tidak pernah memuat ulang sendiri (Iyos: "Nonaktifkan reload otomatis"): cukup tombol "Muat ulang" yang diketuk
+$('upd').classList.add('on')};
 const chk=async()=>{try{const r=await fetch('/?_v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),v=h(t);if(base==null){base=v;return}if(v===base)return;
 try{await (await caches.open('ad-shell')).put('/',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}))}catch(e){}base=v;fresh()}catch(e){}};
 $('updb').onclick=apply;navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='shell-new')fresh()});
@@ -2193,7 +2195,8 @@ return `<div class="throw"><b>${st.done} dari ${st.total} selesai</b><span>${run
 function thUi(){const el=$('thst');if(el&&$('modal').classList.contains('on')&&sheetKind==='acct')el.innerHTML=thStatusHtml();const p=$('thpill');if(p){const st=thStat();p.classList.toggle('on',thForce&&thBusy);p.textContent=`Membuat thumbnail ${st.done}/${st.total}`}}
 async function thWake(on){try{if(on&&!thLock&&!document.hidden&&navigator.wakeLock){thLock=await navigator.wakeLock.request('screen');thLock.addEventListener('release',()=>{thLock=null})}else if(!on&&thLock){await thLock.release();thLock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&thBusy)thWake(true)});
-(async()=>{if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller&&!sessionStorage.getItem('lk2_r')){sessionStorage.setItem('lk2_r',1);location.reload();return}}catch(e){}}
+(async()=>{if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;// pemasangan pertama: tunggu service worker mengambil alih halaman (clients.claim), tanpa memuat ulang
+if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000)})}catch(e){}}
 navigator.serviceWorker?.addEventListener('controllerchange',sendTok);
 if(!cfg.cid)return showSetup();if(ld('lk2_signed',0)||isAwk()&&tgOn())boot();else showScr('login')})();
 function sfIcon(){const b=$('sfb');b.classList.toggle('on',safe);b.setAttribute('aria-pressed',safe);b.setAttribute('aria-label',safe?'Mode aman aktif — ketuk untuk matikan':'Nyalakan mode aman');b.innerHTML=safe?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 5 5.5V11c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V5.5l-7-2.7z"/></svg>'}
