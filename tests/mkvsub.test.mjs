@@ -194,7 +194,7 @@ test('ASS: gaya, PlayRes, warna, dan tag dibaca', () => {
 });
 
 test('subtitel bawaan dipilih otomatis: Indonesia, lalu default, bukan subtitel gambar', () => {
-  const { mkPick, mkLab } = load(['mkPick', 'mkLab', 'mkLang']);
+  const { mkPick, mkLab } = load(['mkIsId', 'mkPick', 'mkLab', 'mkLang']);
   const tr = [{ n: 2, t: 'ass', l: 'eng', df: 1 }, { n: 3, t: 'srt', l: 'ind', df: 0 }, { n: 4, t: 'img', l: 'ind', df: 1 }];
   assert.equal(mkPick(tr), 3);
   assert.equal(mkPick([tr[0], tr[2]]), 2);
