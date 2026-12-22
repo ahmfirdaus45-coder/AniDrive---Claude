@@ -1723,14 +1723,15 @@ const body=JSON.stringify({query:`query(${qs.map((_,i)=>'$q'+i+':String').join('
 for(let i=0;i<3;i++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body});if(r.status===429){await alWait((+r.headers.get('Retry-After')||61)*1000);continue}if(!r.ok)return null;const j=await r.json().catch(()=>null);return j?.data?qs.map((_,k)=>j.data['a'+k]?.media||[]):null}return null}
 // kata kunci utama judul YouTube: judul latin pertama tanpa nomor season
 const ytQ0=s=>{const v=ytVar(s.alq.find(q=>!CJK.test(q))||s.alq[0]);return v[v.length-1]||s.alq[0]};
-function alUi(){if($('app').hidden)return;renderHome();if(curView==='list')renderList();if(curView==='search')renderGflt();if($('modal').classList.contains('on')&&sheetKind==='series'&&curSid)redraw()}
+function alUi(){if($('app').hidden)return;renderHome();if(curView==='list')renderList();if(curView==='cat'&&catC)showCat(catC);if(curView==='search')renderGflt();if($('modal').classList.contains('on')&&sheetKind==='series'&&curSid)redraw()}
 // cache lama belum punya studio/format/ID MAL: lengkapi lewat ID AniList, 50 judul sekali minta
 async function alUpgrade(){const old=Object.values(AL).filter(x=>x.m&&!x.m.x);if(!old.length)return 0;const ids=[...new Set(old.map(x=>x.m.id).filter(i=>typeof i==='number'||/^\d+$/.test(i)).map(Number))];old.filter(x=>!/^\d+$/.test(String(x.m.id))).forEach(x=>{x.m={...x.m,mal:/^mal\d+$/.test(x.m.id)?+x.m.id.slice(3):0,st:[],f:'',ep:0,ss:'',x:1}});let n=0;
 for(let i=0;i<ids.length;i+=50){const body=JSON.stringify({query:'query($i:[Int]){Page(perPage:50){media(id_in:$i,type:ANIME){'+AL_F+'}}}',variables:{i:ids.slice(i,i+50)}});let j=null;
 for(let k=0;k<3;k++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body});if(r.status===429){await alWait((+r.headers.get('Retry-After')||61)*1000);continue}if(!r.ok)break;j=await r.json().catch(()=>null);break}
 if(!j?.data)break;const by=new Map((j.data.Page?.media||[]).map(m=>[m.id,m]));for(const x of old){const m=by.get(+x.m.id);if(m){const nm=alMeta(m);x.m={...nm,t:x.m.t||nm.t,p:x.m.p||nm.p,d:x.m.d||nm.d};n++}}sv('lk2_al',AL);await alWait(2100)}return n}
 // cari metadata untuk judul yang belum punya; yang tidak ketemu dicoba lagi setelah 14 hari
-const alDone=s=>{const x=AL[s.id];return!!x&&x.n===alName(s)&&(!!x.m||(Date.now()-x.t<14*864e5&&(!s.alq||x.v===5)))};
+// judul dari YouTube yang belum ketemu covernya dicoba lagi tiap 2 hari (judul Drive tetap 14 hari)
+const alDone=s=>{const x=AL[s.id];return!!x&&x.n===alName(s)&&(!!x.m||(Date.now()-x.t<(s.yt?2:14)*864e5&&(!s.alq||x.v===5)))};
 async function alRunAll(){if(alRun){alAgain=true;return}if(!SA.length||!navigator.onLine)return;alRun=true;alAgain=false;let got=0;try{const ids=new Set(SA.map(s=>s.id));Object.keys(AL).forEach(k=>{if(!ids.has(k))delete AL[k]});
 try{got+=await alUpgrade()}catch(e){}
 const todo=S.filter(s=>!alSkip(s)&&!alDone(s)).sort((a,b)=>(b.yt||0)-(a.yt||0)),pre=new Map();
