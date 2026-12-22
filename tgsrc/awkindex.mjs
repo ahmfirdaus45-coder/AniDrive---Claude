@@ -127,8 +127,9 @@ export function dataOf(items) {
     if (it.k !== 'f' || it.p !== f.id) continue;
     const x = { id: it.id, g: it.g, s: it.s, cr: it.c };
     if (it.n === STATE_NAME) { if (!out.st || it.e > (out.st.e || 0)) out.st = { ...x, e: it.e }; } else {
+      // thumbnail kembar (dua perangkat membuatnya sebelum saling tahu): yang terbaru dipakai, sama seperti riwayat
       const m = /^thumb-(.+)\.jpg$/.exec(it.n);
-      if (m) out.th[m[1]] = x;
+      if (m && (!out.th[m[1]] || it.e > out.th[m[1]].e)) out.th[m[1]] = { ...x, e: it.e };
     }
   }
   return out;
@@ -140,11 +141,13 @@ export function dataOf(items) {
  * membuatnya bersamaan / pesan lama tidak bisa diedit. Yang dipakai: file di folder data f yang terakhir diubah.
  * Hasil { id, g:[id pesan], s, cr, e } atau null.
  */
-export function latestState(raw, f) {
+export function latestState(raw, f) { return latestFile(raw, f, STATE_NAME); }
+/** Sama dengan latestState untuk file lain di folder data (mis. thumb-<id episode>.jpg). */
+export function latestFile(raw, f, name) {
   let best = null;
   for (const r of raw || []) {
     const m = r.meta || parseMeta(r.text);
-    if (!m || m.k !== 'f' || m.n !== STATE_NAME || m.t || m.vh || (m.c || 1) !== 1 || (m.i || 0) !== 0) continue;
+    if (!m || m.k !== 'f' || m.n !== name || m.t || m.vh || (m.c || 1) !== 1 || (m.i || 0) !== 0) continue;
     if (!f || m.p !== f) continue;
     if (!r.size && r.size !== 0) continue; // pesan tanpa dokumen
     const e = m.e || m.cr || 0;

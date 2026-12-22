@@ -23,5 +23,5 @@ test('worker memakai floodDelay dan melapor 429, tidak lagi tidur tanpa batas', 
   assert.match(fn, /e\.status = 429/);
   assert.doesNotMatch(fn, /if \(e\.seconds\) \{ await sleep\(e\.seconds \* 1000 \+ 300\); continue; \}/);
   assert.match(read('tg-worker.js'), /meminta menunggu/);
-  assert.match(read('index.html'), /new Worker\('\/tg-worker\.js\?v=4'\)/);
+  assert.match(read('index.html'), /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });
