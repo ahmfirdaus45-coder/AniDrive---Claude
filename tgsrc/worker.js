@@ -12,18 +12,10 @@ import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestStat
 import { readSpan, floodDelay } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
-// sama dengan pemutar Awanku Drive: potongan 512 KB (byte pertama datang lebih cepat daripada 1 MB)
-const CHUNK = 512 * 1024;
+const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
 const LOST = /^(AUTH_KEY_UNREGISTERED|AUTH_KEY_INVALID|AUTH_KEY_DUPLICATED|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED|USER_DEACTIVATED_BAN)$/;
 const isLost = (e) => LOST.test(e?.errorMessage || '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// janji yang tidak selesai dalam ms ditolak dengan e.timeout (permintaan aslinya dibiarkan)
-function withTimeout(p, ms, msg) {
-  let t;
-  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Object.assign(new Error(msg || 'Telegram tidak menjawab'), { timeout: true })), ms); })]).finally(() => clearTimeout(t));
-}
-// tahap penyiapan pemutaran, ditampilkan halaman di bawah "Menyiapkan pemutaran…"
-const stage = (s, n) => emit('stage', { s, n: n || 0 });
 
 let client = null, api = null, peer = null, inputChannel = null, dataF = '', rootF = '';
 const post = (m, t) => self.postMessage(m, t || []);
@@ -39,8 +31,7 @@ async function init({ apiId, apiHash, session }) {
     deviceModel: 'AniDrive', appVersion: '1.0', systemVersion: 'Web',
   });
   client.setLogLevel('error');
-  // sambungan yang menggantung (jaringan HP berganti, Telegram tak menjawab) tidak boleh membuat pemutar menunggu tanpa akhir
-  await withTimeout(client.connect(), 20000, 'Tidak bisa tersambung ke Telegram');
+  await client.connect();
   if (!session) return 'none';
   let last = null;
   for (let i = 0; i < 3; i++) {
@@ -335,13 +326,7 @@ async function changed(since, f, ids, mids) {
 async function ensureDocs(g, force) {
   const miss = force ? g : g.filter((id) => !docs.has(id));
   if (miss.length) {
-    stage('file');
-    let ms;
-    try { ms = await withTimeout(client.getMessages(peer, { ids: miss }), 20000); } catch (e) {
-      if (!e.timeout) throw e;
-      await revive();
-      ms = await withTimeout(client.getMessages(peer, { ids: miss }), 20000);
-    }
+    const ms = await client.getMessages(peer, { ids: miss });
     for (const m of ms) if (m?.media?.document) docs.set(m.id, { doc: m.media.document, msg: m });
   }
   return g.map((id) => {
@@ -350,46 +335,22 @@ async function ensureDocs(g, force) {
     return { msgId: id, size: Number(x.doc.size) };
   });
 }
-const cache = new Map(), senderOk = new Set();
-async function dropSender(dcId, sender) {
-  try { await withTimeout(Promise.resolve(sender?.disconnect?.()), 3000); } catch {}
-  try { client._exportedSenderPromises?.delete(dcId); } catch {}
-}
-// sambungan utama dicek; kalau tidak menjawab, disambung ulang (dipanggil saat app kembali dibuka dan saat permintaan menggantung)
-async function revive() {
-  try { await withTimeout(client.invoke(new Api.updates.GetState()), 8000); return 'ok'; } catch (e) {
-    if (isLost(e)) throw e;
-    if (!e.timeout) return 'ok';
-  }
-  try { await withTimeout(client.disconnect(), 3000); } catch {}
-  for (const dc of [...senderOk]) await dropSender(dc, null);
-  senderOk.clear();
-  await withTimeout(client.connect(), 20000, 'Tidak bisa tersambung ke Telegram');
-  return 'reconnected';
-}
-async function ping() { return revive(); }
+const cache = new Map();
 async function fetchChunk(msgId, offset) {
   for (let a = 0; ; a++) {
     const d = docs.get(msgId).doc;
-    let sender = null;
     try {
-      if (!senderOk.has(d.dcId)) stage('dc');
-      sender = await withTimeout(client.getSender(d.dcId), 25000, 'Server file Telegram tidak menjawab');
-      senderOk.add(d.dcId);
-      if (offset === 0 || a) stage('dl');
-      const r = await withTimeout(client.invokeWithSender(new Api.upload.GetFile({
+      const sender = await client.getSender(d.dcId);
+      const r = await client.invokeWithSender(new Api.upload.GetFile({
         location: new Api.InputDocumentFileLocation({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference, thumbSize: '' }),
-        offset: bigInt(offset), limit: CHUNK,
-      }), sender), 20000);
+        offset: bigInt(offset), limit: CHUNK, precise: false,
+      }), sender);
       return new Uint8Array(r.bytes);
     } catch (e) {
       if (e.errorMessage === 'FILE_REFERENCE_EXPIRED' && a < 2) { await ensureDocs([msgId], true); continue; }
-      // sambungan ke server file mati diam-diam (biasanya sesudah app di latar belakang): putuskan & sambung ulang
-      if (e.timeout && a < 3) { senderOk.delete(d.dcId); await dropSender(d.dcId, sender); continue; }
       if (e.seconds) {
         const ms = floodDelay(e, a);
         if (ms < 0) { e.status = 429; e.message = `Telegram meminta menunggu ${e.seconds} detik. Coba putar lagi nanti.`; throw e; }
-        stage('flood', e.seconds);
         await sleep(ms);
         continue;
       }
@@ -405,14 +366,14 @@ function chunk(msgId, offset) {
   const p = fetchChunk(msgId, offset);
   p.catch(() => cache.delete(key));
   cache.set(key, p);
-  while (cache.size > 32) cache.delete(cache.keys().next().value);
+  while (cache.size > 24) cache.delete(cache.keys().next().value);
   return p;
 }
 async function readRange({ g, start, end }) {
   const parts = await ensureDocs(g);
   const size = parts.reduce((a, p) => a + p.size, 0);
   if (start >= size) return { buf: new Uint8Array(0), size };
-  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 2, chunk: CHUNK });
+  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 4, chunk: CHUNK });
   return { buf, size };
 }
 async function thumb({ g, tm }) {
@@ -429,7 +390,7 @@ async function thumb({ g, tm }) {
   return new Uint8Array(b);
 }
 
-const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut, ping };
+const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut };
 const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
 const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
 

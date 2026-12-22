@@ -174,14 +174,8 @@ async function awkServe(e, id, th) {
     let a = q && q.a != null ? q.a : 0;
     if (q && q.tail != null) a = Math.max(0, (await awkAsk(c, { id, start: 0, end: 0 })).size - q.tail);
     const want = q && q.b != null ? q.b : Infinity;
-    // Sama dengan pemutar Awanku Drive: permintaan Range (video/audio) dijawab utuh paling banyak 1 MB, browser sendiri
-    // yang meminta lanjutannya. Tidak ada aliran panjang yang terus mengunduh dari Telegram sesudah browser pindah posisi.
-    if (q) {
-      const d = await awkAsk(c, { id, start: a, end: Math.min(want, a + AWK_CH - 1) });
-      if (a >= d.size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${d.size}` } });
-      const last = a + d.buf.byteLength - 1;
-      return new Response(d.buf, { status: 206, headers: { 'Content-Type': d.mime || 'application/octet-stream', 'Content-Range': `bytes ${a}-${last}/${d.size}`, 'Content-Length': String(d.buf.byteLength), 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' } });
-    }
+    // potongan pertama berhenti di batas potongan Telegram (1 MB): mulai di tengah file (lanjut tonton, geser waktu)
+    // cukup menunggu satu potongan, bukan dua
     const first = await awkAsk(c, { id, start: a, end: Math.min(want, a - (a % AWK_CH) + AWK_CH - 1) });
     const size = first.size;
     if (a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
