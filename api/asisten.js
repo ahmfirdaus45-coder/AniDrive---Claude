@@ -62,7 +62,8 @@ module.exports = async (req, res) => {
   if (!sameOrigin(req)) return json(res, 403, { e: 'origin' });
   const email = await whoami(req);
   const peran = roleOf(email);
-  if (req.method === 'GET') return json(res, 200, { ai: !!(ai() && peran), admin: peran === 'admin' && !!ai() });
+  // siap = kunci AI terpasang di server (tanpa menyebut akun mana yang boleh memakainya)
+  if (req.method === 'GET') return json(res, 200, { ai: !!(ai() && peran), admin: peran === 'admin' && !!ai(), siap: !!ai() });
   if (req.method !== 'POST') return json(res, 405, { e: 'method' });
   if (!email) return json(res, 401, { e: 'login' });
   if (!peran) return json(res, 403, { e: 'akun' });

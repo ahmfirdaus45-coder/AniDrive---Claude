@@ -64,3 +64,24 @@ export function floodDelay(e, attempt) {
   if (!s) return 0;
   return s <= 30 && attempt < 3 ? s * 1000 + 300 : -1;
 }
+
+/**
+ * Sambungan yang mati diam-diam (HP pindah aplikasi/jaringan) kelihatan tersambung tapi tak pernah menjawab.
+ * ask() = satu pertanyaan ringan lewat sambungan itu. Kalau dalam ms tak ada jawaban DAN tak ada data lain yang masuk
+ * (lastRx, supaya jaringan yang cuma lambat tidak diputus), sambungan disambung ulang; GramJS mengirim ulang permintaan
+ * yang masih menunggu. Hasil: 'lewati' | 'hidup' | 'ulang'.
+ */
+export async function checkSender(sender, ask, lastRx, ms = 10000) {
+  if (!sender || !sender.isConnected() || sender.isReconnecting) return 'lewati';
+  const t0 = Date.now();
+  let t;
+  const ok = await Promise.race([
+    Promise.resolve().then(ask).then(() => true, () => true), // jawaban galat pun berarti sambungannya hidup
+    new Promise((r) => { t = setTimeout(() => r(false), ms); }),
+  ]);
+  clearTimeout(t);
+  if (ok || lastRx() >= t0) return 'hidup';
+  if (!sender.isConnected() || sender.isReconnecting) return 'lewati';
+  sender.reconnect();
+  return 'ulang';
+}
