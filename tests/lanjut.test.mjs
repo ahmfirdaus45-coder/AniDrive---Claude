@@ -14,7 +14,7 @@ function loadSw(bytes) {
   };
   const c = {
     self: sw, caches: { open: async () => ({ match: async () => null, put: async () => {} }) },
-    Response, Headers, URL, TransformStream, TextDecoder, Uint8Array, Set, Map, Math,
+    Response, Headers, URL, TransformStream, setTimeout, clearTimeout, MessageChannel, TextDecoder, Uint8Array, Set, Map, Math,
     importScripts: () => vm.runInNewContext(read('mkvsub.js'), c),
     fetch: async (u, o) => {
       const a = +(/bytes=(\d+)-/.exec(o.headers.get('Range') || '') || [0, 0])[1];

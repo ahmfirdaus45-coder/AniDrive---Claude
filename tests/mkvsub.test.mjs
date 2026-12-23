@@ -235,3 +235,25 @@ test('sw.js: potongan video tanpa Content-Range yang terbaca diteruskan apa adan
   L.fetch({ request: { url: 'https://x/drive/abc?mkv=1', destination: 'video', mode: 'no-cors', headers: new Headers({ Range: 'bytes=0-' }) }, clientId: 'c1', respondWith: p => { resp = p; } });
   assert.equal(await resp, orig, 'respons asli dari Drive yang diserahkan ke pemutar');
 });
+
+// ---- subtitel terkompresi (bawaan mkvmerge) ----
+import zlib from 'node:zlib';
+test('inflate: sama dengan zlib untuk semua jenis blok', () => {
+  const t = Buffer.from('1,0,Default,,0,0,0,,Halo dunia, hujan turun terus di Tokyo. '.repeat(40) + 'çéñ 天気の子');
+  for (const x of [t, t.subarray(0, 40), Buffer.alloc(70000, 'ab')])
+    for (const o of [{ level: 9 }, { level: 0 }, { strategy: zlib.constants.Z_FIXED }])
+      assert.deepEqual(Buffer.from(ctx.MkvSub.inflate(Uint8Array.from(zlib.deflateSync(x, o)), 1 << 20)), x);
+  assert.throws(() => ctx.MkvSub.inflate(Uint8Array.from([0x78, 0x9c, 1, 2]), 100));
+});
+test('MKV: blok dan CodecPrivate terkompresi zlib terbaca; satu baris rusak dilewati', () => {
+  const z = t => [...zlib.deflateSync(Buffer.from(t))];
+  const enc = el(0x6D80, el(0x6240, cat(el(0x5032, u(3)), el(0x5034, el(0x4254, u(0))))));
+  const tr = el(0x1654AE6B, el(0xAE, cat(el(0xD7, u(2)), el(0x83, u(0x11)), el(0x86, s('S_TEXT/ASS')), el(0x63A2, z(ASSHEAD)), enc, el(0x536E, s('[Aizu] Gadis Cuaca')))));
+  const g = (rel, d) => el(0xA0, cat(el(0xA1, block(2, rel, d)), el(0x9B, u(2000))));
+  const cl = el(0x1F43B675, cat(el(0xE7, u(0)), g(100, z('1,0,Default,,0,0,0,,Hujan')), g(200, [9, 9, 9]), g(300, z('2,0,Default,,0,0,0,,Cerah'))));
+  const bytes = Uint8Array.from(cat(el(0x1A45DFA3, el(0x4282, s('matroska'))), idB(0x18538067), szB(-1), tr, cl));
+  const r = run(bytes, 0, null, 13);
+  assert.ok(r.meta.tr[0].p.includes('PlayResY: 1080'));
+  assert.deepEqual(J(r.ev).map(e => e.x), ['1,0,Default,,0,0,0,,Hujan', '2,0,Default,,0,0,0,,Cerah']);
+  assert.equal(run(bytes.subarray(bytes.length - cl.length), bytes.length - cl.length, J(r.meta)).ev.length, 2, 'dari tengah file');
+});
