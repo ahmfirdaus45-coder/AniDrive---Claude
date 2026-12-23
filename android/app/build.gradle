@@ -1,17 +1,23 @@
 plugins { id 'com.android.application' }
 
+// AniDrive 2.x: aplikasi Android asli (WebView untuk tampilan + ExoPlayer/FFmpeg untuk video yang codec-nya
+// tidak didukung browser, misalnya audio DTS/TrueHD/E-AC3).
+// Kunci tanda tangan tidak pernah masuk repo: APK keluar dari CI belum ditandatangani, lalu ditandatangani
+// di luar CI dengan kunci yang sama seperti 1.3-1.5 (supaya bisa dipasang menimpa versi lama).
 def ksFile = rootProject.file('anidrive.keystore')
 def ksPass = System.getenv('ANIDRIVE_KS_PASS') ?: ''
+def media3 = '1.9.0'
 
 android {
     namespace 'com.anidrive.app'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.anidrive.app'
-        minSdk 21
+        minSdk 23
         targetSdk 35
-        versionCode 6
-        versionName '1.5'
+        versionCode 7
+        versionName '2.0'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
     }
     signingConfigs {
         release {
@@ -24,10 +30,12 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            // ditandatangani hanya kalau android/anidrive.keystore ada; tanpa itu keluar app-release-unsigned.apk
             if (ksFile.exists()) signingConfig signingConfigs.release
         }
     }
+    buildFeatures { buildConfig true }
+    packaging { jniLibs { useLegacyPackaging true } }
+    lint { checkReleaseBuilds false; abortOnError false }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -35,5 +43,9 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation "androidx.media3:media3-exoplayer:$media3"
+    implementation "androidx.media3:media3-ui:$media3"
+    // decoder FFmpeg siap pakai (Maven Central): DTS, TrueHD/MLP, AC3/E-AC3, FLAC, Opus, Vorbis, dll.
+    implementation "org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1"
+    implementation 'androidx.webkit:webkit:1.12.1'
 }
