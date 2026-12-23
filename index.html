@@ -1304,7 +1304,7 @@ ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
 <h4>${s.eps.length>1?'Semua Episode':'Episode'}</h4>${ssHead(s)}<ul class="eps">${epsIn(s).map(x=>epRow(x)).join('')}</ul>
 ${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||curE.yt||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
-prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
+const was=!!prog[curE.id]?.done;prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};if(!was&&prog[curE.id].done)alMark(curS,curE);sv('lk2_prog',prog);syncSoon()}
 function closeP(){vsClear();ytStop();saveProg(1);syncPush();if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}$('player').classList.remove('locked');pShut();clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();const pi=mPaused()?PLAY:PAUSE,pb=$('ppp');if(pb._i!==pi){pb._i=pi;pb.innerHTML=pi}$('pcur').textContent=fmt(T);$('pdur').textContent=DD?fmt(DD-T):(curE?.dur?fmt(curE.dur):'');const D=DD||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(T,D):0;$('pseek').style.setProperty('--p',(D?Math.min(T,D)/D*100:0)+'%')}}
@@ -1316,6 +1316,31 @@ let nxCancel=false,nxFired=false,nxShown=false,skipDone=false,skipEd=false,skipR
 // disimpan di 'lk2_ask' per "malId:episode"; yang tidak ada datanya dicoba lagi setelah 3 hari
 let ASK=ld('lk2_ask',{});
 function askEp(s,e){if(s.yt||s.wide||e.aud)return 0;const l=ssList(s);if(l){if(e.ss!==Math.min(...l.filter(n=>n!==EXS)))return 0;return s.eps.filter(x=>x.ss===e.ss).indexOf(e)+1}const n=epNum(e.name);return n<9999?n:s.eps.indexOf(e)+1}
+// ---------- sinkron progres ke AniList: episode yang selesai ditonton dicatat di daftar AniList milikmu ----------
+// Login AniList terpisah dari Google & Telegram (OAuth implicit grant AniList, token disimpan di perangkat ini saja, bisa diputus kapan saja).
+// Progres AniList tidak pernah dimundurkan. Episode yang gagal dicatat (offline) diantrekan di 'lk2_alq' dan dicoba lagi.
+let ALT=ld('lk2_altok',null),alSyncOn=ld('lk2_alsync',true),ALQ=ld('lk2_alq',{}),alBusy=false;
+(()=>{const h=location.hash||'';if(!/access_token=/.test(h))return;const q=new URLSearchParams(h.slice(1)),t=q.get('access_token');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+if(t&&/^[\w.-]{20,4000}$/.test(t)){ALT={t,exp:Date.now()+Math.min(366*864e5,(+q.get('expires_in')||31536000)*1000)};sv('lk2_altok',ALT);try{sessionStorage.setItem('lk2_alnew','1')}catch(e){}}})();
+const alOk=()=>!!(ALT&&ALT.t&&Date.now()<ALT.exp);
+async function alGql(query,variables){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+ALT.t},body:JSON.stringify({query,variables})});
+if(r.status===401||r.status===400&&/token|unauthor/i.test(await r.clone().text().catch(()=>''))){ALT=null;localStorage.removeItem('lk2_altok');toast('Login AniList berakhir. Hubungkan lagi di Pengaturan.');throw Object.assign(new Error('AniList: login berakhir'),{gone:1})}
+if(!r.ok)throw new Error('AniList '+r.status);const j=await r.json();if(j.errors?.length)throw new Error(j.errors[0].message||'AniList');return j.data}
+async function alViewer(){if(!alOk())return'';try{const d=await alGql('{Viewer{name}}');const n=String(d?.Viewer?.name||'');sv('lk2_alname',n);return n}catch(e){return''}}
+// tandai episode selesai: nomor episode sama dengan yang dipakai AniSkip; film/OVA satu video = episode 1
+function alMark(s,e){try{if(!alOk()||!alSyncOn||!s||!e||e.yt||e.aud)return;const mal=alOf(s)?.mal,n=s.eps.length===1?1:askEp(s,e);if(!mal||!n)return;ALQ[mal]=Math.max(ALQ[mal]||0,n);sv('lk2_alq',ALQ);alFlush()}catch(x){}}
+const alPlan=(n,ent,eps)=>ent&&(+ent.progress||0)>=n?null:{progress:n,status:eps&&n>=eps?'COMPLETED':ent?.status==='REPEATING'?'REPEATING':'CURRENT'};
+async function alFlush(){if(alBusy||!alOk()||!alSyncOn||navigator.onLine===false)return;alBusy=true;try{for(const k of Object.keys(ALQ)){const n=ALQ[k],mal=+k;
+const d=await alGql('query($m:Int){Media(idMal:$m,type:ANIME){id episodes mediaListEntry{progress status}}}',{m:mal});const m=d?.Media;
+if(m){const pl=alPlan(n,m.mediaListEntry,+m.episodes||0);if(pl)await alGql('mutation($id:Int,$p:Int,$s:MediaListStatus){SaveMediaListEntry(mediaId:$id,progress:$p,status:$s){id}}',{id:m.id,p:pl.progress,s:pl.status})}
+if(ALQ[k]===n)delete ALQ[k];sv('lk2_alq',ALQ)}}catch(e){}finally{alBusy=false}}
+addEventListener('online',()=>setTimeout(alFlush,3000));setTimeout(()=>{alFlush();try{if(sessionStorage.getItem('lk2_alnew')){sessionStorage.removeItem('lk2_alnew');alViewer().then(n=>toast(n?'AniList tersambung: '+n:'AniList tersambung'))}}catch(e){}},4000);
+function alSyncHtml(){const nq=Object.keys(ALQ).length;if(alOk())return `${pgTg('pgalsync',PI.data,'Catat progres ke AniList','Episode yang selesai ditonton langsung tercatat di daftar AniList'+(ld('lk2_alname','')?' milik '+esc(ld('lk2_alname','')):''),alSyncOn)}${nq?`<p class="pnote">${nq} judul menunggu dicatat (dicoba lagi saat online).</p>`:''}<button class="b" id="alout" style="width:100%;margin-top:8px">Putuskan AniList</button>`;
+return `<p class="pnote">Hubungkan akun AniList supaya episode yang selesai kamu tonton otomatis tercatat di daftar AniList.</p><ol class="howto"><li>Buka <a href="https://anilist.co/settings/developer" target="_blank" rel="noopener">Pengaturan Developer AniList</a>, ketuk <b>Create New Client</b>.</li><li>Isi Name bebas (misalnya AniDrive) dan Redirect URL <code>${esc(location.origin)}/</code>, lalu Save.</li><li>Salin <b>ID</b> client itu ke kotak di bawah, lalu ketuk Hubungkan.</li></ol>
+<div style="display:flex;gap:8px;margin-top:10px"><input id="alcid" inputmode="numeric" placeholder="Client ID AniList" value="${esc(ld('lk2_alcid',''))}" aria-label="Client ID AniList" style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button class="b" id="alcon">Hubungkan</button></div>`}
+function alSyncWire(){const g=$('pgalsync');if(g)g.onclick=()=>{alSyncOn=!alSyncOn;sv('lk2_alsync',alSyncOn);pgSet('pgalsync',alSyncOn);if(alSyncOn)alFlush();toast(alSyncOn?'Progres dicatat ke AniList':'Pencatatan ke AniList mati')};
+const o=$('alout');if(o)o.onclick=()=>{ALT=null;localStorage.removeItem('lk2_altok');localStorage.removeItem('lk2_alname');toast('AniList diputus');openPrefs()};
+const c=$('alcon');if(c)c.onclick=()=>{const v=$('alcid').value.trim();if(!/^\d{1,9}$/.test(v)){toast('Client ID AniList berupa angka');return}sv('lk2_alcid',v);location.href='https://anilist.co/api/v2/oauth/authorize?client_id='+v+'&response_type=token'}}
 async function askFetch(mal,n){const u=`https://api.aniskip.com/v2/skip-times/${mal}/${n}?`,q='episodeLength=0';
 for(const t of ['types=op&types=ed&types=mixed-op&types=mixed-ed&types=recap','types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&types[]=recap']){try{const r=await fetch(u+t+'&'+q);if(r.status===404)return[];if(r.status===400)continue;if(!r.ok)return null;const j=await r.json();return j.found?(j.results||[]):[]}catch(x){return null}}return null}
 async function askLoad(s,e){const mal=alOf(s)?.mal,n=mal&&askEp(s,e);if(!n)return;const k=mal+':'+n,c=ASK[k];
@@ -1732,6 +1757,7 @@ function openPrefs(){sheetKind='prefs';accSet('');const nt='Notification'in wind
 $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2>Pengaturan Aplikasi</h2></div>
 <h3>Pemutaran Video</h3>${pgTg('tgsaver',PI.data,'Hemat kuota','Poster lebih kecil, video & klip tidak dimuat sebelum diputar',saver)}${pgTg('pgsub',PI.cc,'Subtitel otomatis','Subtitel langsung menyala kalau episodenya punya subtitel',subOn)}
 <h3>Tampilan & Konten</h3>${pgTg('pgthm',PI.sun,'Mode terang','',ld('lk2_theme','dark')==='light')}${pgTg('tgsafe',PI.shield,'Mode aman','Sembunyikan ASMR, Hentai, dan Sex dari semua halaman',safe)}${pgTg('tgdup',PI.copy,'Sembunyikan video ganda',dupMsg(),hideDup)}
+<h3>AniList</h3>${alSyncHtml()}
 <h3>Notifikasi</h3>${pgTg('pgnot',PI.bell,'Izinkan Notifikasi',!nt?'Perangkat ini tidak mendukung notifikasi':np==='denied'?'Diblokir di pengaturan HP atau browser. Izinkan notifikasi untuk AniDrive di sana dulu.':'Kabari kalau unduhan selesai atau gagal saat AniDrive tidak sedang dibuka',nt&&notifOn&&np==='granted',!nt)}
 <h3>Download</h3>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Unduhan offline tidak jalan pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi, jadi unduhan tidak bisa dibatasi ke Wi-Fi',ct&&wifiOnly,!ct)}
 <div class="pr pri">${PI.box}<span class="tx"><b>Lokasi Download</b><small>Penyimpanan aplikasi. Hanya bisa diputar di AniDrive.</small></span></div>
@@ -1745,7 +1771,7 @@ $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pg
 <h3>Legal</h3><div class="pr pri">${PI.doc}<span class="tx"><b>Sumber data</b><small>Info judul dari AniList dan TMDB, penanda intro dari AniSkip. AniDrive memakai TMDB API tetapi tidak didukung atau disertifikasi oleh TMDB.</small></span></div>
 <a class="pr" href="https://anilist.co" target="_blank" rel="noopener">${PI.doc}<span class="tx"><b>AniList</b></span>${PI.ext}</a><a class="pr" href="https://www.themoviedb.org" target="_blank" rel="noopener">${PI.doc}<span class="tx"><b>TMDB</b></span>${PI.ext}</a><a class="pr" href="https://aniskip.com" target="_blank" rel="noopener">${PI.doc}<span class="tx"><b>AniSkip</b></span>${PI.ext}</a></div>`;
 if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classList.add('on')}else if(topNav()?.t!=='prefs')navPush({t:'prefs'});$('sheet').scrollTop=0;
-$('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()};
+$('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()};alSyncWire();
 $('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);pgSet('tgsaver',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
 $('pgsub').onclick=()=>{subOn=subOn?0:1;sv('lk2_sub',subOn);pgSet('pgsub',subOn);toast(subOn?'Subtitel otomatis nyala':'Subtitel tidak dinyalakan otomatis')};
 $('pgthm').onclick=()=>{$('thm').click();pgSet('pgthm',ld('lk2_theme','dark')==='light')};
