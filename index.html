@@ -657,7 +657,10 @@ navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.typ
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
 if(!d.th&&!TG.ok)awkStage({s:'tg'});tgStart().then(r=>{TG.ok=r==='ok';if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});tgW().postMessage({t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0},[p])})
 .catch(err=>p.postMessage({ok:false,status:err.status||503,err:err.message||String(err)}))});
-const awkMime=n=>/\.(jpe?g)$/i.test(n)?'image/jpeg':/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.gif$/i.test(n)?'image/gif':/\.txt$/i.test(n)?'text/plain':/\.mp4|\.m4v$/i.test(n)?'video/mp4':/\.mkv$/i.test(n)?'video/x-matroska':/\.webm$/i.test(n)?'video/webm':/\.mp3$/i.test(n)?'audio/mpeg':/\.m4a$/i.test(n)?'audio/mp4':'application/octet-stream';
+// jenis file dari akhiran nama saja (dulu ".mp4" di tengah nama ikut dianggap video, jadi "Ep 01.mp4.srt" muncul sebagai episode)
+const AWK_MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',avif:'image/avif',txt:'text/plain',srt:'application/x-subrip',vtt:'text/vtt',ass:'text/x-ssa',ssa:'text/x-ssa',
+mp4:'video/mp4',m4v:'video/mp4',mkv:'video/x-matroska',webm:'video/webm',mov:'video/quicktime',avi:'video/x-msvideo',ts:'video/mp2t',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg'};
+const awkMime=n=>AWK_MIME[(/\.([a-z0-9]{2,5})\s*$/i.exec(String(n||''))||[])[1]?.toLowerCase()]||'application/octet-stream';
 const awkIso=t=>t?new Date(t).toISOString():'';
 // item Awanku Drive -> bentuk file Google Drive yang dipakai scan()/mkSeries()
 function awkF(it){const id='awk_'+it.id;if(it.k==='d')return{id,name:it.n,mimeType:'application/vnd.google-apps.folder',createdTime:awkIso(it.c),modifiedTime:awkIso(it.e)};
