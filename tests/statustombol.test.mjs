@@ -32,7 +32,7 @@ test('tombol bisukan klip: aria-pressed mengikuti keadaan suara di semua jalur',
 
 test('tombol Nilai di detail: aria-expanded ikut pilihan nilai yang dibuka/ditutup', () => {
   const s = html();
-  assert.match(s, /<button data-rpop aria-expanded="false" aria-controls="rpop">/);
-  assert.match(s, /r\.hidden=!r\.hidden;b\.setAttribute\('aria-expanded',String\(!r\.hidden\)\)/);
-  assert.match(s, /<div class="rpop" id="rpop" hidden>/);
+  assert.ok(s.includes('<button data-rpop aria-expanded="${rpOpen===s.id}" aria-controls="rpop">'));
+  assert.ok(s.includes("r.hidden=!r.hidden;rpOpen=r.hidden?'':curSid;b.setAttribute('aria-expanded',String(!r.hidden))"));
+  assert.ok(s.includes(`<div class="rpop" id="rpop"\${rpOpen===s.id?'':' hidden'}>`));
 });

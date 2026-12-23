@@ -41,7 +41,7 @@ test('alFlush: kirim yang perlu, hapus dari antrean; gagal jaringan tetap di ant
 test('terpasang: tanda selesai di saveProg, bagian Pengaturan, login AniList terpisah', () => {
   const h = html();
   assert.match(h, /const was=!!prog\[curE\.id\]\?\.done;prog\[curE\.id\]=\{[^}]*\};if\(!was&&prog\[curE\.id\]\.done\)alMark\(curS,curE\);/);
-  assert.match(h, /<h3>AniList<\/h3>\$\{alSyncHtml\(\)\}/);
+  assert.match(h, /\$\{grp\('al','AniList',alSyncHtml\(\)\)\}/);
   assert.match(h, /https:\/\/anilist\.co\/api\/v2\/oauth\/authorize\?client_id='\+v\+'&response_type=token'/);
   assert.match(h, /href="https:\/\/anilist\.co\/settings\/developer"/);
   assert.match(h, /const AL_CID='61221'/);

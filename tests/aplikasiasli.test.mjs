@@ -118,7 +118,7 @@ test('hook di index.html terpasang', () => {
   assert.match(H, /if\(natOn\(\)&&\(b\.v\.length\|\|b\.a\.length\)\)return natSwitch\(e\)/);
   assert.match(H, /const fix=\(\)=>\{if\(natOn\(\)\|\|/, 'layar penuh otomatis (pemicu notifikasi Chrome) mati di aplikasi asli');
   assert.match(H, /thHid\(\)/);
-  assert.match(H, /\$\{natPrefsHtml\(\)\}<h3>Tentang<\/h3>/);
+  assert.match(H, /\$\{natOn\(\)\?grp\('app','Aplikasi',natPrefsHtml\(\)\):''\}/);
   assert.match(H, /function afterLib\(\)\{natLibDone\(\);/, 'cek episode baru sesudah daftar diperbarui');
 });
 
@@ -142,7 +142,7 @@ test('episode baru: pertama kali hanya dicatat, berikutnya satu notifikasi per j
 });
 
 test('2.3: layar penuh di aplikasi memutar layar HP (bukan CSS), pemutar lebih rapi', () => {
-  assert.match(H, /if\(natOn\(\)\)\{natPost\(\{t:'orient',m:'land'\}\);return\}/);
+  assert.match(H, /if\(natOn\(\)&&\(NATV\?\.code\|\|0\)>=10\)\{natPost\(\{t:'orient',m:'land'\}\);return\}/, 'aplikasi 2.1/2.2 (belum kenal orient) tetap pakai cara lama');
   assert.match(H, /natPost\(\{t:'orient',m:'auto'\}\)/);
   assert.match(H, /html\.natapp \.player\.land \.vbox\{width:100vw;height:100vh;height:100dvh;transform:none\}/);
   assert.match(H, /\.player \.prate,\.player\.land \.prate\{display:none!important\}/, 'tombol nilai tidak di pemutar');
