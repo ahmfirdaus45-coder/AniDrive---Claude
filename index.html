@@ -876,12 +876,13 @@ if(MOVIE_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CAT
 // folder MOVIE di dalam MOVIE (terbawa saat unggah folder) bukan satu judul: isinya film-film biasa
 const nest=k.filter(x=>isDir(x)&&MOVIE_CATS.includes(x.name.trim().toLowerCase())),kk=[...k.filter(x=>!nest.includes(x)),...(await Promise.all(nest.map(x=>ch(x.id)))).flat()];const im=kk.filter(x=>x.mimeType.startsWith('image/')),sub=kk.filter(x=>SUBEXT.test(x.name));
 const one=kk.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=kk.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name));return mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[]),...subsFor(v,sub).map(x=>kk.find(f=>f.id===x.id))],cat)});
-return[...one,...await Promise.all(kk.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))]}
+return[...one,...await Promise.all(kk.filter(isDir).map(async t=>mkSeriesF(t,await ch(t.id),cat,ch)))]}
 if(AUD_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/'));
 const one=k.filter(isMedF).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name));return mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').replace(AUDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[])],cat)});
+// ASMR: subfolder (mis. mp3/wav berisi trek yang sama) tidak dibaca sebagai season
 return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))]}
-if(!k.some(isVid)&&k.some(isDir)){const cat=f.name.trim();CATS.push(cat);return Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))}
-return[mkSeries(f,k,'')]}))).flat();
+if(!k.some(isVid)&&k.some(isDir)){const cat=f.name.trim();CATS.push(cat);return Promise.all(k.filter(isDir).map(async t=>mkSeriesF(t,await ch(t.id),cat,ch)))}
+return[await mkSeriesF(f,k,'',ch)]}))).flat();
 if(loose.length)res.push(mkSeries({id:rootId(),name:'Video lainnya',createdTime:''},loose,''));
 const old=SA;
 // Judul YouTube diambil dari yang sudah ada/tersimpan, jadi judul baru di Drive langsung muncul tanpa menunggu katalog YouTube dipindai ulang (itu jalan sendiri di latar lewat ytBg).
@@ -891,16 +892,30 @@ markDups(res);SA=res.filter(s=>s.eps.length&&!(hideDup&&s.dupOf));CA=CATS.sort((
 // memori browser yang penuh membuat daftar lama dianggap sudah terbaru, dan file yang dipindah tidak pernah ikut pindah.
 if(saveCache()&&aw&&awNew!=null){awPts=awNew;sv('lk2_awpts',awPts)}awNew=null;
 await Promise.all(SA.filter(s=>s.infoRaw!=null).map(loadInfo));saveCache();setTimeout(ytBg,0);setTimeout(dupNotify,1500)}
-function mkSeries(f,k,cat){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
+// ---------- folder season di dalam folder judul (Iyos 23 Des: "menambahkan folder season") ----------
+// Dulu hanya file langsung di folder judul yang dibaca, dan season hanya dari nama file (S02E03). Sekarang subfolder
+// berisi video ikut dibaca: "Season 2", "S2", "Musim 3", "Part 2", "2nd Season" -> season itu; "OVA"/"Spesial"/"Extra" -> Ekstra;
+// nama lain tanpa nomor -> season berikutnya. Sisa nama folder (mis. "Season 2 - Shibuya") jadi label season.
+const SSDIR=/^(?:season|musim|seri|s|part|cour|bagian)\s*[-_.:]?\s*0*(\d{1,2})\b|^0*(\d{1,2})(?:st|nd|rd|th)?\s*(?:season|musim)\b/i,SSEX=/\b(?:ova|oad|ona|specials?|spesial|sp|extras?|ekstra|bonus|nc\s?op|nc\s?ed|pv)\b/i;
+function ssPlan(names){const out=[];let used=new Set();for(const n of names){const m=SSDIR.exec(n.trim());if(m){const v=+(m[1]||m[2]);out.push({n,v,lab:n.trim().slice(m[0].length).replace(/^[\s\-–:._]+/,'').trim()});used.add(v)}else out.push({n,v:null,lab:''})}
+let next=Math.max(0,...used);for(const o of out.filter(x=>x.v==null).sort((a,b)=>a.n.localeCompare(b.n,'id',{numeric:true}))){if(SSEX.test(o.n))o.v=EXS;else{o.v=++next;o.lab=o.n.trim()}}return out}
+async function withSeasons(k,ch){const isD=x=>x.mimeType==='application/vnd.google-apps.folder'&&!/^banners?$/i.test(x.name.trim());const dirs=k.filter(isD);if(!dirs.length)return{k,ssl:{}};
+const rows=(await Promise.all(dirs.map(async d=>({d,kids:await ch(d.id)})))).filter(r=>r.kids.some(isMedF));if(!rows.length)return{k,ssl:{}};
+const plan=ssPlan(rows.map(r=>r.d.name)),ssl={},add=[];rows.forEach((r,i)=>{const v=plan[i].v;if(plan[i].lab&&v!==EXS)ssl[v]=plan[i].lab;for(const x of r.kids)if(isMedF(x))add.push({...x,_ss:v});else if(SUBEXT.test(x.name))add.push(x)});
+// file langsung di folder judul tanpa nomor season: season 1 (atau season terkecil yang belum dipakai folder)
+const taken=new Set(plan.map(x=>x.v)),first=taken.has(1)?Math.min(...[...Array(99)].map((_,i)=>i+1).filter(v=>!taken.has(v))):1;
+return{k:[...k.filter(x=>x.mimeType!=='application/vnd.google-apps.folder').map(x=>isMedF(x)&&!seOf(x.name).ss?{...x,_ss:first}:x),...add],ssl}}
+const mkSeriesF=async(t,k,cat,ch)=>{const w=await withSeasons(k,ch);return mkSeries(t,w.k,cat,w.ssl)};
+function mkSeries(f,k,cat,ssl){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
 const cover=pick(/^(cover|poster)\b/i)||img[0],banner=null,info=k.find(x=>/^info\.txt$/i.test(x.name.trim()));
-const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({sz:+x.size||0,aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),...seOf(x.name),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
+const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({sz:+x.size||0,aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),...seOf(x.name),...(x._ss!=null?{ss:x._ss}:{}),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
 {const z=eps.filter(e=>e.ss);if(z.length&&z.length<eps.length){const m=Math.min(...z.map(e=>e.ss));eps.forEach(e=>{if(!e.ss)e.ss=m});eps.sort((a,b)=>a.ss-b.ss||a.n-b.n)}}
 // subtitel yang namanya tidak cocok dengan video mana pun (mis. "eng.ass"): satu video → pakai untuk video itu; banyak video → cocokkan nomor episode
 {const used=new Set(eps.flatMap(e=>e.subs.map(x=>x.id)));const lone=subf.filter(x=>!used.has(x.id)&&!k.some(v=>isMedF(v)&&base(x.name).startsWith(base(v.name))));
 const lab=n=>{const b=base(n).split(/[\s._-]+/).filter(Boolean),l=b[b.length-1]||'';return (/^[a-z]{2,3}$/i.test(l)?l.toUpperCase():b.join(' ').replace(/^./,c=>c.toUpperCase()))||'Subtitel'};
 const mk=x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:lab(x.name)});
 if(eps.length===1)eps[0].subs.push(...lone.map(mk));else lone.forEach(x=>{const e=loneEp(eps,x.name);if(e)e.subs.push(mk(x))})}
-return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),fn:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoMod:info?.modifiedTime||'',infoText:'',added:f.createdTime,eps}}
+return{aud:eps.length&&eps.every(e=>e.aud)?1:0,id:f.id,cat:cat||'',title:f.name.trim(),fn:f.name.trim(),cover:cover?.id||'',banner:banner?.id||'',info:info?.id||'',infoMod:info?.modifiedTime||'',infoText:'',added:f.createdTime,...(ssl&&Object.keys(ssl).length?{ssl}:{}),eps}}
 // ---------- video ganda: file yang sama terunggah lebih dari sekali (nama sama setelah dibuang "(1)"/"Copy of", ukuran sama) ----------
 // Tidak ada file yang dihapus dari Drive. Salinannya hanya disembunyikan (bisa ditampilkan lagi di Pengaturan).
 let hideDup=ld('lk2_hidedup',true),DUP=ld('lk2_dup',[]);
@@ -1055,8 +1070,14 @@ async function thmGet(mal,sid){const x=THM[mal];if(x&&Date.now()-x.t<THM_OK||thm
 try{const r=await fetch(`https://api.jikan.moe/v4/anime/${encodeURIComponent(mal)}/themes`);if(!r.ok)return;const v={t:Date.now(),...thmParse(await r.json())};THM[mal]=v;
 const ks=Object.keys(THM);if(ks.length>300)ks.sort((a,b)=>THM[a].t-THM[b].t).slice(0,ks.length-300).forEach(k=>delete THM[k]);sv('lk2_thm',THM);
 const w=document.getElementById("dthm");if(w&&curSid===sid&&$('modal').classList.contains('on'))w.innerHTML=thmHtml(mal)}catch(e){}finally{thmBusy.delete(mal)}}
-async function loadInfo(s){if(!s.info||s.infoText)return;try{let t=s.infoRaw;if(t==null){const r=await api('/'+s.info,{alt:'media'});t=txtDec(await r.arrayBuffer()).trim().slice(0,6000);s.infoRaw=t}const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){s.title=m[1].trim().slice(0,120);s._tt=1;t=t.replace(m[0],'').trim()}
-t=t.replace(/^\s*(?:e|ep|eps|episode|trek|track)\s*\.?\s*(\d+)\s*[:.\-–]\s*(.+)$/gim,(all,n,ti)=>{const ep=s.eps.find(e=>e.n===+n)||s.eps[+n-1];if(ep){ep.name=ti.trim().slice(0,140);s._tt=1;return ''}return all}).replace(/\n{3,}/g,'\n\n').trim();s.infoText=t.slice(0,1200)}catch(e){}}
+// nama folder judul di katalog tersimpan (sebelum dibaca ulang): judul yang sudah diganti sebelum fitur ini ada tetap terdeteksi
+const RNM0=(()=>{const o={};try{for(const x of ld('lk2_cache',{}).S||[])if(x&&x.id&&x.fn)o[x.id]=x.fn}catch(e){}return o})();
+let RNM=ld('lk2_rnm',{}),rnmT=0;const rnmSave=()=>{clearTimeout(rnmT);rnmT=setTimeout(()=>{const ks=Object.keys(RNM);if(ks.length>3000)ks.slice(0,ks.length-3000).forEach(k=>delete RNM[k]);sv('lk2_rnm',RNM)},500)};
+async function loadInfo(s){if(!s.info||s.infoText)return;try{let t=s.infoRaw;if(t==null){const r=await api('/'+s.info,{alt:'media'});t=txtDec(await r.arrayBuffer()).trim().slice(0,6000);s.infoRaw=t}// Nama folder/file yang diganti SESUDAH "Judul:"/"Ep N:" di info.txt dipakai menang atas info.txt (Iyos 23 Des: ganti nama di
+// Awanku tidak muncul). Diingat nama aslinya saat info.txt pertama dipakai; kalau info.txt diubah lagi, info.txt dipakai lagi.
+const renamed=(k,nm)=>{const x=RNM[k];if(!x||x.im!==(s.infoMod||'')){const o=!x&&RNM0[k]||nm;RNM[k]={fn:o,im:s.infoMod||''};rnmSave();return o!==nm}return x.fn!==nm};
+const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){if(!renamed(s.id,s.fn)){s.title=m[1].trim().slice(0,120);s._tt=1}t=t.replace(m[0],'').trim()}
+t=t.replace(/^\s*(?:e|ep|eps|episode|trek|track)\s*\.?\s*(\d+)\s*[:.\-–]\s*(.+)$/gim,(all,n,ti)=>{const ep=s.eps.find(e=>e.n===+n)||s.eps[+n-1];if(ep){if(!renamed('e:'+ep.id,ep.name)){ep.name=ti.trim().slice(0,140);s._tt=1}return ''}return all}).replace(/\n{3,}/g,'\n\n').trim();s.infoText=t.slice(0,1200)}catch(e){}}
 
 // ---------- sync riwayat & Daftarku ke Google Drive (folder data aplikasi, tersembunyi) ----------
 const SYNC_NAME='anidrive-state.json',UP='https://www.googleapis.com/upload/drive/v3/files';let rates=ld('lk2_rate',{}),ratesAt=ld('lk2_rateAt',0),myc=ld('lk2_myc',[]),mycAt=ld('lk2_mycAt',0),syncId=null,syncOk=false,syncT=0,syncAt=0,listAt=ld('lk2_listAt',0),feat=ld('lk2_feat',[]),featAt=ld('lk2_featAt',0);
@@ -1843,7 +1864,7 @@ const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 $('mic').onclick=()=>{if(rec){rec.stop();return}rec=new SRc();rec.lang='id-ID';rec.interimResults=true;$('mic').classList.add('on');rec.onresult=e=>{$('q').value=[...e.results].map(r=>r[0].transcript).join('');renderSearch()};rec.onerror=e=>{toast(e.error==='not-allowed'?'Izin mikrofon belum diberikan':'Suara nggak kedengeran, coba lagi')};rec.onend=()=>{rec=null;$('mic').classList.remove('on')};try{rec.start()}catch(x){rec=null;$('mic').classList.remove('on')}};$('catback').onclick=()=>show('home');
 function openAcct(){sheetKind='acct';accSet('');$('sheet').innerHTML=`<div class="in acct" style="padding-top:24px"><h3>Akun & pengaturan</h3><p>${who()?esc(who()):'Masuk dengan Google'}</p>
 <button class="pr pgo" id="toprefs">${PI.gear}<span class="tx"><b>Pengaturan Aplikasi</b><small>Pemutaran, notifikasi, download, info perangkat, diagnosis</small></span>${PI.chev}</button>
-<button class="pr pgo" id="tojadwal">${PI.bell}<span class="tx"><b>Jadwal tayang</b><small>Anime yang sedang tayang & jam rilis episode berikutnya (WIB)</small></span>${PI.chev}</button>
+<button class="pr pgo" id="tocat">${PI.reload}<span class="tx"><b>Segarkan katalog</b><small>Baca ulang judul, nama file, dan folder season dari ${srcNm()}</small></span>${PI.chev}</button><button class="pr pgo" id="tojadwal">${PI.bell}<span class="tx"><b>Jadwal tayang</b><small>Anime yang sedang tayang & jam rilis episode berikutnya (WIB)</small></span>${PI.chev}</button>
 ${statsHtml()}
 <h4>Sumber konten</h4>${awkRow()}${ytRow()}
 <div class="btns" style="flex-direction:column;align-items:stretch"><button class="b" id="resync">Sinkron ulang dari ${isAwk()?'Awanku Drive':'Drive'}</button>${isAwk()?`<a class="b" href="${AWK_WEB}" target="_blank" rel="noopener">Buka Awanku Drive</a>`:`<a class="b" href="https://drive.google.com/drive/folders/${esc(cfg.root)}" target="_blank" rel="noopener">Buka folder di Drive</a>`}<button class="b" id="tosetup2">Ubah Client ID / folder</button><button class="b" id="logout">Keluar</button></div>
@@ -1852,7 +1873,7 @@ ${statsHtml()}
 <h4>Cara menyusun folder di ${srcNm()}</h4><ul class="howto"><li><b>Satu subfolder = satu judul.</b> Isi file video sebagai episode (diurutkan dari angka di nama file). Boleh dikelompokkan dalam folder kategori, misalnya <b>Anime/</b>.</li><li><b>cover.jpg</b> (atau poster.jpg) jadi poster.</li><li><b>info.txt</b> untuk sinopsis. Baris <code>Judul: Nama Judul</code> mengganti nama yang tampil.</li><li><b>Subtitle</b>: file .srt / .vtt / .ass / .ssa dengan nama yang sama seperti videonya (misal <code>Episode 1.id.srt</code>).</li><li><b>ASMR/</b>: file audio langsung = satu judul (tambahkan <code>nama-file.txt</code> berisi <code>Judul:</code> untuk nama), atau subfolder = satu karya dengan banyak trek.</li><li><b>Movie/</b> (atau Film/): satu file video = satu film, poster dengan nama file yang sama (misal <code>Your Name.jpg</code>) dan <code>Your Name.txt</code> berisi <code>Judul:</code> + sinopsis. Boleh juga satu subfolder per film berisi cover.jpg.</li><li><b>Sex/</b>: satu video = satu judul, cover 16:9 opsional dengan nama file yang sama.</li><li>Banner sorotan diambil dari folder banner khusus.</li></ul>
 </div>`;if(!$('modal').classList.contains('on'))navPush({t:'modal'});$('modal').classList.add('on');
 $('bkexp').onclick=backupExport;$('thst').onclick=e=>{if(e.target.closest('#thgo')){thForce=true;thTried.clear();thAll();thUi()}};
-$('bkimp').onclick=backupImport;$('toprefs').onclick=openPrefs;$('torekap')&&($('torekap').onclick=openRekap);$('tojadwal').onclick=openJadwal;awkRowWire();
+$('bkimp').onclick=backupImport;$('toprefs').onclick=openPrefs;$('torekap')&&($('torekap').onclick=openRekap);$('tojadwal').onclick=openJadwal;$('tocat').onclick=catRefresh;awkRowWire();
 $('ytsave')&&($('ytsave').onclick=()=>{const v=$('ytkey').value.trim();ytKey=v;sv('lk2_ytkey',v);localStorage.removeItem('lk2_ytc');ytPut('lib',null);ytErr='';$('ytre').click()});$('ytre')&&($('ytre').onclick=async()=>{const b=$('ytre');b.disabled=true;b.textContent='Memuat…';try{await ytScan(true);ytErr='';sv('lk2_yterr','');toast('Sumber YouTube diperbarui');setTimeout(()=>location.reload(),600)}catch(e){ytErr=e.reason||e.message;sv('lk2_yterr',ytErr);b.disabled=false;b.textContent='Coba lagi';$('ytst').innerHTML=ytMsg()}});
 $('resync').onclick=async()=>{closeModal();toast('Menyinkronkan…');try{await refreshLib(true);renderHome();if(curView==='list')renderList();afterLib();syncAt=0;await syncLoad();toast('Sudah terbaru')}catch(x){toast('Gagal sinkron')}};
 $('tosetup2').onclick=()=>{closeModal();showSetup()};
@@ -2074,10 +2095,15 @@ if(!x.changed){awPts=x.pts||awPts;sv('lk2_awpts',awPts)}return x.changed}if(!cTo
 let pt=cTok,nt='';for(let i=0;i<20&&pt;i++){const j=await api(CHG,{pageToken:pt,pageSize:1000,includeRemoved:true,spaces:'drive',fields:'nextPageToken,newStartPageToken,changes(fileId,removed,file(parents))'});
 if((j.changes||[]).some(c=>known.has(c.fileId)||(c.file?.parents||[]).some(p=>known.has(p))))return true;if(j.newStartPageToken){nt=j.newStartPageToken;pt=''}else pt=j.nextPageToken}
 if(!nt)return true;cTok=nt;return false}
+// tombol "Segarkan katalog" (menu Akun): baca ulang seluruh isi folder sekarang, tanpa menunggu pengecekan berkala
+let catBusy=false;
+async function catRefresh(){if(catBusy){toast('Katalog sedang dibaca ulang…');return}if(isAwk()&&!tgOn()){toast('Sambungkan Awanku Drive dulu');return}catBusy=true;closeModal();toast('Membaca ulang katalog…');
+const n0=S.length;try{libChk=Date.now();const up=await refreshLib(true);if(up){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}toast(`Katalog diperbarui · ${S.length} judul`+(S.length!==n0?` (${S.length>n0?'+':''}${S.length-n0})`:''))}
+catch(e){toast('Katalog belum bisa dibaca: '+(e.message||'coba lagi'))}finally{catBusy=false}}
 // dipakai saat buka app & di latar belakang: kembalikan true kalau daftar judul diperbarui
 function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
 // dihitung dari cS, bukan cT: cT ikut maju tiap pengecekan, jadi pembacaan ulang harian dulu tidak pernah terjadi
-if(ch===false&&Date.now()-cS<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
+if(ch===false&&Date.now()-cS<(isAwk()?3*36e5:STALE)){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
 function afterLib(){natLibDone();Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000);setTimeout(topRunAll,6000);setTimeout(artAll,3000)}
 // balik ke app: cek isi baru paling sering tiap 15 menit (dulu tiap kembali), supaya beranda tak terus digambar ulang
@@ -2172,7 +2198,7 @@ sendTok();
 // daftar judul tersimpan langsung ditampilkan; nama akun diambil di latar supaya tidak menambah waktu tunggu saat buka app
 const c=ld('lk2_cache',null);if(c?.S?.length&&$('app').hidden)showCached(c);
 fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j){user=j.email||j.name;if(j.email)sv('lk2_hint',j.email)}}).catch(()=>{}).finally(()=>{$('av').textContent=(who()||'?')[0].toUpperCase();aiCheck()});
-try{libChk=Date.now();thlRefresh().catch(()=>{});topRunAll();const upd=await refreshLib();if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg);if(!ld('lk2_tgask',0))setTimeout(()=>{if(!isAwk()&&!$('app').hidden&&!$('player').classList.contains('on'))tgOpen()},1500)}
+try{libChk=Date.now();thlRefresh().catch(()=>{});topRunAll();const c2=!ld('lk2_cat2',0),upd=await refreshLib(c2);if(c2)sv('lk2_cat2',1);if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg);if(!ld('lk2_tgask',0))setTimeout(()=>{if(!isAwk()&&!$('app').hidden&&!$('player').classList.contains('on'))tgOpen()},1500)}
 catch(e){if(!S.length){showScr('login');$('lerr').textContent='Folder tidak bisa dibaca. Pastikan ID folder benar dan akun ini punya akses.'}else toast(navigator.onLine===false?'Sedang offline. Menampilkan daftar tersimpan.':'Daftar belum bisa diperbarui. Menampilkan daftar tersimpan.')}}
 // ---------- layar "Sambungkan Awanku Drive" (login Telegram AniDrive) ----------
 let tgStep='phone',tgPhone='',tgHash='';
@@ -2205,7 +2231,8 @@ try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===
 const c=ld('lk2_cache',null);if(c?.S?.length&&$('app').hidden)showCached(c);
 if(token)fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j){user=j.email||j.name;if(j.email)sv('lk2_hint',j.email)}}).catch(()=>{}).finally(()=>{$('av').textContent=(who()||'?')[0].toUpperCase();aiCheck()});else{$('av').textContent=(who()||'A')[0].toUpperCase();aiCheck()}
 if(!tgOn()){if(S.length){showScr('app');tgLost()}else tgOpen();return}
-try{libChk=Date.now();topRunAll();const mv=!ld('lk2_awdmv',0),upd=await refreshLib(mv);if(mv)sv('lk2_awdmv',1);if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg);
+try{libChk=Date.now();topRunAll();// sekali sesudah pembaruan folder season (lk2_cat2): baca ulang penuh supaya folder season & nama baru langsung terbaca
+const c2=!ld('lk2_cat2',0),mv=!ld('lk2_awdmv',0),upd=await refreshLib(mv||c2);if(mv)sv('lk2_awdmv',1);if(c2)sv('lk2_cat2',1);if(upd){CL=[];if(curView==='clip')renderClips()}showScr('app');if(upd)renderHome();restoreNav();syncLoad();afterLib();ytRestore().then(ytBg);
 setTimeout(()=>{const l=Object.entries(prog).filter(([k,p])=>!p.done&&p.t>15&&isAwkId(k)).sort((a,b)=>(b[1].at||0)-(a[1].at||0))[0];if(l&&!document.hidden)awkWarm(epById(l[0])?.[1])},2500);
 if(sessionStorage.getItem('lk2_awkok')){sessionStorage.removeItem('lk2_awkok');toast('Sekarang memutar dari Awanku Drive')}}
 catch(e){if(e.tg==='lost'||e.tg==='none'){if(!S.length)tgOpen('');else{showScr('app');tgLost()}return}if(!S.length)return tgOpen(e.noroot?'Folder AniDrive tidak ditemukan di Awanku Drive. Pastikan folder bernama AniDrive ada (bukan di sampah), lalu Coba lagi.':tgErr(e));
