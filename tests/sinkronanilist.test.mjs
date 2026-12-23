@@ -44,4 +44,6 @@ test('terpasang: tanda selesai di saveProg, bagian Pengaturan, login AniList ter
   assert.match(h, /<h3>AniList<\/h3>\$\{alSyncHtml\(\)\}/);
   assert.match(h, /https:\/\/anilist\.co\/api\/v2\/oauth\/authorize\?client_id='\+v\+'&response_type=token'/);
   assert.match(h, /href="https:\/\/anilist\.co\/settings\/developer"/);
+  assert.match(h, /const AL_CID='61221'/);
+  assert.match(h, /id="alcon"[^>]*>Hubungkan AniList</);
 });
