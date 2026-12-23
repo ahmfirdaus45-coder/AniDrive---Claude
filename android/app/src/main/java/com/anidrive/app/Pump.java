@@ -1,0 +1,131 @@
+package com.anidrive.app;
+
+import android.util.Base64;
+
+import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Aliran byte dari halaman ke aplikasi. Halaman mengambil alamat /drive/... lewat fetch biasa (jadi melewati
+ * service worker yang sama dengan pemutar web: Awanku/Telegram atau Google Drive, jalurnya tidak diubah) lalu
+ * mengirim potongan (maks. 256 KB, base64). Aplikasi meminta potongan berikutnya hanya kalau antrean longgar,
+ * jadi memori tidak penuh walau file-nya besar.
+ */
+final class Pump {
+    static final byte[] EOF = new byte[0];
+    static final int WINDOW = 6;
+    private static final AtomicInteger SEQ = new AtomicInteger(1);
+    private static final ConcurrentHashMap<Integer, Pump> ALL = new ConcurrentHashMap<>();
+
+    final int id;
+    private final LinkedBlockingQueue<byte[]> q = new LinkedBlockingQueue<>();
+    private final CountDownLatch head = new CountDownLatch(1);
+    volatile int status;
+    volatile long total = -1;
+    volatile String type;
+    volatile String err;
+    private volatile boolean closed;
+
+    private Pump() { id = SEQ.getAndIncrement(); }
+
+    /** end = byte terakhir yang diminta (inklusif), -1 = sampai akhir file. */
+    static Pump open(String src, long start, long end) {
+        Pump p = new Pump();
+        ALL.put(p.id, p);
+        Web.call("open", p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW);
+        return p;
+    }
+
+    void awaitHead(long ms) throws IOException {
+        try {
+            if (!head.await(ms, TimeUnit.MILLISECONDS)) throw new IOException("Tidak ada jawaban dari halaman AniDrive");
+        } catch (InterruptedException e) {
+            throw new InterruptedIOException();
+        }
+        if (err != null && status == 0) throw new IOException(err);
+    }
+
+    /** Potongan berikutnya, EOF di akhir aliran. */
+    byte[] take(long ms) throws IOException {
+        byte[] b;
+        try {
+            b = q.poll(ms, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            throw new InterruptedIOException();
+        }
+        if (b == null) throw new IOException("Data video berhenti datang");
+        if (b == EOF) {
+            q.offer(EOF);
+            if (err != null && !err.isEmpty()) throw new IOException(err);
+            return EOF;
+        }
+        if (!closed) Web.call("more", id + ",1");
+        return b;
+    }
+
+    void close() {
+        if (closed) return;
+        closed = true;
+        ALL.remove(id);
+        Web.call("close", String.valueOf(id));
+    }
+
+    // ----- dari halaman (utas UI) -----
+    static void onHead(int id, int st, long total, String type) {
+        Pump p = ALL.get(id);
+        if (p == null) return;
+        p.status = st;
+        p.total = total;
+        p.type = type == null || type.isEmpty() ? null : type;
+        p.head.countDown();
+    }
+
+    static void onData(int id, String b64) {
+        Pump p = ALL.get(id);
+        if (p == null) return;
+        p.q.offer(Base64.decode(b64, Base64.DEFAULT));
+    }
+
+    static void onEnd(int id, String err) {
+        Pump p = ALL.remove(id);
+        if (p == null) return;
+        p.err = err == null ? "" : err;
+        p.q.offer(EOF);
+        p.head.countDown();
+    }
+
+    /** Ukuran & jenis file (meminta 1 byte pertama). */
+    static Pump head(String src, long timeoutMs) throws IOException {
+        Pump p = open(src, 0, 0);
+        try {
+            p.awaitHead(timeoutMs);
+            if (p.status >= 400) throw new IOException("HTTP " + p.status);
+            return p;
+        } finally {
+            p.close();
+        }
+    }
+
+    /** Baca rentang [start, end] sampai habis (untuk blok kecil, misalnya thumbnail). */
+    static byte[] readRange(String src, long start, long end, long timeoutMs) throws IOException {
+        Pump p = open(src, start, end);
+        try {
+            p.awaitHead(timeoutMs);
+            if (p.status >= 400) throw new IOException("HTTP " + p.status);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream((int) Math.max(0, Math.min(end - start + 1, 8 << 20)));
+            while (true) {
+                byte[] b = p.take(timeoutMs);
+                if (b == EOF) break;
+                out.write(b, 0, b.length);
+            }
+            return out.toByteArray();
+        } finally {
+            p.close();
+        }
+    }
+}

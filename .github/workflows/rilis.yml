@@ -27,7 +27,7 @@ jobs:
             ver=$(basename "$apk" .apk | sed 's/^AniDrive-//')
             tag="v$ver"
             sum=$(sha256sum "$apk" | cut -d' ' -f1)
-            printf 'Aplikasi Android AniDrive versi %s.\n\n**Pasang:** unduh `%s` di bagian Assets, buka di HP, izinkan pemasangan dari sumber ini.\n\n- Isi aplikasi diambil langsung dari https://layarku-ani-drive.vercel.app, jadi fitur dan perbaikan terbaru masuk otomatis tanpa APK baru.\n- SHA-256 file: `%s`\n- Sertifikat penandatangan: `C7:72:D4:5C:84:F0:17:9D:D1:32:11:5A:CB:29:88:51:F9:69:98:08:13:E5:CB:B2:99:E2:74:0E:25:C5:A8:3D`\n' "$ver" "$(basename "$apk")" "$sum" > notes.md
+            printf 'Aplikasi Android AniDrive versi %s.\n\n**Pasang:** unduh `%s` di bagian Assets, buka di HP, izinkan pemasangan dari sumber ini.\n\n- Isi aplikasi diambil langsung dari https://layarku-ani-drive.vercel.app, jadi fitur dan perbaikan terbaru masuk otomatis tanpa APK baru.\n- Versi 2.x: aplikasi Android asli dengan pemutar asli (audio DTS/TrueHD/E-AC3), thumbnail di latar, dan tombol Cek update di Pengaturan Aplikasi.\n- SHA-256 file: `%s`\n- Sertifikat penandatangan: `C7:72:D4:5C:84:F0:17:9D:D1:32:11:5A:CB:29:88:51:F9:69:98:08:13:E5:CB:B2:99:E2:74:0E:25:C5:A8:3D`\n' "$ver" "$(basename "$apk")" "$sum" > notes.md
             if gh release view "$tag" >/dev/null 2>&1; then
               gh release upload "$tag" "$apk" --clobber
             else

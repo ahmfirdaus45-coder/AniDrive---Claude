@@ -1,0 +1,15 @@
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">#FF5A4E</item>
+    </style>
+    <!-- pemutar memakai AppCompat: tombol & dialog Cast butuh tema ini -->
+    <style name="PlayerTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="colorAccent">#FF5A4E</item>
+        <item name="colorPrimary">#0F0C14</item>
+    </style>
+</resources>

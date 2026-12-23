@@ -14,9 +14,10 @@ test('alamat lama tidak tersisa di kode, manifest Android, dan workflow rilis', 
     'android/app/src/main/AndroidManifest.xml', 'android/app/src/main/res/values/strings.xml', '.github/workflows/rilis.yml'])
     assert.ok(!read(f).includes(OLD), f + ' masih menyebut ' + OLD);
   const m = read('android/app/src/main/AndroidManifest.xml');
-  assert.ok(m.includes(`android:value="https://${NEW}/"`));
   assert.ok(m.includes(`android:host="${NEW}"`));
-  assert.ok(read('android/app/src/main/res/values/strings.xml').includes(`https://${NEW}`));
+  // aplikasi asli 2.x: alamat yang dibuka ada di Web.java
+  const w = read('android/app/src/main/java/com/anidrive/app/Web.java');
+  assert.ok(w.includes(`HOST = "${NEW}"`) && !w.includes(OLD));
 });
 
 test('pesan batasan API key YouTube menyebut domain yang sedang dipakai', () => {
@@ -43,16 +44,18 @@ function unzipEntry(buf, name) {
 }
 const has = (b, s) => b.includes(Buffer.from(s, 'utf8')) || b.includes(Buffer.from(s, 'utf16le'));
 
-test('APK terbaru membuka domain baru, versi naik, dan bertanda tangan v2', () => {
+test('APK terbaru membuka domain baru, versi sama dengan build.gradle, dan bertanda tangan v1+v2', () => {
   const apks = readdirSync(join(ROOT, 'rilis')).filter(f => /^AniDrive-[\d.]+\.apk$/.test(f))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const latest = apks.at(-1);
-  assert.equal(latest, 'AniDrive-1.5.apk');
+  const g = read('android/app/build.gradle'), vn = /versionName '([\d.]+)'/.exec(g)[1];
+  assert.equal(latest, `AniDrive-${vn}.apk`);
   const buf = readFileSync(join(ROOT, 'rilis', latest));
   const man = unzipEntry(buf, 'AndroidManifest.xml'), arsc = unzipEntry(buf, 'resources.arsc');
   assert.ok(has(man, NEW) && !has(man, 'mocha'), 'manifest APK');
-  assert.ok(has(arsc, NEW) && !has(arsc, 'mocha'), 'asset_statements APK');
-  assert.ok(has(man, '1.5'));
+  assert.ok(!has(arsc, 'mocha'), 'resources APK');
+  assert.ok(has(man, vn));
+  assert.ok(unzipEntry(buf, 'META-INF/MANIFEST.MF').length > 0, 'tanda tangan v1 (Android 6)');
   assert.ok(buf.includes(Buffer.from('APK Sig Block 42')), 'blok tanda tangan v2');
   // resources.arsc harus STORED dan rata 4 byte (wajib untuk targetSdk 30+)
   const i = buf.indexOf(Buffer.from('resources.arsc')) - 30;
@@ -60,6 +63,5 @@ test('APK terbaru membuka domain baru, versi naik, dan bertanda tangan v2', () =
   assert.equal(buf.readUInt16LE(i + 8), 0);
   assert.equal((i + 30 + buf.readUInt16LE(i + 26) + buf.readUInt16LE(i + 28)) % 4, 0);
   const rd = read('rilis/README.md');
-  assert.ok(rd.includes('1.5 (terbaru)') && rd.includes(`https://${NEW}`));
-  assert.match(read('android/app/build.gradle'), /versionCode 6[\s\S]*versionName '1\.5'/);
+  assert.ok(rd.includes(`${vn} (terbaru)`) && rd.includes(`https://${NEW}`));
 });

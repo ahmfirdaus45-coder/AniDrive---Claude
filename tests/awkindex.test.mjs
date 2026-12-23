@@ -132,7 +132,7 @@ test('drvChanged mengirim id yang dikenal (tanpa awk_) dan id pesannya ke worker
   const env = {
     cFD: ['awk_root', 'awk_catA'], SA: [{ id: 'awk_ser1', cover: 'awk_cov', eps: [{ id: 'awk_ep1', subs: [{ id: 'awk_sub1' }] }] }], BN: [],
     isAwk: () => true, isAwkId: (id) => /^awk_/.test(id), tgStart: async () => 'ok', ld: () => ({ f: 'data' }), sv: () => {},
-    AWM: { awk_ep1: { g: [11, 12] }, awk_cov: { g: [13] } }, awPts: 5,
+    AWM: { awk_ep1: { g: [11, 12] }, awk_cov: { g: [13] } }, awPts: 5, awBn: '',
     tgCall: async (...a) => { calls.push(a); return { changed: false, pts: 7 }; },
   };
   const f = new Function(...Object.keys(env), code + '\nreturn drvChanged;')(...Object.values(env));
