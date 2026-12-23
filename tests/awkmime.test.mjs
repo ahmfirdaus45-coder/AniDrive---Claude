@@ -18,7 +18,7 @@ test('video, audio, gambar dikenali, huruf besar & spasi di ujung tak masalah', 
   assert.equal(awkMime('a.MP4'), 'video/mp4');
   assert.equal(awkMime('a.m4v'), 'video/mp4');
   assert.equal(awkMime('a.mkv '), 'video/x-matroska');
-  assert.equal(awkMime('a.mov'), 'video/quicktime');
+  assert.equal(awkMime('a.mov'), 'application/octet-stream', 'jenis video lain tetap seperti dulu (jalur putar tak diubah)');
   assert.equal(awkMime('a.flac'), 'audio/flac');
   assert.equal(awkMime('a.opus'), 'audio/ogg');
   assert.equal(awkMime('cover.JPEG'), 'image/jpeg');
