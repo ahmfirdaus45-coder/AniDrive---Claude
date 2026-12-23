@@ -402,7 +402,7 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .acts>*{white-space:nowrap}@media(max-width:480px){.acts>*{white-space:normal;text-align:center;line-height:1.15;min-width:0;padding-left:2px;padding-right:2px}}@media(max-width:759px){.art.tall{max-height:58vh}}.rbadge{font-size:14.5px;margin-top:10px}.rbadge span{width:24px;height:24px}.rbadge svg{width:16px;height:16px}
 .mpbot #mpdl{gap:5px}.player:not(.land) .ppanel{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:72vh;border-radius:16px 16px 0 0;transform:translateY(105%);padding-bottom:calc(20px + var(--sb));z-index:80;background:#121516;box-shadow:0 -10px 40px #000a}.player:not(.land) .ppanel.on{transform:none}.mpbot #mpdl.on{color:#1ed760}
 .pdim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
-.pgi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#000b;opacity:0;transition:opacity .2s;pointer-events:none}.pgi.on{opacity:1}.pgi i svg{width:26px;height:26px;fill:#fff;display:block}.pgi span{width:6px;height:70px;border-radius:3px;background:#ffffff40;display:flex;align-items:flex-end;overflow:hidden}.pgi b{display:block;width:100%;background:#fff;border-radius:3px}
+.pgi{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 10px;border-radius:14px;background:#000b;opacity:0;transition:opacity .2s;pointer-events:none}.pgi.on{opacity:1}.pgi.r{left:auto;right:14px}.pgi i svg{width:26px;height:26px;fill:#fff;display:block}.pgi span{width:6px;height:70px;border-radius:3px;background:#ffffff40;display:flex;align-items:flex-end;overflow:hidden}.pgi b{display:block;width:100%;background:#fff;border-radius:3px}
 .chips2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.chips2 .chip{min-height:32px;padding:0 12px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff10;font-size:13px;color:#fff}.chips2 .chip.on{background:#fff;color:#000;border-color:#fff}
 .pnote{font-size:13px;color:var(--mute);margin:4px 2px 8px}
 .qclr{flex:none;margin-left:auto;min-height:0!important;width:auto!important;padding:2px 8px!important;font-size:12px;color:#ffffffb3}.mpq h4{display:flex;align-items:center;gap:10px;white-space:nowrap}.qrow{display:flex;align-items:center}.qrow>button:first-child{flex:1}.qx{width:40px!important;min-height:40px!important;justify-content:center;color:#ffffff99}
@@ -1577,7 +1577,10 @@ $('pclip').onclick=()=>{if(!curE||!V.duration)return;const at=Date.now();myc.uns
 $('vbox').addEventListener('click',e=>{if($('player').classList.contains('locked')&&!e.target.closest('#punl'))flashUnl()});
 $('pspeed').onclick=speedPanel;$('peps').onclick=epsPanel;$('psub').onclick=subPanel;
 $('pnext').onclick=()=>{const nx=epNext(curS,curE);if(nx){saveProg(1);play(nx.id)}};
-$('pbr').oninput=e=>{V.style.filter=+e.target.value===100?'':`brightness(${e.target.value/100})`;wake()};
+// Satu nilai kecerahan untuk slider kiri dan geser vertikal (dulu terpisah: slider pakai filter, geser pakai lapisan gelap).
+// YouTube (iframe) tak kena filter video, jadi di sana hanya bisa diredupkan lewat #pdim.
+let bright=1;const brSet=b=>{b=Math.max(.3,Math.min(1.5,b));bright=b;const n=Math.round(b*100),yt=ytOn();$('pbr').value=n;V.style.filter=!yt&&n!==100?`brightness(${b})`:'';$('pdim').style.opacity=yt&&b<1?(1-b).toFixed(2):''};
+$('pbr').oninput=e=>{brSet(e.target.value/100);wake()};
 $('ppanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
 if(b.hasAttribute('data-pclose'))return closePanel();
 if(b.dataset.rate){rate=+b.dataset.rate;V.playbackRate=rate;if(ytOn())try{YP.setPlaybackRate(Math.min(2,rate))}catch(x){}rateLab();closePanel();return}
@@ -2195,13 +2198,16 @@ if(saver)V.preload='none';
 // Geseran yang mulai dekat tepi atas/bawah itu gerakan Android (menurunkan panel notifikasi, tombol navigasi), bukan
 // kecerahan/volume. y = posisi sentuh dari atas gambar, h = tinggi layar.
 const swEdge=(y,h)=>y<Math.max(56,h*.18)||y>h-Math.max(32,h*.08);
-const swSet=(side,v)=>{if(side==='b'){bright=v;$('pdim').style.opacity=(1-v).toFixed(2)}else{V.volume=v;V.muted=v===0}};
-let sw=null,swAt=0,bright=1;const SUNI='<svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2v-2H2zm18 0h2v-2h-2zM11 2v2h2V2zm0 18v2h2v-2zM5.99 4.58 4.58 5.99l1.06 1.06 1.41-1.41zm12.37 12.37-1.41 1.41 1.06 1.06 1.41-1.41zm1.06-10.96-1.41-1.41-1.06 1.06 1.41 1.41zM7.05 18.36l-1.41-1.41-1.06 1.06 1.41 1.41z"/></svg>',VOLI='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
-function gInd(kind,v){$('pgicon').innerHTML=kind==='b'?SUNI:VOLI;$('pgbar').style.height=Math.round(v*100)+'%';const g=$('pgi');g.classList.add('on');clearTimeout(g._t);g._t=setTimeout(()=>g.classList.remove('on'),900)}
+const swSet=(side,v)=>{if(side==='b')brSet(v);else{V.volume=v;V.muted=v===0}};
+let sw=null,swAt=0;const SUNI='<svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2v-2H2zm18 0h2v-2h-2zM11 2v2h2V2zm0 18v2h2v-2zM5.99 4.58 4.58 5.99l1.06 1.06 1.41-1.41zm12.37 12.37-1.41 1.41 1.06 1.06 1.41-1.41zm1.06-10.96-1.41-1.41-1.06 1.06 1.41 1.41zM7.05 18.36l-1.41-1.41-1.06 1.06 1.41 1.41z"/></svg>',VOLI='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+// Indikator di sisi gesernya (kecerahan kiri, volume kanan), bukan di tengah. Saat kontrol tampil di layar penuh,
+// slider kecerahan kiri sudah jadi indikatornya, jadi kotak kecil tidak ikut muncul (dulu tampil dobel).
+const brSlider=()=>$('player').classList.contains('land')&&!$('ov').classList.contains('hide');
+function gInd(kind,v){const g=$('pgi');if(kind==='b'&&brSlider()){g.classList.remove('on');wake();return}$('pgicon').innerHTML=kind==='b'?SUNI:VOLI;$('pgbar').style.height=Math.round(v*100)+'%';g.classList.toggle('r',kind!=='b');g.classList.add('on');clearTimeout(g._t);g._t=setTimeout(()=>g.classList.remove('on'),900)}
 $('vbox').addEventListener('touchstart',e=>{const p=$('player');if(e.touches.length!==1||!p.classList.contains('land')||p.classList.contains('locked')){sw=null;return}const t=e.touches[0],r=$('vbox').getBoundingClientRect();
 // di mode rotasi CSS (HP tegak), sumbu layar tertukar
 const rot=matchMedia('(orientation: portrait)').matches;const x=rot?t.clientY-r.top:t.clientX-r.left,w=rot?r.height:r.width;const h=rot?r.width:r.height,y=rot?r.right-t.clientX:t.clientY-r.top;if(x<w*.1||x>w*.9||swEdge(y,h)){sw=null;return}sw={mu:V.muted,side:x<w/2?'b':'v',x0:t.clientX,y0:t.clientY,v0:x<w/2?bright:V.volume,on:false,rot,h:rot?r.width:r.height}},{passive:true});
-$('vbox').addEventListener('touchmove',e=>{if(!sw||e.touches.length!==1)return;const t=e.touches[0];let dy=t.clientY-sw.y0,dx=t.clientX-sw.x0;if(sw.rot){const ty=dy;dy=-dx;dx=ty}if(!sw.on){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)*1.5)sw.on=true;else return}e.preventDefault();const v=Math.max(sw.side==='b'?.15:0,Math.min(1,sw.v0-dy/(sw.h*.8)));swSet(sw.side,v);gInd(sw.side,sw.side==='b'?(v-.15)/.85:v)},{passive:false});
+$('vbox').addEventListener('touchmove',e=>{if(!sw||e.touches.length!==1)return;const t=e.touches[0];let dy=t.clientY-sw.y0,dx=t.clientX-sw.x0;if(sw.rot){const ty=dy;dy=-dx;dx=ty}if(!sw.on){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)*1.5)sw.on=true;else return}e.preventDefault();const b=sw.side==='b',v=b?Math.max(.3,Math.min(1.5,sw.v0-dy/(sw.h*.8)*1.2)):Math.max(0,Math.min(1,sw.v0-dy/(sw.h*.8)));swSet(sw.side,v);gInd(sw.side,b?(v-.3)/1.2:v)},{passive:false});
 $('vbox').addEventListener('touchend',()=>{if(sw?.on)swAt=Date.now();sw=null},{passive:true});
 // Android mengambil alih sentuhan (panel notifikasi turun): kembalikan ke nilai sebelum digeser
 $('vbox').addEventListener('touchcancel',()=>{if(sw?.on){swAt=Date.now();swSet(sw.side,sw.v0);if(sw.side==='v')V.muted=sw.mu;$('pgi').classList.remove('on')}sw=null},{passive:true});
