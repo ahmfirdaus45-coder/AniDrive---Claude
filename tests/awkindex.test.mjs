@@ -65,7 +65,7 @@ function page() {
   const src = html();
   const ctx = {};
   vm.createContext(ctx);
-  for (const n of ['awkMime', 'awkIso']) vm.runInContext(extractConst(src, n).replace(/^const /, 'var '), ctx);
+  for (const n of ['AWK_MIME', 'awkMime', 'awkIso']) vm.runInContext(extractConst(src, n).replace(/^const /, 'var '), ctx);
   for (const n of ['awkF', 'idMap']) vm.runInContext(extractConst(src, n), ctx);
   return ctx;
 }
