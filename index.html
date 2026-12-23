@@ -2308,7 +2308,6 @@ function openRekap(){sheetKind='prefs';accSet('');const r=rekapData(stats,prog,S
 $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2>Rekap tontonan</h2></div>${rekapHtml(r)}</div>`;
 if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classList.add('on')}else if(topNav()?.t!=='prefs')navPush({t:'prefs'});$('sheet').scrollTop=0;
 $('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()}}
-return `<h4>Statistik</h4><div class="stats"><div class="st3"><div><b>${hm(tot)}</b><small>7 hari terakhir</small></div><div><b>${streak} hari</b><small>Runtutan nonton</small></div></div><div class="sbars">${days.map(([k,l],i)=>`<div class="sb"><i style="height:${Math.max(3,vals[i]/mx*100)}%" title="${hm(vals[i])}"></i><small>${l}</small></div>`).join('')}</div>${top?`<p class="stop">Paling sering: <b>${esc(top[0].title)}</b> · ${hm(top[1])}</p>`:'<p class="stop">Belum ada data. Statistik mulai dihitung sejak sekarang.</p>'}</div>`}
 // ---------- jadwal tayang 7 hari ke depan (AniList airingSchedules), jam dalam WIB ----------
 // Disimpan 3 jam di 'lk2_jadwal'. Judul yang ada di koleksi (dicocokkan lewat ID MyAnimeList hasil AniList) diberi tanda dan bisa diketuk.
 const JD_Q='query($p:Int,$a:Int,$b:Int){Page(page:$p,perPage:50){pageInfo{hasNextPage}airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){airingAt episode media{id idMal isAdult format episodes title{romaji english} coverImage{medium}}}}}';
