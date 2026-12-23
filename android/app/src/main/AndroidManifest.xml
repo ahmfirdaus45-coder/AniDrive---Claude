@@ -42,7 +42,7 @@
             android:name=".PlayerActivity"
             android:exported="false"
             android:theme="@style/PlayerTheme"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="userLandscape"
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
 

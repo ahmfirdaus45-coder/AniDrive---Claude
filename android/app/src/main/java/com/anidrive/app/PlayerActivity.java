@@ -117,8 +117,8 @@ public class PlayerActivity extends AppCompatActivity {
             }
             @Override public void onVideoSizeChanged(VideoSize v) {
                 if (v.width > 0 && v.height > 0)
-                    setRequestedOrientation(v.height > v.width * 1.1f ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                    setRequestedOrientation(v.height > v.width * 1.1f ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+                            : ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
             }
             @Override public void onPlayerError(PlaybackException e) { showError(e); }
         });
