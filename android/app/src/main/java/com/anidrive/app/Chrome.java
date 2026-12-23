@@ -33,7 +33,7 @@ final class Chrome extends WebChromeClient {
         v.setBackgroundColor(Color.BLACK);
         ((ViewGroup) a.getWindow().getDecorView()).addView(v, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
         a.immersive();
     }
 

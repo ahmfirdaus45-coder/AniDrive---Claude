@@ -28,12 +28,27 @@ final class Bridge {
                 case "dl": Dl.start(m.getString("src"), m.optString("name", "video")); break;
                 case "notif": Notif.post(m.optString("title"), m.optString("text"), m.optString("key")); break;
                 case "bgdone": CheckJob.done(); break;
+                case "orient": orient(m.optString("m")); break;
                 case "shot": Shot.saveB64(m.optString("b64"), m.optString("name")); break;
                 case "cont": if (Web.ctx != null) ContWidget.set(Web.ctx.getApplicationContext(), m.optString("ep"), m.optString("title"), m.optString("sub"), m.optInt("pct")); break;
                 default: Log.w(Web.TAG, "pesan tidak dikenal: " + m.optString("t"));
             }
         } catch (Exception e) {
             Log.w(Web.TAG, "pesan rusak", e);
+        }
+    }
+
+    /** Pemutar web masuk/keluar layar penuh: layar HP benar-benar diputar (bilah sistem ikut), bukan tampilan diputar CSS. */
+    private static void orient(String mode) {
+        MainActivity a = Web.act;
+        if (a == null) return;
+        if ("land".equals(mode)) {
+            // USER_LANDSCAPE: dua arah landscape mengikuti sensor, kecuali rotasi otomatis HP dikunci
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
+            a.immersive();
+        } else {
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            a.immersive();
         }
     }
 

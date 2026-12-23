@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { html } from './_util.mjs';
+import { html, read } from './_util.mjs';
 
 const H = html();
 const glue = H.slice(H.indexOf('// <native-glue>'), H.indexOf('// </native-glue>'));
@@ -139,4 +139,17 @@ test('episode baru: pertama kali hanya dicatat, berikutnya satu notifikasi per j
   assert.equal(n[0].text, 'Ep 3');
   e.ctx.natNewCheck();
   assert.equal(e.msgs.filter(m => m.t === 'notif').length, 2, 'tidak diulang');
+});
+
+test('2.3: layar penuh di aplikasi memutar layar HP (bukan CSS), pemutar lebih rapi', () => {
+  assert.match(H, /if\(natOn\(\)\)\{natPost\(\{t:'orient',m:'land'\}\);return\}/);
+  assert.match(H, /natPost\(\{t:'orient',m:'auto'\}\)/);
+  assert.match(H, /html\.natapp \.player\.land \.vbox\{width:100vw;height:100vh;height:100dvh;transform:none\}/);
+  assert.match(H, /\.player \.prate,\.player\.land \.prate\{display:none!important\}/, 'tombol nilai tidak di pemutar');
+  assert.match(H, /id="pmore" aria-label="Lainnya"/);
+  const bar = H.slice(H.indexOf('<div class="pbar2">'), H.indexOf('</div>', H.indexOf('<div class="pbar2">')));
+  for (const id of ['pspeed', 'peps', 'psub', 'pnext']) assert.ok(bar.includes(`id="${id}"`), id);
+  const b = read('android/app/src/main/java/com/anidrive/app/Bridge.java');
+  assert.match(b, /case "orient"/);
+  assert.match(b, /SCREEN_ORIENTATION_USER_LANDSCAPE/);
 });
