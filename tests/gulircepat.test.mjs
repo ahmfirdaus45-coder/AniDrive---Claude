@@ -25,3 +25,16 @@ test('aplikasi asli: kode jembatan ada di dalam blok utama (ld/sv/$ terbaca)', (
   const after = html.slice(e).split('\n');
   assert.equal(after[1], '}', 'blok utama ditutup sesudah </native-glue>');
 });
+
+test('ketuk tab yang sedang dibuka menggulir ke atas (kecuali Klip)', () => {
+  const src = /function show\(v\)\{[^\n]*/.exec(html)[0];
+  const calls = [];
+  const env = { curView: 'home', scrollY: 900, scrollTo: (o) => calls.push(o), matchMedia: () => ({ matches: false }), topNav: () => null, history: {}, showRaw: () => calls.push('raw'), navPush: () => {} };
+  const fn = new Function(...Object.keys(env), src + '\nreturn show;')(...Object.values(env));
+  fn('home');
+  assert.deepEqual(calls, [{ top: 0, behavior: 'smooth' }]);
+  const env2 = { ...env, curView: 'clip', scrollTo: (o) => calls.push(o) };
+  calls.length = 0;
+  new Function(...Object.keys(env2), src + '\nreturn show;')(...Object.values(env2))('clip');
+  assert.deepEqual(calls, []);
+});
