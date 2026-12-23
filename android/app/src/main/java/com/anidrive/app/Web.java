@@ -77,6 +77,10 @@ public final class Web {
         WebView w = new WebView(ctx);
         view = w;
         w.setBackgroundColor(Color.parseColor("#0F0C14"));
+        // tanpa garis gulir di kanan/bawah (menggulir tetap bisa)
+        w.setVerticalScrollBarEnabled(false);
+        w.setHorizontalScrollBarEnabled(false);
+        w.setScrollbarFadingEnabled(true);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
