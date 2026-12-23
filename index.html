@@ -97,6 +97,10 @@ body.clipon header{display:none}body.clipon .tabs{background:#1f1c23e6}
 .cl{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;max-width:520px;margin:0 auto;background:#000}
 .cl video,.cl .cpo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cl .cpo{filter:blur(2px) brightness(.8)}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Klip trailer: video 16:9 di tengah, di atas sampul yang digelapkan; tulisan YouTube saat memuat disembunyikan sampai berputar */
+.cl.ctr .cpo{filter:blur(18px) brightness(.45);transform:scale(1.15)}.cl iframe.ytr{position:absolute;left:0;top:50%;width:100%;aspect-ratio:16/9;height:auto;transform:translateY(-58%);border:0;pointer-events:none;opacity:0;transition:opacity .6s;z-index:0}.cl.ytok iframe.ytr{opacity:1}
+.cl.ctr::before{content:'';position:absolute;left:50%;top:42%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;animation:spin 1s linear infinite;z-index:0}.cl.ctr.ytok::before,.cl.ctr.cerr::before,.cl.ctr.tapgo::before{display:none}.cl.cerr .cinfo .meta::after{content:'Trailer tidak bisa diputar';color:#ffb4ad}
 .cl::after{content:"";position:absolute;inset:0;background:linear-gradient(#0006,transparent 18%,transparent 55%,#000d 85%);pointer-events:none}
 .ctap{position:absolute;inset:0;z-index:1;width:100%;height:100%;padding:0}
 .cside{position:absolute;right:12px;z-index:3;bottom:calc(176px + var(--sb));display:flex;flex-direction:column;gap:14px}
@@ -625,6 +629,13 @@ html.light .rnav{background:#ffffffeb;border-color:#0000001a;box-shadow:0 6px 18
 /* ---------- trailer sorotan, pratinjau tekan lama, mode ambient ---------- */
 .fs iframe.ytr,.pkm iframe.ytr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:16/9;width:auto;height:auto;min-width:100%;min-height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .8s;z-index:1}
 .fs iframe.ytr.on,.pkm iframe.ytr.on{opacity:1}
+/* trailer di banner halaman judul: 16:9 penuh lebar di tengah banner, gambar banner digelapkan di belakangnya */
+.art .dtrw{position:absolute;inset:0;z-index:2;display:flex;align-items:center;pointer-events:none}.art .dtrw iframe.ytr{width:100%;aspect-ratio:16/9;height:auto;max-height:100%;border:0;opacity:0;transition:opacity .7s}.art .dtrw iframe.ytr.on{opacity:1}
+.art>img{transition:filter .6s}.art.trl>img{filter:blur(18px) brightness(.35)}
+.dtrs{position:absolute;right:12px;bottom:12px;width:40px;height:40px;min-height:40px;border-radius:50%;background:#0009;box-shadow:inset 0 0 0 1px #ffffff40;display:none;place-items:center;pointer-events:auto}.art.trl .dtrs{display:grid}.dtrs svg{width:21px;height:21px;fill:#fff}
+.tplay{position:absolute;left:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 9px;border-radius:999px;background:#000a;box-shadow:inset 0 0 0 1px #ffffff40;color:#fff;font-size:13px;font-weight:700}.tplay svg{width:16px;height:16px;fill:#fff}.art.trl .tplay,.art.trld .tplay{display:none}
+.art.trld::before{content:'';position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;animation:spin 1s linear infinite;z-index:3}
+@media(min-width:1000px){.sheet>.art.tall .tplay{bottom:24px;left:24px}}
 .fs .fin{z-index:2}
 .peek{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:16px;background:#000000a6}
 .peek.on{display:flex;animation:vIn .2s ease-out}
@@ -1209,7 +1220,7 @@ const he=$('hero');if(!force&&he.dataset.h===rowKey(h)&&he.firstChild)return;cle
 // posisi slide dibaca paling sering sekali per frame (bukan tiap kejadian geser), supaya tidak memaksa tata letak berulang
 const sl=$('slides');dots();let sp=0;if(bi)requestAnimationFrame(()=>{sl.scrollLeft=bi*stepOf(sl)});sl.addEventListener('scroll',()=>{if(sp)return;sp=requestAnimationFrame(()=>{sp=0;const i=Math.round(sl.scrollLeft/stepOf(sl));if(i!==bi){bi=i;dots()}})},{passive:true});if(NB>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)bT=setInterval(()=>{if(!trlPlaying&&$('home').style.display!=='none'&&!$('player').classList.contains('on')&&!$('modal').classList.contains('on')&&!$('peek').classList.contains('on'))goBn(bi+1)},6000)}
 MOB.addEventListener?.('change',()=>{if(S.length&&!$('app').hidden){bi=0;renderBanner(1)}});
-function dots(){document.querySelectorAll('[data-dot]').forEach(b=>b.classList.toggle('on',+b.dataset.dot===bi));updTint();if(typeof trlKick==='function'&&(bi!==dots.b||!document.querySelector('#hero iframe.ytr'))){dots.b=bi;trlKick()}}
+function dots(){document.querySelectorAll('[data-dot]').forEach(b=>b.classList.toggle('on',+b.dataset.dot===bi));updTint();if(0){dots.b=bi;trlKick()}}
 // ---------- warna latar mengikuti gambar sorotan (ala Netflix) ----------
 const TINTS=new Map();
 // warna bilah status tetap hitam/putih sesuai tema; warna poster hanya dipakai untuk latar (--tr/--tg/--tb)
@@ -1296,7 +1307,7 @@ try{caches.delete('ad-awkedge')}catch(e){}
 let dfrT=0;
 async function openSeries(id,np){setTimeout(()=>thumbQueueFor(id),5000);const s=S.find(x=>x.id===id);if(!s)return;setTimeout(()=>{if(curSid===id&&$('modal').classList.contains('on'))awkWarm(nextEp(s))},250);const on=$('modal').classList.contains('on');if(id!==curSid||!on){dtab='eps';synOpen=''}const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,al=alOf(s),yr=al?.y||(s.added?new Date(s.added).getFullYear():''),r=rates[s.id],part=p&&!p.done&&p.t>15,hero=s.banner?thumbOr(s.banner,1600):(s.wide||!posterSrc(s)?nx.thumb||'':''),po=posterSrc(s,1),sm=posterSrc(s);
 const sim=S.filter(x=>x.id!==s.id&&x.cat===s.cat).sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(b.added||'').localeCompare(a.added||'')).slice(0,18);
-{const sh=$('sheet');if(sh.dataset.sid!==id||!sh.querySelector('.art')||!$('modal').classList.contains('on')){sh.dataset.sid=id;sh.classList.add('dfr');clearTimeout(dfrT);dfrT=setTimeout(()=>sh.classList.remove('dfr'),900)}}
+dtrPark();{const sh=$('sheet');if(sh.dataset.sid!==id||!sh.querySelector('.art')||!$('modal').classList.contains('on')){sh.dataset.sid=id;sh.classList.add('dfr');clearTimeout(dfrT);dfrT=setTimeout(()=>sh.classList.remove('dfr'),900)}}
 $('sheet').innerHTML=`<div class="dtop"><button class="dbk" data-close aria-label="Kembali">${BACK}</button></div><div class="art wd${hero||s.wide||!po?'':' tall'}${isAsmr(s)?' aud':''}">${!hero&&!po?`<span class="ph" style="--h:${hue(s.title)}"></span>`:hero?`${imgTag(hero,'','blur')}${imgTag(heroL(hero,s.wide),'','',heroL(hero,s.wide)!==hero?hero:po)}`:s.wide?`${imgTag(sm||po,'','blur')}${imgTag(po,'','','',sm)}`:`${imgTag(sm||po,'','blur')}${imgTag(po,'','',hero||posterFb(s),sm)}`}</div>
 <div class="in${isAsmr(s)?' aud':''}"><h3>${esc(s.title)}</h3>${isAsmr(s)?'<button class="tmore" data-tmore hidden>Lihat judul lengkap</button>':''}<div class="meta">${yr?`<span>${yr}</span>`:''}${al?.sc?`<span class="alsc">★ ${(al.sc/10).toFixed(1)}</span>`:''}${s.cat?`<span class="cbadge">${esc(s.cat)}</span>`:''}${AL_FMT[al?.f]?`<span>${AL_FMT[al.f]}</span>`:''}<span>${one?(d?fmt(d):s.aud?'Audio':'Video'):(ssList(s)?ssList(s).length+' Season · ':'')+s.eps.length+(s.aud?' Trek':' Episode')}</span>${one&&p?.done?`<span>✓ Sudah ${s.aud?'didengar':'ditonton'}</span>`:''}${s.dupOf?'<span>Salinan ganda</span>':s.dupN?`<span>${s.dupN+1} salinan di Drive</span>`:''}</div>
 ${al?.g?.length?`<div class="gch">${al.g.map(g=>`<button data-gen="${esc(g)}">${esc(gLab(g))}</button>`).join('')}</div>`:''}
@@ -1308,7 +1319,7 @@ ${noteHtml(s)}<div class="acts"><button data-tog="${esc(s.id)}" aria-pressed="${
 <div class="rpop" id="rpop" hidden>${rateBtns(s.id,1)}</div>
 ${!s.wide&&s.cover?`<button class="pin" data-pin="${esc(s.id)}">${feat.includes(s.id)?'★ Tampil di sorotan beranda':'☆ Tampilkan di sorotan beranda'}</button>`:''}
 <div class="dtabs"><button data-dtab="eps" class="${dtab==='eps'?'on':''}">${s.aud?'Trek':'Episode'}</button><button data-dtab="more" class="${dtab==='more'?'on':''}">Lainnya Seperti Ini</button></div>
-<div id="dtc">${dtab==='eps'?`${ssHead(s)}<ul class="eps">${epsIn(s).map(e=>{const p=prog[e.id],d=e.dur||p?.d||0,pct=p&&d?Math.min(100,p.t/d*100):0;return `<li><button class="ep" data-play="${esc(e.id)}"><span class="th">${imgTag(e.thumb||po,'','',po)||phTag(s,1)}<span class="pl">${PLAY}</span>${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${esc(e.name)}</b><small>${d?fmt(d):''}${p?.done?(e.aud?' · ✓ didengar':' · ✓ ditonton'):p?.t>15?' · sisa '+fmt(d-p.t):''}${!e.aud&&offl[e.id]?' · tersimpan offline':''}${e.dupOf?' · salinan ganda':e.dupN?` · ada ${e.dupN+1} salinan di ${srcNm()}`:''}</small></span></button></li>`}).join('')}</ul>`:sim.length?`<div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:'<div class="empty">Belum ada judul lain di kategori ini.</div>'}</div></div>`};
+<div id="dtc">${dtab==='eps'?`${ssHead(s)}<ul class="eps">${epsIn(s).map(e=>{const p=prog[e.id],d=e.dur||p?.d||0,pct=p&&d?Math.min(100,p.t/d*100):0;return `<li><button class="ep" data-play="${esc(e.id)}"><span class="th">${imgTag(e.thumb||po,'','',po)||phTag(s,1)}<span class="pl">${PLAY}</span>${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${esc(e.name)}</b><small>${d?fmt(d):''}${p?.done?(e.aud?' · ✓ didengar':' · ✓ ditonton'):p?.t>15?' · sisa '+fmt(d-p.t):''}${!e.aud&&offl[e.id]?' · tersimpan offline':''}${e.dupOf?' · salinan ganda':e.dupN?` · ada ${e.dupN+1} salinan di ${srcNm()}`:''}</small></span></button></li>`}).join('')}</ul>`:sim.length?`<div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:'<div class="empty">Belum ada judul lain di kategori ini.</div>'}</div></div>`;dtrBack(s)};
 draw();synFit();accApply(s);if(!isAsmr(s)&&alOf(s)?.mal)thmGet(alOf(s).mal,id);if(curView==='clip')clStop();if(!np){if(!on)navPush({t:'modal'});else if(prev&&prev!==id){navPush({t:'modal',prev});$('sheet').scrollTop=0}}$('modal').classList.add('on');if(s.info&&!s.infoText){await loadInfo(s);if($('modal').classList.contains('on')&&curSid===id){const sh=$('sheet'),y=sh.scrollTop;draw();synFit();sh.scrollTop=y}}}
 function sRow(s){const nx=nextEp(s),po=posterSrc(s),th=s.banner?thumbOr(s.banner,800):(po||nx.thumb||s.eps[0]?.thumb||'');return `<div class="srow"><button class="srm" data-s="${esc(s.id)}"><span class="th">${th?imgTag(th,'','',po):phTag(s,1)}</span><b>${esc(s.title)}</b></button><button class="spl" data-play="${esc(nx.id)}" aria-label="Putar ${esc(s.title)}">${PLAY}</button></div>`}
 // huruf apa pun (Latin tanpa aksen, Jepang, Korea, Kiril, Arab, dst.) dipertahankan; NFC lagi supaya Hangul tidak terpecah jadi jamo
@@ -1372,19 +1383,31 @@ function rateBtns(sid,attr){const r=rates[sid];return ['-1','1','2'].map(k=>`<bu
 function renderPrate(){if(curS)$('prate').innerHTML=rateBtns(curS.id)}
 function setRate(sid,v){const k=String(v);if(String(rates[sid])===k)delete rates[sid];else rates[sid]=+k;ratesAt=Date.now();sv('lk2_rate',rates);sv('lk2_rateAt',ratesAt);syncSoon();toast(rates[sid]!=null?RL[k]:'Penilaian dihapus');if($('player').classList.contains('on')){renderPrate();renderPinfo()}else{if($('modal').classList.contains('on')&&curSid===sid)redraw();renderHome()}}
 let CL=[],clMuted=true,clObs=null,clCur=null;const CLIPLEN=60;
-function clipList(){const a=S.filter(s=>s.eps.some(e=>!e.aud&&!e.yt)).map(s=>{const ve=s.eps.filter(e=>!e.aud&&!e.yt),e=ve[Math.floor(Math.random()*Math.min(ve.length,3))];return[s,e]});for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,30)}
+// 23 Des 21.34 WIB Iyos: "klip tuh yg diputar trailer trailer gitu aja". Klip = trailer YouTube (AniList) dari judul di koleksi,
+// bukan potongan video dari Awanku; judul tanpa trailer dilewati. Klip buatan sendiri (Pangkas) tetap di atas.
+function clipList(){const a=S.filter(s=>!s.aud&&!isAsmr(s)&&s.eps.length&&alOf(s)?.tr);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,30)}
 function clipStart(e){const d=e.dur||0;return d>CLIPLEN*2?Math.floor(d*(.2+Math.random()*.4)):0}
-function renderClips(){const mine=myc.map(c=>{const[s,e]=epById(c.id);return s?{s,e,st:c.t,mine:c.at}:null}).filter(Boolean);CL=mine.concat(clipList().map(([s,e])=>({s,e,st:clipStart(e)})));const c=$('clip');
-if(!CL.length){c.innerHTML='<div class="cempty">Belum ada video untuk klip.</div>';return}
-c.innerHTML=CL.map((x,i)=>{const inL=list.includes(x.s.id),po=posterSrc(x.s);return `<div class="cl" data-ci="${i}">${imgTag(x.e.thumb||po,'','cpo',po)}<video playsinline loop preload="none" muted></video><button class="ctap" data-ctap="${i}" aria-label="Putar atau jeda"></button><div class="cpaused">${PLAY}</div>
+function renderClips(){const mine=myc.map(c=>{const[s,e]=epById(c.id);return s?{s,e,st:c.t,mine:c.at}:null}).filter(Boolean);CL=mine.concat(clipList().map(s=>({s,e:nextEp(s),tr:alOf(s).tr})));const c=$('clip');
+if(!CL.length){c.innerHTML='<div class="cempty">Belum ada trailer. Trailer muncul sesudah info AniList judul-judulmu termuat.</div>';return}
+c.innerHTML=CL.map((x,i)=>{const inL=list.includes(x.s.id),po=posterSrc(x.s);return `<div class="cl${x.tr?' ctr':''}" data-ci="${i}">${x.tr?imgTag(po||x.e.thumb,'','cpo'):imgTag(x.e.thumb||po,'','cpo',po)}${x.tr?'':'<video playsinline loop preload="none" muted></video>'}<button class="ctap" data-ctap="${i}" aria-label="Putar atau jeda"></button><div class="cpaused">${PLAY}</div>
 <div class="cside"><button class="cbtn" data-cmute aria-label="Bisukan" aria-pressed="${clMuted}">${clMuted?MUTE:SOUND}</button><button class="cbtn" data-tog="${esc(x.s.id)}" aria-label="Daftarku" aria-pressed="${inL}">${inL?CHECK:PLUS}</button>${x.mine?`<button class="cbtn" data-cdel="${x.mine}" aria-label="Hapus klip ini">${DEL}</button>`:''}</div>
-<div class="cinfo"><button class="ctt" data-cplay="${i}" aria-label="Putar ${esc(x.s.title)}"><h3>${esc(x.s.title)}</h3></button><div class="meta">${x.s.cat?`<span>${esc(x.s.cat)}</span>`:''}${x.mine?'<span>Klipmu</span>':''}<span>${x.s.wide?(x.e.dur?fmt(x.e.dur):'Video'):esc(x.e.name)}</span></div><div class="cprog"><i></i></div></div>
+<div class="cinfo"><button class="ctt" data-cplay="${i}" aria-label="Putar ${esc(x.s.title)}"><h3>${esc(x.s.title)}</h3></button><div class="meta">${x.s.cat?`<span>${esc(x.s.cat)}</span>`:''}${x.mine?'<span>Klipmu</span>':''}${x.tr?'<span>Trailer</span>':`<span>${x.s.wide?(x.e.dur?fmt(x.e.dur):'Video'):esc(x.e.name)}</span>`}</div><div class="cprog"><i></i></div></div>
 <button class="cpos" data-s="${esc(x.s.id)}" aria-label="Buka ${esc(x.s.title)}">${phTag(x.s,1)}${imgTag(po||x.e.thumb,'','')}</button></div>`}).join('');
 clObs?.disconnect();clObs=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting&&en.intersectionRatio>.6)clActivate(+en.target.dataset.ci);else if(clCur===+en.target.dataset.ci&&en.intersectionRatio<.3)clStop()}),{root:c,threshold:[.3,.6]});
 c.querySelectorAll('.cl').forEach(el=>clObs.observe(el));c.scrollTop=0}
 function clEl(i){return $('clip').querySelector(`[data-ci="${i}"]`)}
-function clStop(){if(clCur==null)return;const el=clEl(clCur);if(el){const v=el.querySelector('video');v.pause();v.removeAttribute('src');v.load();el.classList.remove('paused')}clCur=null}
-function clActivate(i){if(curView!=='clip'||$('modal').classList.contains('on')||$('player').classList.contains('on'))return;{const el0=clEl(i);if(saver&&el0&&!el0.dataset.go){if(clCur!==i)clStop();el0.classList.add('tapgo');return}}if(clCur===i){const v=clEl(i)?.querySelector('video');if(v?.paused&&!clEl(i).classList.contains('paused'))v.play().catch(()=>{});return}clStop();clCur=i;const x=CL[i],el=clEl(i),v=el.querySelector('video'),bar=el.querySelector('.cprog i');sendTok();
+function clStop(){if(clCur==null)return;const el=clEl(clCur);if(el){const v=el.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load()}el.querySelector('iframe.ytr')?.remove();el.classList.remove('paused','ytok')}clYT=null;clCur=null}
+// trailer di Klip: iframe YouTube tanpa kontrol (perintah lewat postMessage: suara, jeda), satu saja yang hidup
+let clYT=null;const clCmd=(f,a)=>{try{clYT?.f.contentWindow?.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),DTR_O)}catch(e){}};
+function clTrailer(i,x,el){const f=document.createElement('iframe');f.className='ytr';f.title='Trailer '+x.s.title;f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
+f.src=`${DTR_O}/embed/${encodeURIComponent(x.tr)}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&loop=1&playlist=${encodeURIComponent(x.tr)}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+const d=clYT={i,f,el,api:0};f.addEventListener('load',()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),DTR_O)}catch(e){}setTimeout(()=>{if(clYT===d&&!d.api)el.classList.add('ytok')},1600)});
+el.insertBefore(f,el.querySelector('.ctap'))}
+addEventListener('message',e=>{const d=clYT;if(!d||e.origin!==DTR_O||e.source!==d.f.contentWindow)return;let m;try{m=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(x){return}if(!m)return;d.api=1;
+if(m.event==='onError'){const n=d.i+1;clStop();d.el.classList.add('cerr');if(n<CL.length&&curView==='clip')setTimeout(()=>{if(clCur==null&&curView==='clip')clEl(n)?.scrollIntoView({behavior:'smooth'})},900);return}
+const st=m.info?.playerState??(m.event==='onStateChange'?m.info:undefined);if(st===1&&!d.el.classList.contains('ytok')){d.el.classList.add('ytok');if(!clMuted){clCmd('unMute');clCmd('setVolume',[100])}}
+const t=m.info?.currentTime,du=m.info?.duration;if(t!=null&&du>0){const b=d.el.querySelector('.cprog i');if(b)b.style.width=Math.min(100,t/du*100)+'%'}});
+function clActivate(i){if(curView!=='clip'||$('modal').classList.contains('on')||$('player').classList.contains('on'))return;{const el0=clEl(i);if(saver&&el0&&!el0.dataset.go){if(clCur!==i)clStop();el0.classList.add('tapgo');return}}if(clCur===i){if(CL[i]?.tr)return;const v=clEl(i)?.querySelector('video');if(v?.paused&&!clEl(i).classList.contains('paused'))v.play().catch(()=>{});return}clStop();const x=CL[i],el=clEl(i);if(!x||!el)return;clCur=i;if(x.tr){if(navigator.onLine===false){el.classList.add('cerr');return}clTrailer(i,x,el);return}const v=el.querySelector('video'),bar=el.querySelector('.cprog i');sendTok();
 v.muted=clMuted;v.src=dimg(x.e.id);v.addEventListener('loadedmetadata',()=>{try{v.currentTime=Math.min(x.st,Math.max(0,(v.duration||0)-CLIPLEN))}catch(e){}},{once:true});
 v.ontimeupdate=()=>{const st=Math.min(x.st,Math.max(0,(v.duration||0)-CLIPLEN)),t=v.currentTime-st;if(t>CLIPLEN||t<-1)v.currentTime=st;bar.style.width=Math.max(0,Math.min(100,t/CLIPLEN*100))+'%'};
 v.onplaying=()=>el.querySelector('.cpo')?.remove();v.play().catch(()=>{if(!v.muted){clMuted=true;v.muted=true;document.querySelectorAll('[data-cmute]').forEach(x=>{x.innerHTML=MUTE;x.setAttribute('aria-pressed','true')});v.play().catch(()=>{})}})}
@@ -1846,9 +1869,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveProg(1
 
 // ---------- events ----------
 document.addEventListener('click',e=>{if(e.target.id==='modal'){closeModal();return}const b=e.target.closest('button');if(!b||b.closest('#vbox'))return;
-if(b.dataset.ctap!=null){const el=b.closest('.cl'),v=el.querySelector('video');if(clCur!==+b.dataset.ctap){clActivate(+b.dataset.ctap);return}if(v.paused){el.classList.remove('paused');v.play().catch(()=>{})}else{v.pause();el.classList.add('paused')}return}
-if(b.dataset.cplay!=null){const x=CL[+b.dataset.cplay];if(!x)return;const v=clEl(+b.dataset.cplay)?.querySelector('video'),t=v&&v.currentSrc&&v.currentTime>0?v.currentTime:x.st;clStop();play(x.e.id,Math.max(0,t));return}
-if(b.hasAttribute('data-cmute')){clMuted=!clMuted;document.querySelectorAll('#clip video').forEach(v=>v.muted=clMuted);document.querySelectorAll('[data-cmute]').forEach(x=>{x.innerHTML=clMuted?MUTE:SOUND;x.setAttribute('aria-pressed',String(clMuted))});return}
+if(b.dataset.ctap!=null){const el=b.closest('.cl'),v=el.querySelector('video');if(clCur!==+b.dataset.ctap){clActivate(+b.dataset.ctap);return}if(!v){if(!clYT){clCur=null;clActivate(+b.dataset.ctap);return}const ps=el.classList.toggle('paused');clCmd(ps?'pauseVideo':'playVideo');return}if(v.paused){el.classList.remove('paused');v.play().catch(()=>{})}else{v.pause();el.classList.add('paused')}return}
+if(b.dataset.cplay!=null){const x=CL[+b.dataset.cplay];if(!x)return;if(x.tr){clStop();play(x.e.id);return}const v=clEl(+b.dataset.cplay)?.querySelector('video'),t=v&&v.currentSrc&&v.currentTime>0?v.currentTime:x.st;clStop();play(x.e.id,Math.max(0,t));return}
+if(b.hasAttribute('data-cmute')){clMuted=!clMuted;document.querySelectorAll('#clip video').forEach(v=>v.muted=clMuted);if(clYT){if(clMuted)clCmd('mute');else{clCmd('unMute');clCmd('setVolume',[100])}}document.querySelectorAll('[data-cmute]').forEach(x=>{x.innerHTML=clMuted?MUTE:SOUND;x.setAttribute('aria-pressed',String(clMuted))});return}
 if(b.dataset.v&&$('modal').classList.contains('on')){let k=0;for(let i=NS.length-1;i>=0&&NS[i].t==='modal';i--)k++;const v=b.dataset.v;if(k){afterPop=()=>show(v);history.go(-k)}else{$('modal').classList.remove('on');show(v)}return}
 if(b.hasAttribute('data-rpop')){const r=$('rpop');r.hidden=!r.hidden;b.setAttribute('aria-expanded',String(!r.hidden));return}if(b.dataset.srate){setRate(curSid,b.dataset.srate);return}if(b.dataset.dtab){dtab=b.dataset.dtab;redraw();return}
 if(b.hasAttribute('data-share')){const s=S.find(x=>x.id===curSid),d={title:s?.title||'AniDrive',text:`Nonton ${s?.title||''} di AniDrive`,url:location.origin};if(navigator.share)navigator.share(d).catch(()=>{});else navigator.clipboard?.writeText(d.url).then(()=>toast('Link disalin'),()=>toast('Gagal menyalin link'));return}
@@ -1961,7 +1984,7 @@ catch(x){if($('pgspdr'))$('pgspdr').textContent=x.name==='AbortError'?'Koneksi t
 function openPrefs(){sheetKind='prefs';accSet('');const nt='Notification'in window,np=nt?Notification.permission:'',ct=!!navigator.connection&&'type'in navigator.connection,nOff=Object.keys(offl).length,dlB=Object.values(offl).reduce((a,b)=>a+b,0);
 $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2>Pengaturan Aplikasi</h2></div>
 <h3>Pemutaran Video</h3>${pgTg('tgsaver',PI.data,'Hemat kuota','Poster lebih kecil, video & klip tidak dimuat sebelum diputar',saver)}${pgTg('pgsub',PI.cc,'Subtitel otomatis','Subtitel langsung menyala kalau episodenya punya subtitel',subOn)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggiran layar pemutar ikut memancarkan warna adegan',ambOn)}<div class="pgsst" id="pgsst">${subStyleHtml()}<div class="sprev" aria-hidden="true"><span>Contoh subtitel seperti ini</span></div></div>
-<h3>Tampilan & Konten</h3>${pgTg('pgthm',PI.sun,'Mode terang','',ld('lk2_theme','dark')==='light')}${pgTg('pgtrl',PI.film,'Trailer otomatis','Sorotan beranda & pratinjau tekan lama memutar trailer tanpa suara (mati saat Hemat kuota)',trlOn)}${pgTg('tgsafe',PI.shield,'Mode aman','Sembunyikan ASMR, Hentai, dan Sex dari semua halaman',safe)}${pgTg('tgdup',PI.copy,'Sembunyikan video ganda',dupMsg(),hideDup)}
+<h3>Tampilan & Konten</h3>${pgTg('pgthm',PI.sun,'Mode terang','',ld('lk2_theme','dark')==='light')}${pgTg('pgtrl',PI.film,'Trailer otomatis','Halaman judul memutar trailer sendiri sesudah 5 detik, tanpa suara (mati saat Hemat kuota). Ketuk gambar untuk memutar kapan saja',trlOn)}${pgTg('tgsafe',PI.shield,'Mode aman','Sembunyikan ASMR, Hentai, dan Sex dari semua halaman',safe)}${pgTg('tgdup',PI.copy,'Sembunyikan video ganda',dupMsg(),hideDup)}
 <h3>AniList</h3>${alSyncHtml()}
 <h3>Notifikasi</h3>${pgTg('pgnot',PI.bell,'Izinkan Notifikasi',!nt?'Perangkat ini tidak mendukung notifikasi':np==='denied'?'Diblokir di pengaturan HP atau browser. Izinkan notifikasi untuk AniDrive di sana dulu.':'Kabari kalau unduhan selesai atau gagal saat AniDrive tidak sedang dibuka',nt&&notifOn&&np==='granted',!nt)}
 <h3>Download</h3>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Unduhan offline tidak jalan pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi, jadi unduhan tidak bisa dibatasi ke Wi-Fi',ct&&wifiOnly,!ct)}
@@ -1979,7 +2002,7 @@ if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classLi
 $('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()};alSyncWire();
 $('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);pgSet('tgsaver',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
 $('pgsst').onclick=e=>{const b=e.target.closest('[data-sst]');if(!b)return;const[k,v]=b.dataset.sst.split(':');subSt[k]=v;sv('lk2_subst',subSt);applySubSt();const y=$('sheet').scrollTop;$('pgsst').innerHTML=subStyleHtml()+sPrev();sPrevSet();$('sheet').scrollTop=y;$('pgsst').querySelector(`[data-sst="${k}:${v}"]`)?.focus()};sPrevSet();
-$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlOn?trlKick():trlStop()};
+$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlStop();if(!trlOn)dtrStop('away')};
 $('pgsub').onclick=()=>{subOn=subOn?0:1;sv('lk2_sub',subOn);pgSet('pgsub',subOn);toast(subOn?'Subtitel otomatis nyala':'Subtitel tidak dinyalakan otomatis')};
 $('pgthm').onclick=()=>{$('thm').click();pgSet('pgthm',ld('lk2_theme','dark')==='light')};
 $('tgsafe').onclick=()=>{setSafe(!safe);pgSet('tgsafe',safe)};
@@ -2572,8 +2595,53 @@ const s=F[bi],id=s&&alOf(s)?.tr,fs=$('slides')?.children[bi];if(!id||!fs||fs.que
 fs.insertBefore(trlFrame(id,()=>$('hero').classList.add('trl')),fs.querySelector('.fin'));
 // 40 detik lalu kembali ke gambar dan sorotan bergeser lagi
 trlEnd=setTimeout(()=>{trlStop();if(NB>1)goBn(bi+1)},40000)},2500)}
-(()=>{const io=new IntersectionObserver(es=>{for(const e of es){const v=e.intersectionRatio>.5;if(v!==trlVis){trlVis=v;v?trlKick():trlStop()}}},{threshold:[0,.5,1]});const w=()=>{const h=$('hero');if(h)io.observe(h)};w();
-document.addEventListener('visibilitychange',()=>{document.hidden?trlStop():trlKick()})})();
+// 23 Des 21.32 WIB Iyos: trailer TIDAK diputar di banner Beranda lagi, tapi di banner halaman judul.
+// Ketuk gambar banner = trailer langsung diputar di tempat; halaman judul didiamkan 5 detik = trailer mulai sendiri.
+// Mulai tanpa suara (tombol suara kecil di pojok), tanpa kontrol YouTube, berhenti saat halaman ditutup / digulir jauh /
+// pemutar dibuka / app ditinggal, tidak otomatis saat Hemat kuota, kembali ke gambar kalau trailer tidak ada / gagal / selesai.
+let dtr=null,dtrT=0,dtrIO=null,dtrVis=true;const dtrDone=new Set();
+const DTR_O='https://www.youtube-nocookie.com';
+const dtrId=s=>s&&!s.aud&&!isAsmr(s)&&alOf(s)?.tr||'';
+const dtrUrl=id=>`${DTR_O}/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+const dtrArt=()=>$('sheet').querySelector(':scope>.art');
+function dtrCmd(f,a){try{dtr?.f.contentWindow?.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),DTR_O)}catch(e){}}
+function dtrStop(why){clearTimeout(dtrT);if(!dtr)return;const d=dtr;dtr=null;clearTimeout(d.fail);clearTimeout(d.cap);if(why&&why!=='away')dtrDone.add(d.sid);d.w.remove();document.querySelectorAll('#sheet>.art.trl,#sheet>.art.trld').forEach(a=>a.classList.remove('trl','trld'))}
+function dtrShow(){if(!dtr||dtr.on)return;dtr.on=1;clearTimeout(dtr.fail);dtr.f.classList.add('on');dtr.w.parentNode?.classList?.add('trl');dtr.w.parentNode?.classList?.remove('trld')}
+function dtrStart(man){clearTimeout(dtrT);const s=S.find(x=>x.id===curSid),id=dtrId(s),a=dtrArt();
+if(!id||!a||!$('modal').classList.contains('on')||$('player').classList.contains('on')||document.hidden)return;
+if(dtr&&dtr.sid===s.id)return;
+if(navigator.onLine===false){if(man)toast('Trailer butuh internet');return}
+if(!man&&(!trlOk()||!dtrVis||dtrDone.has(s.id)))return;
+dtrStop();const w=document.createElement('div');w.className='dtrw';
+const f=document.createElement('iframe');f.className='ytr';f.src=dtrUrl(id);f.title='Trailer '+s.title;f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
+const b=document.createElement('button');b.type='button';b.className='dtrs';b.dataset.dtrs='1';b.setAttribute('aria-label','Nyalakan suara trailer');b.setAttribute('aria-pressed','false');b.innerHTML=MUTE;
+w.append(f,b);dtr={sid:s.id,w,f,b,on:0,snd:0,api:0};const d=dtr;
+// YouTube memberi tahu status lewat postMessage (enablejsapi): tampil saat benar-benar berputar, kembali ke gambar saat gagal/selesai
+f.addEventListener('load',()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),DTR_O)}catch(e){}
+// cadangan kalau YouTube tidak mengirim status: tampilkan pelan sesudah 1,6 dtk (menyembunyikan tulisan YouTube saat memuat)
+setTimeout(()=>{if(dtr===d&&!d.api)dtrShow()},1600)});
+d.fail=setTimeout(()=>{if(dtr===d&&!d.on)dtrStop('err')},15000);
+d.cap=setTimeout(()=>{if(dtr===d)dtrStop('end')},300000);
+a.append(w);a.classList.add('trld')}
+addEventListener('message',e=>{if(!dtr||e.origin!==DTR_O||e.source!==dtr.f.contentWindow)return;let m;try{m=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(x){return}if(!m)return;dtr.api=1;
+if(m.event==='onError'){dtrStop('err');if(dtr===null)toast('Trailer tidak bisa diputar');return}
+const st=m.info?.playerState??(m.event==='onStateChange'?m.info:undefined);if(st===1)dtrShow();else if(st===0)dtrStop('end')});
+function dtrSound(){const d=dtr;if(!d)return;d.snd=!d.snd;if(d.snd){dtrCmd('unMute');dtrCmd('setVolume',[100])}else dtrCmd('mute');d.b.innerHTML=d.snd?SOUND:MUTE;d.b.setAttribute('aria-pressed',String(!!d.snd));d.b.setAttribute('aria-label',d.snd?'Matikan suara trailer':'Nyalakan suara trailer')}
+function dtrWait(){clearTimeout(dtrT);if(dtr||!dtrVis)return;const s=S.find(x=>x.id===curSid);if(!dtrId(s)||dtrDone.has(s.id)||!trlOk())return;dtrT=setTimeout(()=>dtrStart(0),5000)}
+// halaman judul digambar ulang (nilai, Daftarku, season...): trailer yang sedang jalan dipindah tanpa dimuat ulang (moveBefore)
+function dtrPark(){if(dtr?.w.isConnected){const m=$('modal');if(m.moveBefore)try{m.moveBefore(dtr.w,null);return}catch(e){}dtr.w.remove()}}
+function dtrBack(s){const a=dtrArt();if(dtr&&dtr.sid!==s.id)dtrStop('away');if(s.id!==dtrBack.sid){dtrDone.clear();dtrBack.sid=s.id}
+if(!a)return;const id=dtrId(s);a.classList.toggle('trok',!!id);if(id&&!a.querySelector('.tplay'))a.insertAdjacentHTML('beforeend',`<button type="button" class="tplay" data-tplay aria-label="Putar trailer">${PLAY}<span>Trailer</span></button>`);
+if(dtr){if(a.moveBefore&&dtr.w.parentNode===$('modal'))try{a.moveBefore(dtr.w,null)}catch(e){a.append(dtr.w)}else a.append(dtr.w);a.classList.add(dtr.on?'trl':'trld')}
+dtrIO?.disconnect();dtrIO=null;if(!id)return;dtrVis=true;
+dtrIO=new IntersectionObserver(es=>{const v=es[es.length-1].intersectionRatio>=.35;if(v===dtrVis)return;dtrVis=v;if(!v){clearTimeout(dtrT);if(dtr)dtrStop('away')}else dtrWait()},{root:$('sheet'),threshold:[0,.35,.7]});dtrIO.observe(a);dtrWait()}
+// diam = tidak menggulir/menyentuh: setiap gulir/sentuh di halaman judul mengulang hitungan 5 detik
+['scroll','pointerdown','keydown'].forEach(t=>$('sheet').addEventListener(t,()=>{if(!dtr&&dtrT)dtrWait()},{passive:true}));
+$('sheet').addEventListener('click',e=>{if(e.target.closest('[data-dtrs]')){e.stopPropagation();dtrSound();return}
+const a=e.target.closest('#sheet>.art.trok');if(!a||e.target.closest('a,button:not([data-tplay])'))return;e.stopPropagation();if(!dtr)dtrStart(1)},true);
+new MutationObserver(()=>{if(!$('modal').classList.contains('on')||$('player').classList.contains('on')){dtrStop('away');clearTimeout(dtrT);if(!$('modal').classList.contains('on')){dtrIO?.disconnect();dtrIO=null;dtrBack.sid=null;dtrDone.clear()}}}).observe($('modal'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if($('player').classList.contains('on'))dtrStop('away')}).observe($('player'),{attributes:true,attributeFilter:['class']});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){dtrStop('away');clearTimeout(dtrT)}else if($('modal').classList.contains('on')&&!$('player').classList.contains('on'))dtrWait()});
 // pratinjau: tekan lama kartu judul -> kartu besar dengan trailer (kalau ada), sinopsis singkat, Putar / Daftarku / Detail
 let pkS=null,pkT=0;
 function pkHtml(s){const al=alOf(s),nx=nextEp(s),inL=list.includes(s.id),yr=al?.y||'',p=prog[nx.id],big=s.banner?thumbOr(s.banner,1200):posterSrc(s,1);
