@@ -9,7 +9,7 @@ import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
 import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, pickDataFolder, DATA_NAME, STATE_NAME } from './awkindex.mjs';
-import { readSpan, floodDelay, checkSender } from './span.mjs';
+import { readSpan, floodDelay, checkSender, smallPiece, ramp } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
 const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
@@ -351,14 +351,14 @@ function wake() {
   })().finally(() => { wakeP = null; });
   return wakeP;
 }
-async function fetchChunk(msgId, offset) {
+async function fetchChunk(msgId, offset, limit = CHUNK) {
   for (let a = 0; ; a++) {
     const d = docs.get(msgId).doc;
     try {
       const sender = await client.getSender(d.dcId);
       const r = await client.invokeWithSender(new Api.upload.GetFile({
         location: new Api.InputDocumentFileLocation({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference, thumbSize: '' }),
-        offset: bigInt(offset), limit: CHUNK, precise: false,
+        offset: bigInt(offset), limit, precise: false,
       }), sender);
       rx.set(d.dcId, Date.now());
       return new Uint8Array(r.bytes);
@@ -375,22 +375,43 @@ async function fetchChunk(msgId, offset) {
     }
   }
 }
-function chunk(msgId, offset) {
+function chunk(msgId, offset, limit = CHUNK) {
   // id dokumen ikut jadi kunci: pesan yang diedit (riwayat dari HP/PC lain) berisi dokumen baru, potongan lama tidak dipakai lagi
-  const key = `${msgId}:${docs.get(msgId)?.doc?.id}:${offset}`;
+  const key = `${msgId}:${docs.get(msgId)?.doc?.id}:${offset}${limit === CHUNK ? '' : ':' + limit}`;
   if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; }
-  const p = fetchChunk(msgId, offset);
+  const p = fetchChunk(msgId, offset, limit);
   p.catch(() => cache.delete(key));
   cache.set(key, p);
   while (cache.size > 24) cache.delete(cache.keys().next().value);
   return p;
 }
+const runs = new Map();
+const hasChunk = (msgId, offset) => cache.has(`${msgId}:${docs.get(msgId)?.doc?.id}:${offset}`);
 async function readRange({ g, start, end }) {
   const parts = await ensureDocs(g);
   const size = parts.reduce((a, p) => a + p.size, 0);
   if (start >= size) return { buf: new Uint8Array(0), size };
-  const buf = await readSpan(parts, start, Math.min(end, size - 1), (pi, off) => chunk(parts[pi].msgId, off), { prefetch: 4, chunk: CHUNK });
+  const last = Math.min(end, size - 1);
+  const run = ramp(runs, g[0], start, last);
+  const sp = smallPiece(parts, start, last);
+  if (sp && !hasChunk(parts[sp.pi].msgId, sp.off - (sp.off % CHUNK))) {
+    // potongan kecil gagal: jatuh ke jalur biasa (1 MB) di bawah
+    const b = await chunk(parts[sp.pi].msgId, sp.off, sp.len).catch((e) => { if (isLost(e) || e.status === 429) throw e; return null; });
+    if (b) return { buf: b.slice(sp.from, Math.min(sp.to, b.length)), size };
+  }
+  const buf = await readSpan(parts, start, last, (pi, off) => chunk(parts[pi].msgId, off), { prefetch: run, chunk: CHUNK });
   return { buf, size };
+}
+/**
+ * Pemanasan sebelum tombol putar ditekan (halaman judul dibuka): data file, sambungan ke server file, 1 MB pertama, dan
+ * ujung file (daftar posisi MKV/MP4) disiapkan, jadi pemutar tidak mulai dari nol. Maks. 2 MB; galat diabaikan.
+ */
+async function warm({ g }) {
+  const parts = await ensureDocs(g);
+  const z = parts[parts.length - 1];
+  await chunk(parts[0].msgId, 0);
+  if (parts.length > 1 || z.size > CHUNK) await chunk(z.msgId, (z.size - 1) - ((z.size - 1) % CHUNK));
+  return true;
 }
 async function thumb({ g, tm }) {
   if (tm) {
@@ -406,7 +427,7 @@ async function thumb({ g, tm }) {
   return new Uint8Array(b);
 }
 
-const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut, wake };
+const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut, wake, warm };
 const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
 const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
 

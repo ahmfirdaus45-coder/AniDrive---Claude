@@ -150,7 +150,7 @@ async function fromOffline(id, req) {
 // ---------- Awanku Drive (Telegram) ----------
 // Service worker tidak bisa bicara dengan Telegram sendiri (login & koneksi ada di halaman). Tiap potongan diminta ke
 // halaman lewat MessageChannel; halaman meneruskannya ke Web Worker Telegram yang menjawab langsung di port itu.
-const AWK_IMG = 'ad-awkimg', AWK_CH = 1048576, AWK_MAX = 16 * 1048576, AWK_IMG_MAX = 400;
+const AWK_IMG = 'ad-awkimg', AWK_CH = 1048576, AWK_SM = 131072, AWK_MAX = 16 * 1048576, AWK_IMG_MAX = 400;
 async function awkClient(e) {
   if (e.clientId) { const c = await self.clients.get(e.clientId); if (c) return c; }
   const all = await self.clients.matchAll({ type: 'window' });
@@ -184,6 +184,11 @@ async function awkKeep(key, r) {
     for (const k of ks.slice(0, Math.max(0, ks.length - AWK_IMG_MAX))) await c.delete(k);
   } catch (e) {}
 }
+// akhir potongan berikutnya: paling besar n byte, tidak melewati batas kelipatannya (syarat Telegram)
+function awkEnd(pos, n) {
+  while (n > AWK_SM && pos % n) n /= 2;
+  return pos - (pos % n) + n - 1;
+}
 async function awkServe(e, id, th) {
   const rg = e.request.headers.get('Range');
   const img = e.request.destination === 'image' && !rg;
@@ -202,14 +207,13 @@ async function awkServe(e, id, th) {
     let a = q && q.a != null ? q.a : 0;
     if (q && q.tail != null) a = Math.max(0, (await awkAsk(c, { id, start: 0, end: 0 })).size - q.tail);
     const want = q && q.b != null ? q.b : Infinity;
-    // potongan pertama berhenti di batas potongan Telegram (1 MB): mulai di tengah file (lanjut tonton, geser waktu)
-    // cukup menunggu satu potongan, bukan dua
-    const first = await awkAsk(c, { id, start: a, end: Math.min(want, a - (a % AWK_CH) + AWK_CH - 1) });
+    // potongan pertama kecil (sampai batas 128 KB) supaya pemutar langsung dapat data, lalu diteruskan per 1 MB
+    const first = await awkAsk(c, { id, start: a, end: Math.min(want, a - (a % AWK_SM) + AWK_SM - 1) });
     const size = first.size;
     if (a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
     // satu jawaban Range maks. 16 MB: browser otomatis meminta lanjutannya, dan lompat waktu tidak menunggu sisa potongan
     const b = Math.min(size - 1, want, q ? a + AWK_MAX - 1 : Infinity);
-    let pos = a + first.buf.byteLength;
+    let pos = a + first.buf.byteLength, step = AWK_SM;
     const body = new ReadableStream({
       start(ctl) {
         if (first.buf.byteLength) ctl.enqueue(new Uint8Array(first.buf));
@@ -220,7 +224,8 @@ async function awkServe(e, id, th) {
         let err;
         for (let t = 0; t < 3; t++) {
           try {
-            const d = await awkAsk(c, { id, start: pos, end: Math.min(b, pos + AWK_CH - 1) });
+            const d = await awkAsk(c, { id, start: pos, end: Math.min(b, awkEnd(pos, step)) });
+            step = Math.min(AWK_CH, step * 2);
             if (!d.buf.byteLength) throw new Error('kosong');
             pos += d.buf.byteLength;
             ctl.enqueue(new Uint8Array(d.buf));
@@ -230,7 +235,7 @@ async function awkServe(e, id, th) {
         }
         ctl.error(err);
       },
-    }, { highWaterMark: 2 });
+    }, { highWaterMark: 1 });
     const headers = { 'Content-Type': first.mime || 'application/octet-stream', 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
     if (q) headers['Content-Range'] = `bytes ${a}-${b}/${size}`;
     const r = new Response(body, { status: q ? 206 : 200, headers });
@@ -300,6 +305,17 @@ self.addEventListener('fetch', e => {
         if (hit) return hit;
         throw err;
       }
+    })());
+    return;
+  }
+  // Mesin Telegram (0,7 MB) dan pembaca subtitel: pakai salinan tersimpan supaya app langsung menyambung saat dibuka,
+  // versi terbaru diambil di latar untuk pembukaan berikutnya. Alamat berversi (?v=) baru selalu diambil dari jaringan.
+  if (e.request.method === 'GET' && url.pathname === '/tg-worker.js') {
+    e.respondWith((async () => {
+      const hit = await caches.open(SHELL).then(c => c.match(url.pathname + url.search)).catch(() => null);
+      const net = fetch(e.request).then(async r => { if (r.ok && r.type === 'basic') await keepStatic(url, r.clone()); return r; });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net;
     })());
     return;
   }
