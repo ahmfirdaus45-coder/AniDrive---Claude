@@ -38,3 +38,20 @@ test('ketuk tab yang sedang dibuka menggulir ke atas (kecuali Klip)', () => {
   new Function(...Object.keys(env2), src + '\nreturn show;')(...Object.values(env2))('clip');
   assert.deepEqual(calls, []);
 });
+
+test('animasi: hanya transform/opacity, di dalam prefers-reduced-motion:no-preference', () => {
+  const i = css.indexOf('animasi halus ala aplikasi streaming');
+  assert.ok(i > -1);
+  const blk = css.slice(css.indexOf('@media (prefers-reduced-motion:no-preference){', i), css.indexOf('</style>', i) > -1 ? undefined : undefined);
+  assert.ok(blk.startsWith('@media (prefers-reduced-motion:no-preference){'));
+  const kf = [...css.slice(i).matchAll(/@keyframes (tabPop|shUp|artIn|upIn|viewIn)\{([^@]*?)\}\s*(?=\n|@|#|\.|\})/g)];
+  assert.equal(new Set(kf.map((m) => m[1])).size, 5);
+  for (const m of kf) for (const p of m[2].matchAll(/([a-z-]+):/g)) assert.ok(['opacity', 'transform'].includes(p[1]), m[1] + ' memakai ' + p[1]);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important;transition:none!important\}\}/);
+});
+
+test('animasi isi halaman judul hanya saat judul baru dibuka, rak beranda hanya saat pertama terisi', () => {
+  assert.match(html, /if\(sh\.dataset\.sid!==id\|\|!sh\.querySelector\('\.art'\)\|\|!\$\('modal'\)\.classList\.contains\('on'\)\)\{sh\.dataset\.sid=id;sh\.classList\.add\('dfr'\)/);
+  assert.match(html, /const first=!el\.querySelector\('\.row'\);/);
+  assert.match(html, /if\(first\)\{let i=0;fresh\.forEach/);
+});
