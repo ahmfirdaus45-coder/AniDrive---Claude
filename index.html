@@ -1500,7 +1500,7 @@ function mkPick(tr){const t=(tr||[]).filter(x=>x.t!=='img'&&!x.fo);const id=t.fi
 function mkWant(e){MK={id:e.id,meta:mkMeta[e.id]||null,tr:0,hd:null,ev:new Map(),arr:[],dirty:0,key:''};asubClear();navigator.serviceWorker?.controller?.postMessage({type:'mkvwant',id:e.id,meta:MK.meta})}
 function mkAuto(){if(!MK?.meta||!subOn||subCur||MK.tr)return;const n=mkPick(MK.meta.tr);if(n)mkUse(n,subTrPref)}
 function mkUse(n,tr){clearSubs();if(!MK?.meta)return;const t=MK.meta.tr.find(x=>x.n===n);if(!t||t.t==='img')return;MK.tr=n;MK.trOn=tr&&!mkIsId(t)?1:0;MK.hd=t.t==='ass'?assHead(t.p):{x:384,y:288,wr:0,st:{}};MK.dirty=1;MK.key='';if(MK.trOn)mkTrStart();asubDraw()}
-navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(!d||!MK||d.id!==MK.id)return;
+navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type==='mkvask'){e.ports[0]?.postMessage(mkMeta[d.id]||null);return}if(!d||!MK||d.id!==MK.id)return;
 if(d.type==='mkvhead'&&d.meta){mkMeta[d.id]=d.meta;const had=!!MK.meta;MK.meta=d.meta;if(!had)mkAuto();if($('ppanel').classList.contains('on')&&$('ppanel').querySelector('[data-sub]'))subPanel()}
 else if(d.type==='mkvsub'&&Array.isArray(d.ev)){for(const x of d.ev){let m=MK.ev.get(x.n);if(!m)MK.ev.set(x.n,m=new Map());m.set(x.s+'|'+x.x,x);if(MK.trOn&&x.n===MK.tr)mkTrQ(mkPlain(mkTrSrc(x)))}MK.dirty=1;asubDraw()}});
 function mkList(){if(MK.fixed||!MK.dirty)return MK.arr;MK.dirty=0;const t=MK.meta?.tr.find(x=>x.n===MK.tr),ass=t?.t==='ass';

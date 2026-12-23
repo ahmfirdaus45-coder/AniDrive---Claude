@@ -44,6 +44,91 @@
     }
   }
 
+  // Pembuka zlib/deflate kecil dan langsung (tidak async). mkvmerge sering menyimpan subtitel teks terkompresi zlib;
+  // tanpa ini nama trek terbaca tapi barisnya acak dan tidak tampil.
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DX = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const CO = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  function huff(len) {
+    const cnt = new Array(16).fill(0), off = new Array(16).fill(0), sym = [];
+    for (const l of len) cnt[l]++;
+    cnt[0] = 0;
+    for (let i = 1; i < 16; i++) off[i] = off[i - 1] + cnt[i - 1];
+    len.forEach((l, i) => { if (l) sym[off[l]++] = i; });
+    return { cnt, sym };
+  }
+  function inflate(u, max) {
+    let p = 0, bit = 0, nb = 0, out = new Uint8Array(Math.max(256, u.length * 4)), n = 0;
+    // kepala zlib (2 byte) dilewati kalau ada
+    if (u.length > 2 && (u[0] & 15) === 8 && (u[0] * 256 + u[1]) % 31 === 0) p = 2;
+    const bits = k => { while (nb < k) { if (p >= u.length) throw new Error('habis'); bit |= u[p++] << nb; nb += 8; } const v = bit & ((1 << k) - 1); bit >>>= k; nb -= k; return v; };
+    const put = b => { if (n >= max) throw new Error('besar'); if (n === out.length) { const m = new Uint8Array(n * 2); m.set(out); out = m; } out[n++] = b; };
+    const dec = h => { let c = 0, f = 0, i = 0; for (let l = 1; l < 16; l++) { c |= bits(1); const k = h.cnt[l]; if (c - k < f) return h.sym[i + c - f]; i += k; f = (f + k) << 1; c <<= 1; } throw new Error('kode'); };
+    let last = 0;
+    while (!last) {
+      last = bits(1); const t = bits(2);
+      if (t === 0) {
+        bit = 0; nb = 0; const l = u[p] | u[p + 1] << 8; p += 4;
+        if (!(p + l <= u.length)) throw new Error('habis');
+        for (let i = 0; i < l; i++) put(u[p++]);
+        continue;
+      }
+      if (t === 3) throw new Error('blok');
+      let lh, dh;
+      if (t === 1) {
+        const a = []; for (let i = 0; i < 288; i++) a.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+        lh = huff(a); dh = huff(new Array(30).fill(5));
+      } else {
+        const hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, c = new Array(19).fill(0), a = [];
+        for (let i = 0; i < hc; i++) c[CO[i]] = bits(3);
+        const ch = huff(c);
+        while (a.length < hl + hd) {
+          const y = dec(ch);
+          if (y < 16) { a.push(y); continue; }
+          const v = y === 16 ? a[a.length - 1] : 0; let r = y === 16 ? 3 + bits(2) : y === 17 ? 3 + bits(3) : 11 + bits(7);
+          while (r--) a.push(v || 0);
+        }
+        lh = huff(a.slice(0, hl)); dh = huff(a.slice(hl, hl + hd));
+      }
+      for (;;) {
+        const y = dec(lh);
+        if (y < 256) { put(y); continue; }
+        if (y === 256) break;
+        if (y > 285) throw new Error('panjang');
+        let l = LB[y - 257] + bits(LX[y - 257]); const d = dec(dh); if (d > 29) throw new Error('jarak');
+        const from = DB[d] + bits(DX[d]); if (from > n) throw new Error('jarak');
+        while (l--) put(out[n - from]);
+      }
+    }
+    return out.subarray(0, n);
+  }
+  // cara simpan isi trek (ContentEncodings): { a: 0 zlib | 3 awalan dibuang, s: cakupan bit (1 blok, 2 CodecPrivate), h: awalan }
+  function parseEnc(u) {
+    const out = [];
+    for (const [id, e] of kids(u)) {
+      if (id !== 0x6240) continue;
+      const z = { a: 0, s: 1, h: [], o: 0 };
+      for (const [k, d] of kids(e)) {
+        if (k === 0x5031) z.o = uint(d);
+        else if (k === 0x5032) z.s = uint(d);
+        else if (k === 0x5033 && uint(d) !== 0) z.a = -1; // terenkripsi
+        else if (k === 0x5034 && z.a >= 0) for (const [q, v] of kids(d)) { if (q === 0x4254) z.a = uint(v); else if (q === 0x4255) z.h = Array.from(v); }
+      }
+      out.push(z);
+    }
+    return out.sort((a, b) => b.o - a.o);
+  }
+  function unpack(u, z, scope) {
+    for (const x of z || []) {
+      if (!(x.s & scope)) continue;
+      if (x.a === 0) u = inflate(u, MAX_HEAD);
+      else if (x.a === 3) { const m = new Uint8Array(x.h.length + u.length); m.set(x.h); m.set(u, x.h.length); u = m; }
+    }
+    return u;
+  }
+
   function parseInfo(u) { for (const [id, d] of kids(u)) if (id === 0x2AD7B1) return uint(d) || 1e6; return 1e6; }
   // daftar trek subtitel. c = codec, t = 'ass' | 'srt' | 'vtt' | 'img' (gambar, belum bisa ditampilkan)
   function parseTracks(u) {
@@ -51,11 +136,13 @@
     for (const [id, e] of kids(u)) {
       if (id !== 0xAE) continue;
       const t = { n: 0, type: 0, c: '', p: '', l: '', nm: '', df: 1, fo: 0 };
+      let priv = null, z = [];
       for (const [k, d] of kids(e)) {
         if (k === 0xD7) t.n = uint(d);
         else if (k === 0x83) t.type = uint(d);
         else if (k === 0x86) t.c = txt(d).replace(/\0+$/, '');
-        else if (k === 0x63A2) t.p = txt(d);
+        else if (k === 0x63A2) priv = d;
+        else if (k === 0x6D80) z = parseEnc(d);
         else if (k === 0x22B59C) t.l = t.l || txt(d).replace(/\0+$/, '');
         else if (k === 0x22B59D) t.l = txt(d).replace(/\0+$/, '');
         else if (k === 0x536E) t.nm = txt(d).replace(/\0+$/, '');
@@ -65,7 +152,9 @@
       if (t.type !== 0x11 || !t.n) continue;
       const c = t.c.toUpperCase();
       t.t = /^S_TEXT\/(ASS|SSA)$|^S_(ASS|SSA)$/.test(c) ? 'ass' : /^S_TEXT\/UTF8$|^S_TEXT\/ASCII$/.test(c) ? 'srt' : /^S_TEXT\/WEBVTT$|^D_WEBVTT/.test(c) ? 'vtt' : 'img';
-      if (t.t === 'img') t.p = '';
+      if (z.some(x => x.a !== 0 && x.a !== 3)) t.t = 'img'; // terenkripsi atau kompresi langka: tidak bisa dibuka
+      if (z.length) t.z = z;
+      if (priv && t.t !== 'img') { try { t.p = txt(unpack(priv, z, 2)); } catch (e) { t.p = ''; } }
       delete t.type;
       out.push(t);
     }
@@ -74,10 +163,12 @@
 
   // Pemindai bertahap. opt: { start: posisi byte awal di file, meta: {sc, tr}, onHead(meta), onEv([...]) }
   // Kalau mulai di tengah file (lompat/seek), pemindai mencari awal Cluster berikutnya dulu.
+  // nomor trek teks -> cara simpan isinya
+  const wantOf = m => new Map(m ? m.tr.filter(x => x.t !== 'img').map(x => [x.n, x.z || null]) : []);
   function Scan(opt) {
     this.o = opt || {};
     this.meta = this.o.meta || null;
-    this.want = this.meta ? new Set(this.meta.tr.filter(x => x.t !== 'img').map(x => x.n)) : new Set();
+    this.want = wantOf(this.meta);
     this.buf = new Uint8Array(0); this.pos = this.o.start || 0; this.skip = 0;
     this.mode = this.pos === 0 ? 'top' : 'sync'; this.sc = this.meta ? this.meta.sc : 1e6; this.tr = null;
     this.cl = null; this.bg = null; this.ev = []; this.dead = false; this.first = this.pos === 0;
@@ -90,6 +181,8 @@
     this.buf = u;
     try { while (!this.dead && this.buf.length && !this.skip && this.step()); } catch (e) { this.mode = 'sync'; }
     if (this.skip && this.buf.length) { const n = Math.min(this.skip, this.buf.length); this.skip -= n; this.drop(n); }
+    // baris terakhir di potongan ini langsung dikirim, tidak menunggu byte berikutnya
+    if (this.bg && this.bg.b && !this.skip && this.pos >= this.bg.end) this.endGroup();
     if (this.buf.length > MAX_HEAD + 64) { this.mode = 'sync'; this.drop(this.buf.length - 3); }
     if (this.ev.length && this.o.onEv) { const e = this.ev; this.ev = []; this.o.onEv(e); }
   };
@@ -136,7 +229,7 @@
       this.drop(hl + sz);
       if (id === TRACKS && !this.meta) {
         this.meta = { sc: this.sc, tr: this.tr };
-        this.want = new Set(this.tr.filter(x => x.t !== 'img').map(x => x.n));
+        this.want = wantOf(this.meta);
         if (this.o.onHead) this.o.onHead(this.meta);
       } else if (this.meta && id === INFO) this.meta.sc = this.sc;
       return true;
@@ -162,7 +255,8 @@
       if (!tn || !this.want.has(tn[0])) { this.drop(hl); return this.pass(sz); }
       if (this.buf.length < hl + sz) return false;
       const b = this.buf.subarray(hl + tn[1], hl + sz);
-      const blk = { n: tn[0], r: (b[0] << 8 | b[1]) << 16 >> 16, x: txt(b.subarray(3)) };
+      const blk = { n: tn[0], r: (b[0] << 8 | b[1]) << 16 >> 16, x: '' };
+      try { blk.x = txt(unpack(b.subarray(3), this.want.get(tn[0]), 1)); } catch (e) {} // satu baris rusak tidak menghentikan yang lain
       this.drop(hl + sz);
       if (this.bg) this.bg.b = blk; else this.emit(blk, null);
       return true;
@@ -172,10 +266,10 @@
   Scan.prototype.endGroup = function () { const g = this.bg; this.bg = null; if (g.b) this.emit(g.b, g.d); };
   // waktu dalam milidetik: (timecode cluster + relatif) × skala (ns)
   Scan.prototype.emit = function (b, d) {
-    if (!this.cl) return;
+    if (!this.cl || !b.x) return;
     const k = this.sc / 1e6;
     this.ev.push({ n: b.n, s: Math.round((this.cl.tc + b.r) * k), d: d == null ? null : Math.round(d * k), x: b.x });
   };
 
-  G.MkvSub = { Scan, parseTracks, parseInfo, rdVint, rdId };
+  G.MkvSub = { Scan, inflate, parseTracks, parseInfo, rdVint, rdId };
 })(typeof self !== 'undefined' ? self : globalThis);

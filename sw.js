@@ -64,7 +64,23 @@ async function getToken() {
 
 // Teruskan byte video apa adanya ke pemutar sambil mencatat blok subtitel teks yang lewat
 // (tanpa unduhan tambahan). Kalau pemutar membatalkan (lompat waktu), aliran asal ikut dibatalkan.
-function tapMkv(id, r, req, clientId) {
+// Browser mematikan service worker yang menganggur (mis. saat video dijeda), jadi info trek di MKV ikut hilang dan
+// subtitel berhenti di tengah film. Halaman masih menyimpannya: tanyakan sekali sebelum memindai potongan tengah file.
+function mkvAsk(id, clientId) {
+  return new Promise(async res => {
+    let ch = null;
+    const t = setTimeout(() => { if (ch) ch.port1.close(); res(null); }, 500);
+    try {
+      const c = clientId && await self.clients.get(clientId);
+      if (!c) { clearTimeout(t); return res(null); }
+      ch = new MessageChannel();
+      ch.port1.onmessage = ev => { clearTimeout(t); ch.port1.close(); res(ev.data || null); };
+      c.postMessage({ type: 'mkvask', id }, [ch.port2]);
+    } catch (e) {}
+  });
+}
+const MKVSC = new Map(); // id -> { sc, at } pemindai terakhir dan posisi byte sesudahnya
+async function tapMkv(id, r, req, clientId) {
   if (!self.MkvSub || !MKV.has(id) || !r || !r.body || !(r.status === 200 || r.status === 206)) return r;
   // Response baru hanya membawa header yang dibuka CORS. Kalau Content-Range tidak terbaca, potongan 206 tanpa
   // Content-Range ditolak pemutar ("format error") dan video tidak bisa diputar sama sekali: serahkan respons asli,
@@ -75,6 +91,7 @@ function tapMkv(id, r, req, clientId) {
   // dari tengah file hanya berguna kalau info trek sudah diketahui dari awal file. Respons tetap dibungkus ulang
   // (tanpa dipindai): potongan pertama sudah dibuat SW, dan Chrome menolak potongan berikutnya yang datang langsung
   // dari asal lain (Drive), jadi video MP4 yang dilanjutkan/digeser ke bagian yang belum termuat gagal diputar.
+  if (start > 0 && !MKV.get(id)) { const meta = await mkvAsk(id, clientId); if (meta && !MKV.get(id)) MKV.set(id, meta); }
   if (start > 0 && !MKV.get(id)) return new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
   const post = async msg => {
     try {
@@ -82,12 +99,23 @@ function tapMkv(id, r, req, clientId) {
       (c ? [c] : await self.clients.matchAll({ type: 'window' })).forEach(x => x.postMessage(msg));
     } catch (e) {}
   };
-  const sc = new self.MkvSub.Scan({
+  // potongan ini tepat menyambung potongan sebelumnya (jawaban Awanku dipotong tiap 16 MB): lanjutkan pemindai yang sama,
+  // supaya baris subtitel di perbatasan potongan tidak hilang
+  const prev = MKVSC.get(id);
+  const sc = prev && start > 0 && prev.at === start && !prev.sc.dead ? prev.sc : new self.MkvSub.Scan({
     start, meta: MKV.get(id),
     onHead: meta => { MKV.set(id, meta); post({ type: 'mkvhead', id, meta }); },
     onEv: ev => post({ type: 'mkvsub', id, ev }),
   });
-  const ts = new TransformStream({ transform(ch, ctl) { try { sc.push(ch); } catch (e) {} ctl.enqueue(ch); } });
+  const cur = { sc, at: start };
+  MKVSC.set(id, cur);
+  while (MKVSC.size > 2) MKVSC.delete(MKVSC.keys().next().value);
+  const ts = new TransformStream({ transform(ch, ctl) {
+    // pemindai yang sudah diteruskan permintaan lain tidak diisi lagi dari aliran lama
+    const x = MKVSC.get(id);
+    if (!x || x === cur || x.sc !== sc) { try { sc.push(ch); } catch (e) {} cur.at += ch.length; }
+    ctl.enqueue(ch);
+  } });
   return new Response(r.body.pipeThrough(ts), { status: r.status, statusText: r.statusText, headers: r.headers });
 }
 
