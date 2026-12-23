@@ -440,6 +440,9 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .stl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0 14px}.stl span{display:inline-flex;align-items:center;gap:6px}.stl i{display:inline-block;width:10px;height:10px}
 .stats{background:var(--card);border-radius:12px;padding:14px}.st3{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st3 b{display:block;font-size:20px}.st3 small{color:var(--mute);font-size:12.5px}
 .sbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:86px;margin:14px 0 6px;align-items:end}.sb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.sb i{width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:var(--acc);opacity:.85}.sb small{font-size:11px;color:var(--mute)}.stop{margin:8px 0 0;font-size:13.5px;color:var(--mute)}.stop b{color:var(--ink)}
+.rk{padding:0 4px 24px}.rk h4{margin:20px 0 10px}.rkhero{background:linear-gradient(135deg,var(--acc),#6c2bd9);color:#fff;border-radius:16px;padding:18px;margin-bottom:12px}.rkhero small{opacity:.85;font-size:13px}.rkhero b{display:block;font-size:34px;line-height:1.15;margin:4px 0}.rkhero span{font-size:13.5px;opacity:.9}
+.rkbars{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;height:110px;align-items:end}.rkg{position:relative;margin:6px 0;padding:8px 10px;border-radius:8px;overflow:hidden;background:var(--card)}.rkg span{position:relative;z-index:1;font-weight:600;font-size:14px}.rkg i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);opacity:.28}
+.rkt{margin:0;padding-left:22px}.rkt li{margin:8px 0}.rkt button{font-weight:600;text-align:left;min-height:0;padding:0}.rkt small{display:block;color:var(--mute);font-size:12.5px}
 .howto{padding-left:18px;margin:0;font-size:13.5px;color:var(--mute);line-height:1.5}.howto li{margin:6px 0}.howto b{color:var(--ink)}.howto code{font-size:12px;padding:1px 5px;border-radius:4px;background:#8882}.ver{font-size:13px;color:var(--mute);margin:0 0 10px}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .card .nb{position:absolute;left:6px;top:6px;z-index:2;padding:2px 7px;border-radius:5px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 8px #0006}
@@ -1642,7 +1645,7 @@ ${statsHtml()}
 <h4>Cara menyusun folder di ${srcNm()}</h4><ul class="howto"><li><b>Satu subfolder = satu judul.</b> Isi file video sebagai episode (diurutkan dari angka di nama file). Boleh dikelompokkan dalam folder kategori, misalnya <b>Anime/</b>.</li><li><b>cover.jpg</b> (atau poster.jpg) jadi poster.</li><li><b>info.txt</b> untuk sinopsis. Baris <code>Judul: Nama Judul</code> mengganti nama yang tampil.</li><li><b>Subtitle</b>: file .srt / .vtt / .ass / .ssa dengan nama yang sama seperti videonya (misal <code>Episode 1.id.srt</code>).</li><li><b>ASMR/</b>: file audio langsung = satu judul (tambahkan <code>nama-file.txt</code> berisi <code>Judul:</code> untuk nama), atau subfolder = satu karya dengan banyak trek.</li><li><b>Movie/</b> (atau Film/): satu file video = satu film, poster dengan nama file yang sama (misal <code>Your Name.jpg</code>) dan <code>Your Name.txt</code> berisi <code>Judul:</code> + sinopsis. Boleh juga satu subfolder per film berisi cover.jpg.</li><li><b>Sex/</b>: satu video = satu judul, cover 16:9 opsional dengan nama file yang sama.</li><li>Banner sorotan diambil dari folder banner khusus.</li></ul>
 </div>`;if(!$('modal').classList.contains('on'))navPush({t:'modal'});$('modal').classList.add('on');
 $('bkexp').onclick=backupExport;$('thst').onclick=e=>{if(e.target.closest('#thgo')){thForce=true;thTried.clear();thAll();thUi()}};
-$('bkimp').onclick=backupImport;$('toprefs').onclick=openPrefs;awkRowWire();
+$('bkimp').onclick=backupImport;$('toprefs').onclick=openPrefs;$('torekap')&&($('torekap').onclick=openRekap);awkRowWire();
 $('ytsave')&&($('ytsave').onclick=()=>{const v=$('ytkey').value.trim();ytKey=v;sv('lk2_ytkey',v);localStorage.removeItem('lk2_ytc');ytPut('lib',null);ytErr='';$('ytre').click()});$('ytre')&&($('ytre').onclick=async()=>{const b=$('ytre');b.disabled=true;b.textContent='Memuat…';try{await ytScan(true);ytErr='';sv('lk2_yterr','');toast('Sumber YouTube diperbarui');setTimeout(()=>location.reload(),600)}catch(e){ytErr=e.reason||e.message;sv('lk2_yterr',ytErr);b.disabled=false;b.textContent='Coba lagi';$('ytst').innerHTML=ytMsg()}});
 $('resync').onclick=async()=>{closeModal();toast('Menyinkronkan…');try{await refreshLib(true);renderHome();if(curView==='list')renderList();afterLib();syncAt=0;await syncLoad();toast('Sudah terbaru')}catch(x){toast('Gagal sinkron')}};
 $('tosetup2').onclick=()=>{closeModal();showSetup()};
@@ -2199,7 +2202,33 @@ const hm=sec=>{const m=Math.round(sec/60);return m<60?m+' mnt':Math.floor(m/60)+
 function statsHtml(){const days=[...Array(7)].map((_,i)=>{const t=Date.now()-(6-i)*864e5;return[dayKey(t),new Date(t).toLocaleDateString('id-ID',{weekday:'narrow'})]});const vals=days.map(([k])=>stats.d[k]||0),tot=vals.reduce((a,b)=>a+b,0),mx=Math.max(...vals,1);
 let streak=0;for(let i=0;i<400;i++){const k=dayKey(Date.now()-i*864e5);if((stats.d[k]||0)>=60)streak++;else if(i>0)break}
 const top=Object.entries(stats.s).map(([id,v])=>[S.find(x=>x.id===id),v]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1])[0];
-return `<h4>Statistik</h4><div class="stats"><div class="st3"><div><b>${hm(tot)}</b><small>7 hari terakhir</small></div><div><b>${streak} hari</b><small>Runtutan nonton</small></div></div><div class="sbars">${days.map(([k,l],i)=>`<div class="sb"><i style="height:${Math.max(3,vals[i]/mx*100)}%" title="${hm(vals[i])}"></i><small>${l}</small></div>`).join('')}</div>${top?`<p class="stop">Paling sering: <b>${esc(top[0].title)}</b> · ${hm(top[1])}</p>`:'<p class="stop">Belum ada data. Statistik mulai dihitung sejak sekarang.</p>'}</div>`}
+return `<h4>Statistik</h4><div class="stats"><div class="st3"><div><b>${hm(tot)}</b><small>7 hari terakhir</small></div><div><b>${streak} hari</b><small>Runtutan nonton</small></div></div><div class="sbars">${days.map(([k,l],i)=>`<div class="sb"><i style="height:${Math.max(3,vals[i]/mx*100)}%" title="${hm(vals[i])}"></i><small>${l}</small></div>`).join('')}</div>${top?`<p class="stop">Paling sering: <b>${esc(top[0].title)}</b> · ${hm(top[1])}</p>`:'<p class="stop">Belum ada data. Statistik mulai dihitung sejak sekarang.</p>'}<button class="b" id="torekap" style="width:100%;margin-top:12px">Lihat rekap tontonan</button></div>`}
+// ---------- rekap tontonan (ala Wrapped): dihitung dari statistik & riwayat yang sudah tersimpan di perangkat ----------
+// stats.s = detik per judul (tanpa batas waktu), stats.d = detik per hari (120 hari terakhir), prog = riwayat per episode.
+function rekapData(st,pg,list,alg,now=Date.now()){const sec=Object.values(st.s||{}).reduce((a,b)=>a+(+b||0),0);
+const mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')},thisM=mk(now);
+const month={};for(const[k,v]of Object.entries(st.d||{}))month[k.slice(0,7)]=(month[k.slice(0,7)]||0)+(+v||0);
+const wd=[0,0,0,0,0,0,0];for(const[k,v]of Object.entries(st.d||{})){const[y,m,d]=k.split('-').map(Number);if(y&&m&&d)wd[new Date(y,m-1,d).getDay()]+=+v||0}
+const byId=new Map(list.map(s=>[s.id,s]));const top=Object.entries(st.s||{}).map(([id,v])=>[byId.get(id),+v||0]).filter(x=>x[0]&&x[1]>=60).sort((a,b)=>b[1]-a[1]);
+const g={};for(const[s,v]of top)for(const x of alg(s)||[])g[x]=(g[x]||0)+v;const genres=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,5);
+let eps=0;for(const p of Object.values(pg||{}))if(p&&p.done)eps++;
+const fin=list.filter(s=>s.eps.length>1&&s.eps.every(e=>pg[e.id]?.done)).length;
+const months=Object.entries(month).sort((a,b)=>a[0].localeCompare(b[0])).slice(-4);
+return{sec,month:month[thisM]||0,months,wd,top:top.slice(0,5),genres,eps,fin}}
+const WD=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function rekapHtml(r){const mx=Math.max(1,...r.months.map(x=>x[1])),gx=Math.max(1,...r.genres.map(x=>x[1])),bd=r.wd.indexOf(Math.max(...r.wd));
+const mon=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'short'})};
+if(!r.sec&&!r.eps)return '<p class="pnote">Belum ada data tontonan. Rekap terisi sendiri begitu kamu mulai nonton.</p>';
+return `<div class="rk"><div class="rkhero"><small>Total waktu nonton</small><b>${hm(r.sec)}</b><span>${r.eps} episode selesai · ${r.fin} judul tamat</span></div>
+<div class="st3"><div><b>${hm(r.month)}</b><small>Bulan ini</small></div><div><b>${r.wd[bd]?WD[bd]:'-'}</b><small>Hari paling sering nonton</small></div></div>
+${r.months.length?`<h4>Per bulan</h4><div class="rkbars">${r.months.map(([k,v])=>`<div class="sb"><i style="height:${Math.max(3,v/mx*100)}%" title="${hm(v)}"></i><small>${mon(k)}</small></div>`).join('')}</div>`:''}
+${r.genres.length?`<h4>Genre favorit</h4>${r.genres.map(([n,v],i)=>`<div class="rkg"><span>${i+1}. ${esc(n)}</span><i style="width:${Math.max(6,v/gx*100)}%"></i></div>`).join('')}`:''}
+${r.top.length?`<h4>Paling sering ditonton</h4><ol class="rkt">${r.top.map(([s,v])=>`<li><button data-s="${esc(s.id)}">${esc(s.title)}</button><small>${hm(v)}</small></li>`).join('')}</ol>`:''}
+<p class="pnote">Dihitung dari riwayat di perangkat ini. Waktu per bulan hanya 120 hari terakhir.</p></div>`}
+function openRekap(){sheetKind='prefs';accSet('');const r=rekapData(stats,prog,SA,s=>alOf(s)?.g);
+$('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2>Rekap tontonan</h2></div>${rekapHtml(r)}</div>`;
+if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classList.add('on')}else if(topNav()?.t!=='prefs')navPush({t:'prefs'});$('sheet').scrollTop=0;
+$('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()}}
 // ---------- antrean ASMR dari halaman detail, layar gelap, klip hemat kuota ----------
 document.addEventListener('click',e=>{const b=e.target.closest('[data-aq]');if(!b)return;e.stopPropagation();const s=S.find(x=>x.id===b.dataset.aq);if(s)aQAdd(s)},true);
 $('mpdim').onclick=()=>dimOn(false);
