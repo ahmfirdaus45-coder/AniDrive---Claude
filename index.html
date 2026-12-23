@@ -16,7 +16,8 @@ if(sessionStorage.getItem('lk2_app'))H.classList.add('appfs')}catch(e){}};chk();
 <!-- font dimuat tanpa menahan tampilan pertama: teks langsung muncul dengan font cadangan, lalu berganti ke Outfit -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet"></noscript>
-<style>
+<style>/* garis gulir (scrollbar) tidak ditampilkan di mana pun; menggulir tetap bisa (Iyos 23 Des) */*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+
 :root{--st:0px;--sb:0px;--gx:max(4vw,16px)}
 /* jarak isi ke tepi layar: di HP lebih rapat (Iyos 23 Des: "kurang dekat sedikit"), di layar lebar tetap 4vw */
 @media (max-width:600px){:root{--gx:10px}}@supports(-webkit-touch-callout:none){:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}}html.appfs{--st:10px;--sb:0px}
