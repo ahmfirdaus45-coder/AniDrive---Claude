@@ -652,7 +652,12 @@ let awsT=0,awsLast='';
 function awkStage(d){if(!d||!$('player').classList.contains('on')||!isAwkId(curE?.id))return;const el=$('bufs');if(!el)return;
 const txt=d.s==='flood'?`Telegram meminta menunggu ${d.n} detik…`:AWS[d.s];if(!txt)return;awsLast=d.s;el.textContent=txt;
 clearTimeout(awsT);if(d.s!=='dl')awsT=setTimeout(()=>{if($('buf').classList.contains('on')&&awsLast===d.s)el.textContent=txt+' Belum ada data dari Telegram. Cek internet, atau tutup lalu buka lagi videonya.'},20000)}
-const bufReset=()=>{clearTimeout(awsT);awsLast='';const el=$('bufs');if(el)el.textContent='Video mulai otomatis begitu buffer awal siap'};
+// Video Awanku yang lama mulai: tulis apa yang ditunggu dan sudah berapa lama (hanya tulisan, jalur putar tidak disentuh)
+let awwT=0;
+const awkWaitTxt=(n,ok)=>`${ok?'Mengambil video dari Telegram…':'Menyambung ke Telegram…'} ${n} detik${n>=20?'. Lebih lama dari biasanya. Cek internet, atau tutup lalu buka lagi videonya.':''}`;
+function awkWait(e){clearInterval(awwT);if(!isAwkId(e.id))return;const t0=Date.now();awwT=setInterval(()=>{if(curE!==e||!$('player').classList.contains('on')||!$('buf').classList.contains('on'))return clearInterval(awwT);
+const n=Math.round((Date.now()-t0)/1000);if(n<4)return;clearTimeout(awsT);$('bufs').textContent=awkWaitTxt(n,TG.ok)},1000)}
+const bufReset=()=>{clearTimeout(awsT);clearInterval(awwT);awsLast='';const el=$('bufs');if(el)el.textContent='Video mulai otomatis begitu buffer awal siap'};
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
 if(!d.th&&!TG.ok)awkStage({s:'tg'});tgStart().then(r=>{TG.ok=r==='ok';if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});tgW().postMessage({t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0},[p])})
@@ -1218,7 +1223,7 @@ function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){p
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 // muat ulang untuk memulihkan layar penuh hanya saat baru dibuka (15 dtk pertama) dan sekali per sesi
@@ -1667,14 +1672,15 @@ for(const[n,ct,w,h,br]of[['Putar 1080p H.264','video/mp4; codecs="avc1.640028"',
 try{const x=await mc.decodingInfo({type:'file',video:{contentType:ct,width:w,height:h,bitrate:br,framerate:30}});rows.push([n,!x.supported?'Tidak didukung':x.smooth?(x.powerEfficient?'Lancar, hemat baterai':'Lancar'):'Bisa tersendat'])}catch(e){}}
 if($('pgspecr'))$('pgspecr').innerHTML=pgKv(rows)}
 // uji kecepatan ke Google Drive (tempat video AniDrive), bukan ke server uji umum: hasilnya sesuai pengalaman menonton
-async function pgSpeed(){const box=$('pgspdr'),btn=$('pgspd');if(btn.disabled)return;box.hidden=false;const e=pgVid();if(!e){box.textContent='Belum ada video Drive untuk dipakai menguji.';return}
-btn.disabled=true;box.innerHTML='<div class="pspd">…</div>Mengukur kecepatan ke Google Drive…';const ac=new AbortController(),kill=setTimeout(()=>ac.abort(),15000);
-try{await ensureToken();sendTok();await new Promise(r=>setTimeout(r,250));const t0=performance.now();
-const r=await fetch('/drive/'+e.id+'?spd='+Date.now(),{headers:{Range:'bytes=0-'+(16*1048576-1)},signal:ac.signal,cache:'no-store'});if(!r.ok)throw new Error('Drive menjawab '+r.status);
+const spdSrc=()=>isAwk()?'Awanku Drive (Telegram)':'Google Drive';
+async function pgSpeed(){const box=$('pgspdr'),btn=$('pgspd');if(btn.disabled)return;box.hidden=false;const e=pgVid();if(!e){box.textContent='Belum ada video untuk dipakai menguji.';return}
+btn.disabled=true;box.innerHTML='<div class="pspd">…</div>Mengukur kecepatan ke '+spdSrc()+'…';const ac=new AbortController(),kill=setTimeout(()=>ac.abort(),15000);
+try{if(!isAwkId(e.id)){await ensureToken();sendTok();await new Promise(r=>setTimeout(r,250))}const t0=performance.now();
+const r=await fetch('/drive/'+e.id+'?spd='+Date.now(),{headers:{Range:'bytes=0-'+(16*1048576-1)},signal:ac.signal,cache:'no-store'});if(!r.ok)throw new Error(isAwkId(e.id)?(r.status===503?'Awanku Drive belum tersambung':r.status===429?'Telegram lagi membatasi unduhan':'Telegram belum bisa dihubungi'):'Drive menjawab '+r.status);
 const rd=r.body.getReader();let got=0,t1=0;for(;;){const{done,value}=await rd.read();if(done)break;if(!t1)t1=performance.now();got+=value.length;const el=(performance.now()-t1)/1000;if(el>0.5&&$('pgspdr'))$('pgspdr').firstChild.textContent=(got*8/el/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' Mbps';if(el>8){ac.abort();break}}
 const sec=(performance.now()-(t1||t0))/1000,m=got*8/Math.max(sec,0.05)/1e6;if(got<65536)throw new Error('Data yang diterima terlalu sedikit untuk diukur');
-if($('pgspdr'))$('pgspdr').innerHTML=`<div class="pspd">${m.toLocaleString('id-ID',{maximumFractionDigits:1})} Mbps</div>${spdTxt(m)}.<br><small>Ke Google Drive · jeda awal ${Math.round((t1||t0)-t0)} ms · ${fmtB(got)} dalam ${sec.toLocaleString('id-ID',{maximumFractionDigits:1})} dtk</small>`}
-catch(x){if($('pgspdr'))$('pgspdr').textContent=x.name==='AbortError'?'Koneksi terlalu lambat, tidak ada data dalam 15 detik.':'Uji gagal: '+(x.message||x)}finally{clearTimeout(kill);try{ac.abort()}catch(e){}btn.disabled=false}}
+if($('pgspdr'))$('pgspdr').innerHTML=`<div class="pspd">${m.toLocaleString('id-ID',{maximumFractionDigits:1})} Mbps</div>${spdTxt(m)}.<br><small>Ke ${spdSrc()} · jeda awal ${Math.round((t1||t0)-t0)} ms · ${fmtB(got)} dalam ${sec.toLocaleString('id-ID',{maximumFractionDigits:1})} dtk</small>`}
+catch(x){if($('pgspdr'))$('pgspdr').textContent=x.name==='AbortError'?'Koneksi terlalu lambat, tidak ada data dalam 15 detik.':'Uji gagal: '+(x.message||(x.type||x.error?'login Google dibutuhkan':'coba lagi'))}finally{clearTimeout(kill);try{ac.abort()}catch(e){}btn.disabled=false}}
 function openPrefs(){sheetKind='prefs';accSet('');const nt='Notification'in window,np=nt?Notification.permission:'',ct=!!navigator.connection&&'type'in navigator.connection,nOff=Object.keys(offl).length,dlB=Object.values(offl).reduce((a,b)=>a+b,0);
 $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2>Pengaturan Aplikasi</h2></div>
 <h3>Pemutaran Video</h3>${pgTg('tgsaver',PI.data,'Hemat kuota','Poster lebih kecil, video & klip tidak dimuat sebelum diputar',saver)}${pgTg('pgsub',PI.cc,'Subtitel otomatis','Subtitel langsung menyala kalau episodenya punya subtitel',subOn)}
@@ -1688,7 +1694,7 @@ $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pg
 <button class="pr" id="hardrl">${PI.reload}<span class="tx"><b>Muat ulang paksa</b><small>Bersihkan cache aplikasi. Unduhan dan login tetap ada.</small></span></button>
 <h3>Diagnosis</h3><button class="pr" id="pgnet">${PI.wifi}<span class="tx"><b>Periksa Jaringan</b><small>Internet, server AniDrive, Google Drive, dan AniList</small></span></button><div class="pgr" id="pgnetr" aria-live="polite" hidden></div>
 <button class="pr" id="pgspec" aria-expanded="false" aria-controls="pgspecr">${PI.info}<span class="tx"><b>Spesifikasi Pemutaran</b></span>${PI.chev}</button><div class="pgr" id="pgspecr" hidden></div>
-<button class="pr" id="pgspd">${PI.gauge}<span class="tx"><b>Uji Kecepatan Internet</b><small>Ke Google Drive, mengunduh sebagian kecil video (maks 16 MB)</small></span></button><div class="pgr" id="pgspdr" aria-live="polite" hidden></div>
+<button class="pr" id="pgspd">${PI.gauge}<span class="tx"><b>Uji Kecepatan Internet</b><small>Ke ${spdSrc()}, mengunduh sebagian kecil video (maks 16 MB)</small></span></button><div class="pgr" id="pgspdr" aria-live="polite" hidden></div>
 <h3>Legal</h3><div class="pr pri">${PI.doc}<span class="tx"><b>Sumber data</b><small>Info judul dari AniList dan TMDB, penanda intro dari AniSkip. AniDrive memakai TMDB API tetapi tidak didukung atau disertifikasi oleh TMDB.</small></span></div>
 <a class="pr" href="https://anilist.co" target="_blank" rel="noopener">${PI.doc}<span class="tx"><b>AniList</b></span>${PI.ext}</a><a class="pr" href="https://www.themoviedb.org" target="_blank" rel="noopener">${PI.doc}<span class="tx"><b>TMDB</b></span>${PI.ext}</a><a class="pr" href="https://aniskip.com" target="_blank" rel="noopener">${PI.doc}<span class="tx"><b>AniSkip</b></span>${PI.ext}</a></div>`;
 if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classList.add('on')}else if(topNav()?.t!=='prefs')navPush({t:'prefs'});$('sheet').scrollTop=0;
@@ -1804,7 +1810,10 @@ function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
 async function drvChanged(){const known=new Set(cFD);SA.forEach(s=>{known.add(s.id);[s.cover,s.banner,s.info].forEach(x=>x&&known.add(x));s.eps.forEach(e=>{known.add(e.id);(e.subs||[]).forEach(x=>known.add(x.id))})});BN.forEach(x=>known.add(x));
 // Awanku: hanya perubahan pada item yang dikenal (atau isi baru di folder yang dikenal) yang memicu baca ulang seluruh channel
-if(isAwk()){if(await tgStart()!=='ok')return null;const ids=[...known].filter(isAwkId);const x=await tgCall('changed',awPts,ld('lk2_awdata',{}).f||'',ids.map(v=>v.slice(4)),ids.flatMap(v=>AWM[v]?.g||[]));awPts=x.pts||awPts;sv('lk2_awpts',awPts);return x.changed}if(!cTok)return null;
+if(isAwk()){if(await tgStart()!=='ok')return null;const ids=[...known].filter(isAwkId);const x=await tgCall('changed',awPts,ld('lk2_awdata',{}).f||'',ids.map(v=>v.slice(4)),ids.flatMap(v=>AWM[v]?.g||[]));
+// ada perubahan: penanda baru disimpan sesudah daftar berhasil dibaca ulang (awkLoad). Dulu disimpan di sini, jadi kalau
+// pembacaan gagal (koneksi putus), judul baru dianggap sudah dibaca dan baru muncul sehari kemudian.
+if(!x.changed){awPts=x.pts||awPts;sv('lk2_awpts',awPts)}return x.changed}if(!cTok)return null;
 let pt=cTok,nt='';for(let i=0;i<20&&pt;i++){const j=await api(CHG,{pageToken:pt,pageSize:1000,includeRemoved:true,spaces:'drive',fields:'nextPageToken,newStartPageToken,changes(fileId,removed,file(parents))'});
 if((j.changes||[]).some(c=>known.has(c.fileId)||(c.file?.parents||[]).some(p=>known.has(p))))return true;if(j.newStartPageToken){nt=j.newStartPageToken;pt=''}else pt=j.nextPageToken}
 if(!nt)return true;cTok=nt;return false}
@@ -1859,12 +1868,13 @@ V.addEventListener('playing',()=>{const e=stE;if(!e)return;stE=null;stDt.set(e,p
 async function cdCheck(e){const r=await cdInfo(e);if(curE!==e||!r)return;const b=cdBad(r);
 if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id,1);return}
 if(!b.a.length)return stSlow(e);cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
-async function cdFail(e,at,code){let why='',st=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
+async function cdFail(e,at,code){let why='',st=0,wt=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;wt=+r.headers.get('X-Awk-Wait')||0;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
 // Drive sama sekali tidak bisa dihubungi = internet putus, bukan masalah file. Kalau cuma putus sebentar (error jaringan tapi Drive sudah bisa dihubungi lagi), langsung lanjutkan.
 if(!st)return netMsg(e,at);if(code===2&&st<400&&netAgain(e))return play(e.id,at);
 if(isAwkId(e.id)&&st===503)return cdMsg('Awanku Drive belum tersambung.','Buka menu Akun lalu tekan "Sambungkan Awanku Drive". Riwayat tontonmu tetap aman.',e.id);
 if(isAwkId(e.id)&&st===404)return cdMsg('File ini nggak ketemu di Awanku Drive.','Mungkin sudah dipindah atau dihapus. Buka menu Akun lalu tekan "Sinkron ulang dari Awanku Drive".',e.id);
-if(isAwkId(e.id)&&st>=500)return netMsg(e,at);
+if(isAwkId(e.id)&&st===429)return cdMsg('Telegram lagi membatasi unduhan.',`Terlalu banyak data diambil dalam waktu singkat. ${wt?'Tunggu sekitar '+(wt<90?wt+' detik':wt<5400?Math.ceil(wt/60)+' menit':Math.ceil(wt/3600)+' jam'):'Tunggu beberapa menit'}, lalu putar lagi. File dan riwayatmu aman.`,e.id);
+if(isAwkId(e.id)&&st>=500)return netMsg(e,at,navigator.onLine!==false);
 if(/downloadQuota|quotaExceeded|rateLimit|userRateLimit/i.test(why)||st===429)return cdMsg('Drive lagi membatasi unduhan file ini.','File ini terlalu sering diputar atau diunduh hari ini, jadi Google Drive menahannya sementara. Biasanya pulih sendiri dalam 24 jam. Bisa juga bikin salinan file di Drive lalu putar salinannya.',e.id);
 if(st===401)return reMsg(e);
 if(st===403&&!why)return cdMsg('Akses ke file ini ditolak Drive.','Coba keluar lalu masuk lagi. Kalau masih sama, cek apakah file-nya masih ada di folder AniDrive.',e.id);
@@ -1879,11 +1889,15 @@ let netE=null,netAt=null,netT=0,netRe={id:'',n:0,t:0};
 const netOpen=e=>!!e&&curE===e&&$('player').classList.contains('on');
 // izinkan lanjut otomatis setelah error jaringan maksimal 3x per menit per episode, supaya tidak berputar terus kalau ada masalah lain
 function netAgain(e){const now=Date.now();if(netRe.id!==e.id||now-netRe.t>60000)netRe={id:e.id,n:0,t:now};return ++netRe.n<=3}
-function netMsg(e,at){netE=e;netAt=at||null;saveProg(1);V.pause();$('pcdn').classList.remove('on');$('buf').classList.remove('on');
-$('pmsg').innerHTML=`<b>Koneksi internet terputus.</b><p style="color:#d9d2e2;font-size:15px">Videonya lanjut sendiri dari ${netAt?fmt(netAt):'posisi terakhir'} begitu internet kembali.</p><button class="b p" id="pnet">Coba lagi</button>`;$('pmsg').classList.add('on');
+// tg = internet HP tersambung, tapi Telegram (tempat video Awanku Drive) tidak menjawab
+function netMsg(e,at,tg){netE=e;netAt=at||null;saveProg(1);V.pause();$('pcdn').classList.remove('on');$('buf').classList.remove('on');
+$('pmsg').innerHTML=`<b>${tg?'Telegram belum bisa dihubungi.':'Koneksi internet terputus.'}</b><p style="color:#d9d2e2;font-size:15px">Videonya lanjut sendiri dari ${netAt?fmt(netAt):'posisi terakhir'} begitu ${tg?'Telegram menjawab lagi':'internet kembali'}.</p><button class="b p" id="pnet">Coba lagi</button>`;$('pmsg').classList.add('on');
 $('pnet').onclick=ev=>{ev.stopPropagation();netTry(1)};clearInterval(netT);netT=setInterval(netTry,15000)}
+let netBusy=false;
 async function netTry(force){const e=netE;if(!netOpen(e)||!$('pmsg').classList.contains('on')){clearInterval(netT);netE=null;return}if(!force&&(document.hidden||navigator.onLine===false))return;
-let st=0;try{st=(await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}})).status}catch(x){}if(netE!==e||!netOpen(e))return;
+if(netBusy){if(force===1)toast('Masih mencoba menyambung…');return}netBusy=true;
+let st=0;try{st=(await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}})).status}catch(x){}finally{netBusy=false}if(netE!==e||!netOpen(e))return;
+if(isAwkId(e.id)&&st>=500&&st!==503){if(force)toast('Telegram masih belum bisa dihubungi');return}
 if(!st){if(force)toast('Internet masih belum tersambung');return}clearInterval(netT);netE=null;play(e.id,netAt)}
 // Saat HP tersambung lagi: lanjutkan video yang tadi berhenti karena putus, atau muat ulang video yang macet "memuat" sejak koneksi hilang.
 addEventListener('online',()=>{if(netE)return void setTimeout(()=>netTry(1),1000);const e=curE;if(!netOpen(e)||e.yt||V.paused||!V.currentSrc)return;const t0=V.currentTime;

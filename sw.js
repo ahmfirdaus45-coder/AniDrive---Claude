@@ -209,7 +209,9 @@ async function awkServe(e, id, th) {
     if (img && size <= 8 * 1048576) e.waitUntil(awkKeep(key, r.clone()));
     return r;
   } catch (err) {
-    return new Response('', { status: err.status || 502 });
+    // lama tunggu dari Telegram (429) diteruskan supaya pesan di pemutar menyebut waktunya
+    const w = err.status === 429 && /(\d+) detik/.exec(err.message || '');
+    return new Response('', { status: err.status || 502, headers: w ? { 'X-Awk-Wait': w[1] } : {} });
   }
 }
 
