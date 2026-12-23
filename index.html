@@ -342,6 +342,8 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .ov .bright{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;align-items:center;gap:10px}.bright svg{width:26px;height:26px;fill:#fff}
 .brw{width:28px;height:150px;position:relative}.brw input{position:absolute;left:50%;top:50%;width:150px;transform:translate(-50%,-50%) rotate(-90deg);accent-color:#fff;margin:0}
 .player.land .ov .bright{display:flex}
+/* layar sentuh: slider kecerahan tidak ikut tampil tiap layar diketuk; kecerahan diatur dengan geser di sisi kiri (indikator #pgi muncul hanya saat digeser) */
+@media (hover:none){.player.land .ov .bright{display:none}}
 .pbar2{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:2px}
 .pbar2 button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 6px;min-height:44px;font-size:12.5px;font-weight:600;color:#fff;border-radius:8px}.pbar2 button:disabled{opacity:.35}
 .pbar2 svg{width:24px;height:24px;fill:#fff}.pbar2 span{white-space:nowrap}
@@ -2200,9 +2202,9 @@ if(saver)V.preload='none';
 const swEdge=(y,h)=>y<Math.max(56,h*.18)||y>h-Math.max(32,h*.08);
 const swSet=(side,v)=>{if(side==='b')brSet(v);else{V.volume=v;V.muted=v===0}};
 let sw=null,swAt=0;const SUNI='<svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2v-2H2zm18 0h2v-2h-2zM11 2v2h2V2zm0 18v2h2v-2zM5.99 4.58 4.58 5.99l1.06 1.06 1.41-1.41zm12.37 12.37-1.41 1.41 1.06 1.06 1.41-1.41zm1.06-10.96-1.41-1.41-1.06 1.06 1.41 1.41zM7.05 18.36l-1.41-1.41-1.06 1.06 1.41 1.41z"/></svg>',VOLI='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
-// Indikator di sisi gesernya (kecerahan kiri, volume kanan), bukan di tengah. Saat kontrol tampil di layar penuh,
-// slider kecerahan kiri sudah jadi indikatornya, jadi kotak kecil tidak ikut muncul (dulu tampil dobel).
-const brSlider=()=>$('player').classList.contains('land')&&!$('ov').classList.contains('hide');
+// Indikator di sisi gesernya (kecerahan kiri, volume kanan), bukan di tengah, dan hanya saat digeser. Di layar sentuh slider
+// kiri disembunyikan (CSS hover:none). Di desktop slider tampil bersama kontrol, jadi itu indikatornya (dulu tampil dobel).
+const brSlider=()=>$('player').classList.contains('land')&&!$('ov').classList.contains('hide')&&!matchMedia('(hover: none)').matches;
 function gInd(kind,v){const g=$('pgi');if(kind==='b'&&brSlider()){g.classList.remove('on');wake();return}$('pgicon').innerHTML=kind==='b'?SUNI:VOLI;$('pgbar').style.height=Math.round(v*100)+'%';g.classList.toggle('r',kind!=='b');g.classList.add('on');clearTimeout(g._t);g._t=setTimeout(()=>g.classList.remove('on'),900)}
 $('vbox').addEventListener('touchstart',e=>{const p=$('player');if(e.touches.length!==1||!p.classList.contains('land')||p.classList.contains('locked')){sw=null;return}const t=e.touches[0],r=$('vbox').getBoundingClientRect();
 // di mode rotasi CSS (HP tegak), sumbu layar tertukar
