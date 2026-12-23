@@ -26,7 +26,7 @@ test('bgBack: cek isi baru saat kembali paling sering tiap 15 menit', () => {
   const f = get('bgBack');
   assert.equal(f(10 * 60000, 0), false);
   assert.equal(f(16 * 60000, 0), true);
-  assert.match(src, /visibilitychange',\(\)=>\{if\(!document\.hidden&&bgBack\(Date\.now\(\),libChk\)\)bgLib\(\)\}/);
+  assert.match(src, /visibilitychange',\(\)=>\{if\(!document\.hidden&&bgBack\(Date\.now\(\),libChk,isAwk\(\)\)\)bgLib\(\)\}/);
 });
 
 test('versi baru dan pemasangan pertama tidak memuat ulang sendiri', () => {
