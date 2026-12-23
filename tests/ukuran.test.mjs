@@ -15,7 +15,7 @@ test('mb() memakai fmtB: "1,5 MB" bukan "1.5 MB", nol jadi "0 B"', () => {
 
 test('tanpa unduhan, pengaturan menulis "Belum ada unduhan" (juga sesudah Hapus Semua)', () => {
   const s = html();
-  assert.match(s, /<small id="offinfo">\$\{nOff\?`\$\{nOff\} trek · \$\{mb\(dlB\)\}`:'Belum ada unduhan'\}<\/small>/);
+  assert.match(s, /<small id="offinfo">\$\{nOff\?`\$\{nOff\} file · \$\{mb\(dlB\)\}`:'Belum ada unduhan'\}<\/small>/);
   assert.match(s, /\$\('offinfo'\)\.textContent='Belum ada unduhan'/);
   assert.doesNotMatch(s, /0 trek · 0 MB/);
 });

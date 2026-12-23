@@ -55,9 +55,10 @@ test('nama browser & sistem dari user agent', () => {
 
 test('halaman pengaturan punya semua bagian seperti contoh, dan tiap tombol benar-benar dipasangi aksi', () => {
   const f = fnSrc('openPrefs');
-  for (const h of ['Pemutaran Video', 'Notifikasi', 'Download', 'Tentang', 'Diagnosis', 'Legal'])
-    assert.ok(f.includes(`<h3>${h}</h3>`), 'bagian ' + h);
-  for (const t of ['Hanya Wi-Fi', 'Hapus Semua Hasil Download', 'Periksa Jaringan', 'Spesifikasi Pemutaran', 'Uji Kecepatan Internet', 'Izinkan Notifikasi'])
+  // 23 Des Iyos "terlalu rame": dikelompokkan ke sub-halaman
+  for (const h of ['play', 'sub', 'dl', 'look', 'al', 'not', 'about'])
+    assert.ok(f.includes(`grp('${h}',`), 'bagian ' + h);
+  for (const t of ['Hanya Wi-Fi', 'Hapus semua unduhan', 'Periksa jaringan', 'Spesifikasi pemutaran', 'Uji kecepatan internet', 'Izinkan notifikasi'])
     assert.ok(f.includes(t), t);
   // sakelar dari pgTg('id',...) dan <button ... id="..."> harus punya onclick (tidak ada tombol hiasan)
   const ids = [...f.matchAll(/pgTg\('(\w+)'/g), ...f.matchAll(/<button class="[^"]*" id="(\w+)"/g)].map(m => m[1]);

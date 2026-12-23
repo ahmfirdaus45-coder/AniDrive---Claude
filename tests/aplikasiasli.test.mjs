@@ -118,7 +118,7 @@ test('hook di index.html terpasang', () => {
   assert.match(H, /if\(natOn\(\)&&\(b\.v\.length\|\|b\.a\.length\)\)return natSwitch\(e\)/);
   assert.match(H, /const fix=\(\)=>\{if\(natOn\(\)\|\|/, 'layar penuh otomatis (pemicu notifikasi Chrome) mati di aplikasi asli');
   assert.match(H, /thHid\(\)/);
-  assert.match(H, /\$\{natPrefsHtml\(\)\}<h3>Tentang<\/h3>/);
+  assert.match(H, /\$\{natOn\(\)\?grp\('app','Aplikasi',natPrefsHtml\(\)\):''\}/);
   assert.match(H, /function afterLib\(\)\{natLibDone\(\);/, 'cek episode baru sesudah daftar diperbarui');
 });
 

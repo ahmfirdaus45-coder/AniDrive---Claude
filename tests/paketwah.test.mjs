@@ -61,14 +61,14 @@ test('mode ambient: bisa dimatikan, tidak untuk YouTube, kanvas kecil 32x18', ()
   assert.match(html, /\$\('pgamb'\)\.onclick=/);
 });
 
-test('unduh satu season: label menyebut jumlah & ukuran, "Offline" kalau semua tersimpan', () => {
-  const src = [/const sdlEps=[^\n]*/, /const sdlName=[^\n]*/, /function sdlLab\(s\)\{[^\n]*/].map(line).join('\n');
-  const f = (offl, sdl, ss) => new Function('epsIn', 'offl', 'sdl', 'ssList', 'fmtB', src + '\nreturn sdlLab;')((s) => s.eps, offl, sdl, () => ss, (b) => b + 'B');
+test('unduh satu season: label menyebut jumlah & ukuran, "Offline" kalau semua tersimpan, progres saat mengunduh', () => {
+  const src = [/const sdlEps=[^\n]*/, /const sdlName=[^\n]*/, /const dqHas=[^\n]*/, /const dqAct=[^\n]*/, /function dqPct\(id\)\{[^\n]*/, /function sdlLab\(s\)\{[^\n]*/].map(line).join('\n');
+  const f = (offl, dcur, DQ, ss) => new Function('epsIn', 'offl', 'dcur', 'DQ', 'ssList', 'fmtB', src + '\nreturn sdlLab;')((s) => s.eps, offl, dcur, DQ, () => ss, (b) => b + 'B');
   const s = { id: 'a', eps: [{ id: '1', size: 10 }, { id: '2', size: 20 }] };
-  assert.equal(f({}, null, null)(s), 'Unduh semua · 30B');
-  assert.equal(f({ 1: 10 }, null, ['1'])(s), 'Unduh season (1/2) · 20B');
-  assert.equal(f({ 1: 10, 2: 20 }, null, null)(s), 'Offline');
-  assert.equal(f({}, { sid: 'a', txt: 'Mengunduh 1/2 · 5%' }, null)(s), 'Mengunduh 1/2 · 5%');
+  assert.equal(f({}, null, [], null)(s), 'Unduh semua · 30B');
+  assert.equal(f({ 1: 10 }, null, [], ['1'])(s), 'Unduh season (1/2) · 20B');
+  assert.equal(f({ 1: 10, 2: 20 }, null, [], null)(s), 'Offline');
+  assert.equal(f({}, { sid: 'a', e: s.eps[0], got: 5, tot: 10 }, [{ sid: 'a', e: s.eps[1] }], null)(s), 'Mengunduh 1/2 · 50%');
 });
 
 test('panel Audio & Subtitel ringkas, gaya subtitel di sub-halaman dengan pilihan warna', () => {

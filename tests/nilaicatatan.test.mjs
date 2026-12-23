@@ -35,7 +35,7 @@ test('alnFlush: nilai bintang -> scoreRaw, catatan -> notes, judul baru di AniLi
 
 test('terpasang di halaman judul & state sinkron', () => {
   const h = html();
-  assert.match(h, /\$\{noteHtml\(s\)\}<div class="acts">/);
+  assert.ok(h.includes('<div class="rpr">${rateBtns(s.id,1)}</div>${noteHtml(s)}</div>'));
   assert.match(h, /clips:myc,clipsAt:mycAt,notes:NOTES,t:Date\.now\(\)/);
   assert.match(h, /const r=noteMerge\(NOTES,d\.notes\|\|\{\}\)/);
 });
