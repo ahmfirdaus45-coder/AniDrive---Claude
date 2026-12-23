@@ -2787,7 +2787,8 @@ $('pgnatpl').onclick=()=>{natAlways=!natAlways;sv('lk2_natpl',natAlways);pgSet('
 let mode='cek';const say=t=>{const el=$('natupd');if(el)el.textContent=t},btn=$('natupdb');
 btn.onclick=()=>{if(mode==='cek'){btn.disabled=true;say('Mengecek…');natAsk({t:'upd'},o=>{btn.disabled=false;if(!o?.ok)return say('Gagal cek: '+(o?.err||'tidak ada jawaban'));
 if(o.newer){mode='pasang';btn.textContent='Unduh & pasang';say(`Versi ${o.latest} tersedia${o.size?' ('+mb(o.size)+')':''}`)}else say(`Sudah versi terbaru (${o.cur})`)});return}
-btn.disabled=true;say('Mengunduh…');natAsk({t:'inst'},o=>{if(!o?.ok){btn.disabled=false;if(o?.need==='perm')return say('Izinkan AniDrive memasang aplikasi di layar yang terbuka, lalu ketuk lagi');return say('Gagal: '+(o?.err||'tidak ada jawaban'))}
+if(mode==='web'){const a=document.createElement('a');a.href='https://github.com/ahmfirdaus45-coder/AniDrive---Claude/releases/latest';a.target='_blank';a.rel='noopener';a.click();return}btn.disabled=true;say('Mengunduh…');natAsk({t:'inst'},o=>{if(!o?.ok){btn.disabled=false;if(o?.need==='perm')return say('Izinkan AniDrive memasang aplikasi di layar yang terbuka, lalu ketuk lagi');// 2.1/2.2 salah membandingkan tanda tangan (selalu "berbeda"): tawarkan unduh lewat browser, file di GitHub tetap yang resmi
+if(/Tanda tangan/i.test(o?.err||'')){mode='web';btn.textContent='Unduh lewat browser';return say('Versi aplikasi ini belum bisa memasang update sendiri. Unduh APK terbaru lewat browser, lalu pasang di atas aplikasi ini (data tetap aman).')}return say('Gagal: '+(o?.err||'tidak ada jawaban'))}
 if(o.installing){btn.disabled=false;return say('Ketuk Update di dialog Android. AniDrive tertutup sebentar lalu bisa dibuka lagi.')}say(`Mengunduh ${o.pct}%`)},true)}}
 // ---- 2.1: episode baru, Unduhan Pintar, widget Lanjutkan Menonton, cast & tangkap layar dari pemutar web ----
 const NATQ=new URLSearchParams(location.search),natBgMode=natOn()&&NATQ.has('bgcheck');

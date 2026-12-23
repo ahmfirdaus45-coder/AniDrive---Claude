@@ -24,7 +24,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.Arrays;
 
 /**
  * Cek & pasang versi baru dari rilis GitHub (github.com/ahmfirdaus45-coder/AniDrive---Claude/releases).
@@ -148,7 +147,7 @@ final class Updater {
     @SuppressWarnings("deprecation")
     private static void verify(Context c, File f) throws IOException {
         PackageManager pm = c.getPackageManager();
-        int fl = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        int fl = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES : PackageManager.GET_SIGNATURES;
         PackageInfo nw = pm.getPackageArchiveInfo(f.getPath(), fl);
         if (nw == null) throw new IOException("File update rusak");
         if (!c.getPackageName().equals(nw.packageName)) throw new IOException("File update bukan AniDrive");
@@ -156,18 +155,38 @@ final class Updater {
         try { cur = pm.getPackageInfo(c.getPackageName(), fl); } catch (PackageManager.NameNotFoundException e) { throw new IOException(e); }
         long vn = Build.VERSION.SDK_INT >= 28 ? nw.getLongVersionCode() : nw.versionCode;
         if (vn <= BuildConfig.VERSION_CODE) throw new IOException("Versi di GitHub tidak lebih baru");
-        if (!Arrays.equals(sigs(cur), sigs(nw))) throw new IOException("Tanda tangan APK berbeda, update dibatalkan");
+        java.util.Set<String> a = sigs(cur), b = sigs(nw);
+        // dulu: Arrays.equals pada byte[][] membandingkan alamat array, bukan isinya, jadi selalu "berbeda"
+        if (b.isEmpty() || !a.equals(b)) throw new IOException("Tanda tangan APK berbeda, update dibatalkan");
     }
 
+    /** Sidik SHA-256 sertifikat penandatangan (isi sertifikat, bukan alamat array). */
     @SuppressWarnings("deprecation")
-    private static byte[][] sigs(PackageInfo p) {
-        Signature[] s;
-        if (Build.VERSION.SDK_INT >= 28 && p.signingInfo != null) s = p.signingInfo.getApkContentsSigners();
-        else s = p.signatures;
-        if (s == null) return new byte[0][];
-        byte[][] r = new byte[s.length][];
-        for (int i = 0; i < s.length; i++) r[i] = s[i].toByteArray();
+    static java.util.Set<String> sigs(PackageInfo p) {
+        Signature[] s = null;
+        if (Build.VERSION.SDK_INT >= 28 && p.signingInfo != null)
+            s = p.signingInfo.hasMultipleSigners() ? p.signingInfo.getApkContentsSigners() : p.signingInfo.getSigningCertificateHistory();
+        if (s == null || s.length == 0) s = p.signatures;
+        java.util.Set<String> r = new java.util.TreeSet<>();
+        if (s == null) return r;
+        for (Signature x : s) r.add(sha256(x.toByteArray()));
+        if (Build.VERSION.SDK_INT >= 28 && p.signingInfo != null && !p.signingInfo.hasMultipleSigners()) {
+            // kunci sama dengan rotasi: cukup sertifikat terbaru
+            Signature[] h = p.signingInfo.getSigningCertificateHistory();
+            if (h != null && h.length > 0) { r.clear(); r.add(sha256(h[h.length - 1].toByteArray())); }
+        }
         return r;
+    }
+
+    static String sha256(byte[] d) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(d);
+            StringBuilder sb = new StringBuilder();
+            for (byte x : h) sb.append(String.format(java.util.Locale.ROOT, "%02X", x));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private static void commit(Context c, File f) throws IOException {

@@ -153,3 +153,11 @@ test('2.3: layar penuh di aplikasi memutar layar HP (bukan CSS), pemutar lebih r
   assert.match(b, /case "orient"/);
   assert.match(b, /SCREEN_ORIENTATION_USER_LANDSCAPE/);
 });
+
+test('update: tanda tangan dibandingkan isinya (bukan alamat array), versi lama ditawari unduh lewat browser', () => {
+  const u = read('android/app/src/main/java/com/anidrive/app/Updater.java');
+  assert.ok(!/Arrays\.equals\(sigs/.test(u), 'Arrays.equals pada byte[][] selalu false');
+  assert.match(u, /MessageDigest\.getInstance\("SHA-256"\)/);
+  assert.match(u, /newer\(tag, BuildConfig\.VERSION_NAME\)/, 'versi yang sama tidak ditawari');
+  assert.match(H, /releases\/latest';a\.target='_blank'/);
+});
