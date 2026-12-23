@@ -70,6 +70,6 @@ test('worker: folder data dibuat sekali, dicari dulu, dibuat di folder sumber; s
   assert.match(w, /subtree\(items, root\.id, data\?\.f \|\| ''\)/);
   const h = read('index.html');
   assert.match(h, /tgCall\('statePut',\{text:body,f:D\.f\|\|'',st:D\.st\|\|null,root:awRoot\|\|''\}\)/);
-  assert.match(h, /const mv=!ld\('lk2_awdmv',0\),upd=await refreshLib\(mv\)/);
+  assert.match(h, /mv=!ld\('lk2_awdmv',0\),upd=await refreshLib\(mv\|\|c2\)/);
   assert.match(h, /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });
