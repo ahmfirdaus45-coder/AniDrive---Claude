@@ -12,7 +12,7 @@ test('tanpa blur di bilah menempel & di atas video', () => {
 });
 
 test('latar pengganti cukup pekat', () => {
-  assert.match(rule('body.scrolled header'), /background:#000000f2/);
+  assert.match(rule('body.scrolled header'), /background:linear-gradient/);
   assert.match(rule('.tabs'), /background:#0b1d21f2/);
   assert.match(rule('.skipi'), /background:#0f0c14d1/);
 });

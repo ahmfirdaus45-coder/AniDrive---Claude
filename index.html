@@ -28,7 +28,10 @@ a{color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(8px + var(--st)) var(--gx) 8px;background:transparent;transition:background .25s}
 /* Tanpa backdrop-filter di bilah yang menempel saat menggulir & di atas video yang sedang diputar: blur di situ dihitung ulang tiap
    frame (berat di HP), padahal latarnya sudah hampir pekat. Latar dibuat sedikit lebih pekat sebagai gantinya. */
-body.scrolled header{background:#000000f2}
+/* 23 Des Iyos: bilah atas transparan saat digulir (konten tetap kelihatan di belakangnya). Tanpa blur (berat di HP): cukup
+   gradasi gelap tipis di belakang logo & ikon plus bayangan kecil supaya tetap terbaca di atas sampul terang. */
+body.scrolled header{background:linear-gradient(180deg,#000000a6 0,#00000059 60%,#0000 100%)}
+body.scrolled header :is(.logo,button){filter:drop-shadow(0 1px 3px #000000b3)}
 @property --tr{syntax:'<number>';inherits:true;initial-value:120}@property --tg{syntax:'<number>';inherits:true;initial-value:40}@property --tb{syntax:'<number>';inherits:true;initial-value:110}
 body{position:relative}html:not(.light) body{background:linear-gradient(180deg,#000 0,#000 9%,#02090b 26%,#061a1e 48%,#0a282d 72%,#0c3035 100%) top/100% max(110vh,900px) no-repeat,#0c3035}.bgtint{display:none!important}html.light body{background:#fff linear-gradient(180deg,#fff 0,#fff 140px,#f4f6fb 420px,#e7ebf5 820px,#f4f6fb 1220px,#fff 1500px,#fff 1640px) 0 0/100% 1640px repeat-y}.bgtint{position:absolute;left:0;right:0;top:0;height:min(115vh,1100px);z-index:-1;pointer-events:none;--c:var(--tr),var(--tg),var(--tb);background:linear-gradient(180deg,rgba(var(--c),.78) 0%,rgba(var(--c),.5) 20%,rgba(var(--c),.22) 48%,rgba(var(--c),.07) 70%,rgba(var(--c),0) 88%);transition:--tr 1s,--tg 1s,--tb 1s}
 .logo{font-weight:800;font-size:24px;letter-spacing:-.5px;display:flex;align-items:center;gap:9px}.logo img{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #ffffff1a,0 2px 10px #c77dff40}.logo b{color:var(--acc)}
@@ -146,7 +149,7 @@ img[data-bad]{visibility:hidden}.kp img{position:absolute;inset:0;width:100%;hei
 .spl{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center}.spl svg{width:17px;height:17px;fill:var(--ink);margin-left:2px}
 html.light{--bg:#f4f6fb;--card:#fff;--ink:#17131c;--mute:#565060;color-scheme:light}
 html.light .player.land,html.light #clip{--bg:#0f0c14;--card:#1b1622;--ink:#f4eff8;--mute:#bcb4c6;color:var(--ink)}
-html.light header{background:transparent}html.light body.scrolled header{background:#fffffff5}html.light .bgtint{background:linear-gradient(180deg,rgba(var(--c),.42) 0%,rgba(var(--c),.26) 22%,rgba(var(--c),.1) 50%,rgba(var(--c),0) 80%)}
+html.light header{background:transparent}html.light body.scrolled header{background:linear-gradient(180deg,#ffffffb3 0,#ffffff66 60%,#fff0 100%)}html.light body.scrolled header :is(.logo,button){filter:drop-shadow(0 1px 3px #ffffffd9)}html.light .bgtint{background:linear-gradient(180deg,rgba(var(--c),.42) 0%,rgba(var(--c),.26) 22%,rgba(var(--c),.1) 50%,rgba(var(--c),0) 80%)}
 html.light .top-nav button.on,html.light .av,html.light .bk{background:#0000000f}
 html.light .chips button{background:#fff;border-color:#00000024;color:var(--ink)}
 html.light .fs,html.light .kp{color:#fff}html.light .kp{background:#1b1622}html.light .fs{border-color:#0000001f}
