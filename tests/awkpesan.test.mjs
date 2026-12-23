@@ -7,7 +7,7 @@ const src = html();
 
 function drv(res) {
   const saved = {};
-  const f = new Function('res', 'saved', `let awPts=10,cFD=[],SA=[],BN=[],AWM={},cTok='';const isAwk=()=>true,isAwkId=()=>true,ld=()=>({}),sv=(k,v)=>{saved[k]=v},tgStart=async()=>'ok',tgCall=async()=>res;
+  const f = new Function('res', 'saved', `let awPts=10,awBn='',cFD=[],SA=[],BN=[],AWM={},cTok='';const isAwk=()=>true,isAwkId=()=>true,ld=()=>({}),sv=(k,v)=>{saved[k]=v},tgStart=async()=>'ok',tgCall=async()=>res;
 async ${extractConst(src, 'drvChanged')}
 return drvChanged().then(r=>({r,awPts}));`);
   return f(res, saved).then(x => ({ ...x, saved }));
