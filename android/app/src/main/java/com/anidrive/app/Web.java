@@ -43,6 +43,8 @@ public final class Web {
     static MutableContextWrapper ctx;
     static MainActivity act;
     static Chrome chrome;
+    /** cek episode baru di latar sedang jalan (WebView jangan dilepas dulu) */
+    static volatile boolean checking;
     static final Handler main = new Handler(Looper.getMainLooper());
 
     private Web() {}
@@ -52,7 +54,6 @@ public final class Web {
     }
 
     /** WebView untuk layar ini: dibuat sekali, dipakai ulang kalau masih hidup. */
-    @SuppressLint("SetJavaScriptEnabled")
     static WebView attach(MainActivity a, String url) {
         act = a;
         if (view != null) {
@@ -62,7 +63,17 @@ public final class Web {
             if (url != null) view.loadUrl(url);
             return view;
         }
-        ctx = new MutableContextWrapper(a);
+        return create(a, url);
+    }
+
+    /** Halaman tanpa layar (cek episode baru saat AniDrive tertutup). */
+    static void headless(Context app, String url) {
+        if (view == null) create(app, url);
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private static WebView create(Context base, String url) {
+        ctx = new MutableContextWrapper(base);
         WebView w = new WebView(ctx);
         view = w;
         w.setBackgroundColor(Color.parseColor("#0F0C14"));
@@ -149,7 +160,7 @@ public final class Web {
 
     static void releaseIfIdle() {
         main.post(() -> {
-            if (view == null || act != null || BgService.busy() || PlayerActivity.open) return;
+            if (view == null || act != null || BgService.busy() || PlayerActivity.open || checking) return;
             Log.i(TAG, "WebView dilepas (tidak ada layar dan kerja latar)");
             view.stopLoading();
             view.destroy();

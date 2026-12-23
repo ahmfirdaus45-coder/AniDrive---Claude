@@ -27,6 +27,7 @@ final class Pump {
     private final CountDownLatch head = new CountDownLatch(1);
     volatile int status;
     volatile long total = -1;
+    volatile String type;
     volatile String err;
     private volatile boolean closed;
 
@@ -75,11 +76,12 @@ final class Pump {
     }
 
     // ----- dari halaman (utas UI) -----
-    static void onHead(int id, int st, long total) {
+    static void onHead(int id, int st, long total, String type) {
         Pump p = ALL.get(id);
         if (p == null) return;
         p.status = st;
         p.total = total;
+        p.type = type == null || type.isEmpty() ? null : type;
         p.head.countDown();
     }
 
@@ -95,6 +97,18 @@ final class Pump {
         p.err = err == null ? "" : err;
         p.q.offer(EOF);
         p.head.countDown();
+    }
+
+    /** Ukuran & jenis file (meminta 1 byte pertama). */
+    static Pump head(String src, long timeoutMs) throws IOException {
+        Pump p = open(src, 0, 0);
+        try {
+            p.awaitHead(timeoutMs);
+            if (p.status >= 400) throw new IOException("HTTP " + p.status);
+            return p;
+        } finally {
+            p.close();
+        }
     }
 
     /** Baca rentang [start, end] sampai habis (untuk blok kecil, misalnya thumbnail). */

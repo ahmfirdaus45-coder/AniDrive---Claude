@@ -17,7 +17,7 @@ final class Bridge {
         try {
             JSONObject m = new JSONObject(raw);
             switch (m.optString("t")) {
-                case "ph": Pump.onHead(m.getInt("id"), m.optInt("st"), m.optLong("total", -1)); break;
+                case "ph": Pump.onHead(m.getInt("id"), m.optInt("st"), m.optLong("total", -1), m.optString("ct", null)); break;
                 case "pd": Pump.onData(m.getInt("id"), m.optString("d")); break;
                 case "pe": Pump.onEnd(m.getInt("id"), m.optString("err")); break;
                 case "play": play(m); break;
@@ -26,6 +26,10 @@ final class Bridge {
                 case "upd": Updater.check(m.getInt("cb")); break;
                 case "inst": Updater.install(m.getInt("cb")); break;
                 case "dl": Dl.start(m.getString("src"), m.optString("name", "video")); break;
+                case "notif": Notif.post(m.optString("title"), m.optString("text"), m.optString("key")); break;
+                case "bgdone": CheckJob.done(); break;
+                case "shot": Shot.saveB64(m.optString("b64"), m.optString("name")); break;
+                case "cont": if (Web.ctx != null) ContWidget.set(Web.ctx.getApplicationContext(), m.optString("ep"), m.optString("title"), m.optString("sub"), m.optInt("pct")); break;
                 default: Log.w(Web.TAG, "pesan tidak dikenal: " + m.optString("t"));
             }
         } catch (Exception e) {

@@ -37,7 +37,8 @@ function fakeFetch({ cap = 300_000, status, log = [] } = {}) {
 function env(fetch) {
   const msgs = [];
   const ctx = {
-    window: {}, navigator: { userAgent: 'x AniDriveApp/2.0 (7)' }, location: { origin: 'https://ani' },
+    window: {}, navigator: { userAgent: 'x AniDriveApp/2.0 (7)' }, location: { origin: 'https://ani', search: '', pathname: '/' },
+    URLSearchParams, $: () => null, S: [], prog: {},
     fetch, AbortController, btoa: s => Buffer.from(s, 'binary').toString('base64'), atob: s => Buffer.from(s, 'base64').toString('binary'),
     setTimeout, clearTimeout, Promise, Uint8Array, Map, JSON, String, Math, Error, Blob, Date,
     ld: (k, d) => d, sv() {}, CD: {}, CDV: 1, cdBad: () => ({ v: [], a: [] }),
@@ -118,4 +119,24 @@ test('hook di index.html terpasang', () => {
   assert.match(H, /const fix=\(\)=>\{if\(natOn\(\)\|\|/, 'layar penuh otomatis (pemicu notifikasi Chrome) mati di aplikasi asli');
   assert.match(H, /thHid\(\)/);
   assert.match(H, /\$\{natPrefsHtml\(\)\}<h3>Tentang<\/h3>/);
+  assert.match(H, /function afterLib\(\)\{natLibDone\(\);/, 'cek episode baru sesudah daftar diperbarui');
+});
+
+test('episode baru: pertama kali hanya dicatat, berikutnya satu notifikasi per judul', () => {
+  const e = env(fakeFetch());
+  const store = {};
+  e.ctx.ld = (k, d) => (k in store ? store[k] : d);
+  e.ctx.sv = (k, v) => { store[k] = v; };
+  vm.runInContext('this.natNewCheck=natNewCheck', e.ctx);
+  e.ctx.S.push({ id: 's1', title: 'Judul A', eps: [{ id: 'a1', name: 'Ep 1' }, { id: 'a2', name: 'Ep 2' }] });
+  e.ctx.natNewCheck();
+  assert.equal(e.msgs.filter(m => m.t === 'notif').length, 0);
+  e.ctx.S[0].eps.push({ id: 'a3', name: 'Ep 3' });
+  e.ctx.S.push({ id: 's2', title: 'Film B', eps: [{ id: 'b1', name: 'Film B' }] });
+  e.ctx.natNewCheck();
+  const n = e.msgs.filter(m => m.t === 'notif');
+  assert.deepEqual(n.map(x => x.title), ['Episode baru: Judul A', 'Judul baru: Film B']);
+  assert.equal(n[0].text, 'Ep 3');
+  e.ctx.natNewCheck();
+  assert.equal(e.msgs.filter(m => m.t === 'notif').length, 2, 'tidak diulang');
 });

@@ -1301,7 +1301,7 @@ ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
 <h4>${s.eps.length>1?'Semua Episode':'Episode'}</h4>${ssHead(s)}<ul class="eps">${epsIn(s).map(x=>epRow(x)).join('')}</ul>
 ${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||curE.yt||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
-prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
+prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon();natContPush();if(prog[curE.id].done)natSmartSoon()}
 function closeP(){vsClear();ytStop();saveProg(1);syncPush();if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}$('player').classList.remove('locked');pShut();clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();const pi=mPaused()?PLAY:PAUSE,pb=$('ppp');if(pb._i!==pi){pb._i=pi;pb.innerHTML=pi}$('pcur').textContent=fmt(T);$('pdur').textContent=DD?fmt(DD-T):(curE?.dur?fmt(curE.dur):'');const D=DD||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(T,D):0;$('pseek').style.setProperty('--p',(D?Math.min(T,D)/D*100:0)+'%')}}
@@ -1866,7 +1866,7 @@ function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{cons
 // dihitung dari cS, bukan cT: cT ikut maju tiap pengecekan, jadi pembacaan ulang harian dulu tidak pernah terjadi
 if(ch===false&&Date.now()-cS<STALE){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
-function afterLib(){Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000);setTimeout(topRunAll,6000);setTimeout(artAll,3000)}
+function afterLib(){natLibDone();Promise.all(S.map(loadInfo)).then(()=>{saveCache();if(!$('app').hidden&&S.some(s=>s._tt)){renderHome();if(curView==='list')renderList()}alRunAll();tmRunAll()});setTimeout(thAll,2000);setTimeout(topRunAll,6000);setTimeout(artAll,3000)}
 // balik ke app: cek isi baru paling sering tiap 15 menit (dulu tiap kembali), supaya beranda tak terus digambar ulang
 // Awanku: 1 menit, supaya file yang baru dipindah di Awanku Drive langsung ikut (beranda hanya digambar ulang kalau ada perubahan)
 const bgBack=(now,last,aw)=>now-last>=(aw?1:15)*60000;
@@ -2261,7 +2261,7 @@ async function thRun(){if(thBusy||!thQ.length)return;thBusy=true;thWake(true);th
 // thStop: dipanggil saat video diputar, unduhan untuk thumbnail langsung berhenti dan dilanjutkan nanti
 let thStop=null;
 // di aplikasi asli: thumbnail dibuat aplikasi (tetap jalan saat AniDrive ditutup), elemen video hanya cadangan saat layar terbuka
-const thHid=()=>document.hidden&&!natOn();
+const thHid=()=>document.hidden&&(!natOn()||natBgMode);
 function thGrab(id){if(natOn())return natThumb(id).catch(x=>{if(x==='stop'||document.hidden)throw x;return thGrabW(id)});return thGrabW(id)}
 function thGrabW(id){return new Promise((res,rej)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';let tries=0;const done=x=>{clearTimeout(to);thStop=null;v.onseeked=v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');v.load();x};const to=setTimeout(()=>done(rej('timeout')),25000);thStop=()=>done(rej('stop'));
 v.onerror=()=>done(rej('err'));v.onloadedmetadata=()=>{if(!v.duration||!isFinite(v.duration)||!v.videoWidth)return done(rej('meta'));v.currentTime=v.duration*.3};
@@ -2383,7 +2383,7 @@ if(!r.ok){if(!head){head=true;natPost({t:'ph',id,st:r.status,total:-1})}throw ne
 let skip=0;
 if(r.status===206){const m=/bytes\s+(\d+)-(\d+)\/(\d+|\*)/.exec(r.headers.get('Content-Range')||'');if(!m)throw new Error('Content-Range kosong');const s0=+m[1];if(s0>pos)throw new Error('rentang loncat');skip=pos-s0;if(m[3]!=='*')total=+m[3]}
 else{const n=+(r.headers.get('Content-Length')??NaN);total=n>=0?n:-1;skip=pos}
-if(!head){head=true;natPost({t:'ph',id,st:r.status,total})}
+if(!head){head=true;natPost({t:'ph',id,st:r.status,total,ct:r.headers.get('Content-Type')||''})}
 const rd=r.body.getReader(),p0=pos;
 for(;;){const{value,done}=await rd.read();if(done)break;if(!alive()){try{rd.cancel()}catch(x){}return}let v=value;
 if(skip){if(v.length<=skip){skip-=v.length;continue}v=v.subarray(skip);skip=0}
@@ -2400,10 +2400,12 @@ more(id,k){const p=NP.get(id);if(p){p.want+=k;p.wake?.()}},
 close(id){const p=NP.get(id);if(p){NP.delete(id);try{p.ac.abort()}catch(x){}p.wake?.()}},
 cb(id,o){const c=natCbs.get(id);if(!c)return;if(!c.multi||!o||!o.ok||o.installing)natCbs.delete(id);try{c.on(o)}catch(x){}},
 // posisi dari pemutar asli -> riwayat & Lanjutkan Menonton (sama seperti saveProg pemutar web)
-prog(id,t,d,end){if(!id||!(d>0))return;prog[id]={t,d,at:Date.now(),done:!!end||t>d*.93};sv('lk2_prog',prog);syncSoon()},
+prog(id,t,d,end){if(!id||!(d>0))return;prog[id]={t,d,at:Date.now(),done:!!end||t>d*.93};sv('lk2_prog',prog);syncSoon();natContPush();if(prog[id].done)natSmartSoon()},
 next(id){const[s,e]=epById(id);if(!s||!e)return null;const n=epNext(s,e);if(!n||n.yt||n.aud)return null;natCur={s,e:n};return natItem(s,n,0)},
-natClosed(){natCur=null;try{syncPush()}catch(x){}renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw();setTimeout(()=>thRun(),3000)},
+natClosed(){natCur=null;natSmartSoon();try{syncPush()}catch(x){}renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw();setTimeout(()=>thRun(),3000)},
 hidden(){if($('player').classList.contains('on')&&!V.paused)V.pause()},
+bgCheck(){natBgCheck()},
+resume(id){natResume(id)},
 shown(){},
 updFail(m){toast('Update tidak terpasang: '+m)}};
 if(natOn()){
@@ -2411,14 +2413,51 @@ if(natOn()){
 const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?.name||'audio'):''});
 A.addEventListener('playing',()=>au(true));A.addEventListener('pause',()=>au(false));A.addEventListener('ended',()=>au(false))}
 function natPrefsHtml(){return natOn()?`<h3>Aplikasi</h3>${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Pemutar asli otomatis dipakai untuk file yang codec-nya nggak didukung (misalnya audio DTS). Nyalakan supaya semua video pakai pemutar asli.',natAlways)}
+${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya dari tontonanmu diunduh otomatis untuk offline, yang sudah ditonton dihapus sendiri',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}
 <div class="pr pri">${PI.phone}<span class="tx"><b>Versi aplikasi ${esc(NATV?.name||'?')}</b><small id="natupd" aria-live="polite">Cek versi terbaru dari GitHub</small></span><button class="b pgout" id="natupdb">Cek update</button></div>`:''}
 function natPrefsBind(){if(!natOn()||!$('natupdb'))return;
+$('pgsd').onclick=()=>{natSdOn=!natSdOn;sv('lk2_sdon',natSdOn);pgSet('pgsd',natSdOn);toast(natSdOn?'Unduhan Pintar nyala':'Unduhan Pintar mati, unduhan otomatis dihapus');natSmartSoon()};
+$('pgsdw').onclick=()=>{natSdWifi=!natSdWifi;sv('lk2_sdwifi',natSdWifi);pgSet('pgsdw',natSdWifi);toast(natSdWifi?'Unduhan Pintar hanya lewat Wi-Fi':'Unduhan Pintar boleh pakai data seluler')};
 $('pgnatpl').onclick=()=>{natAlways=!natAlways;sv('lk2_natpl',natAlways);pgSet('pgnatpl',natAlways);toast(natAlways?'Semua video pakai pemutar asli':'Pemutar asli hanya untuk file yang nggak didukung')};
 let mode='cek';const say=t=>{const el=$('natupd');if(el)el.textContent=t},btn=$('natupdb');
 btn.onclick=()=>{if(mode==='cek'){btn.disabled=true;say('Mengecek…');natAsk({t:'upd'},o=>{btn.disabled=false;if(!o?.ok)return say('Gagal cek: '+(o?.err||'tidak ada jawaban'));
 if(o.newer){mode='pasang';btn.textContent='Unduh & pasang';say(`Versi ${o.latest} tersedia${o.size?' ('+mb(o.size)+')':''}`)}else say(`Sudah versi terbaru (${o.cur})`)});return}
 btn.disabled=true;say('Mengunduh…');natAsk({t:'inst'},o=>{if(!o?.ok){btn.disabled=false;if(o?.need==='perm')return say('Izinkan AniDrive memasang aplikasi di layar yang terbuka, lalu ketuk lagi');return say('Gagal: '+(o?.err||'tidak ada jawaban'))}
 if(o.installing){btn.disabled=false;return say('Ketuk Update di dialog Android. AniDrive tertutup sebentar lalu bisa dibuka lagi.')}say(`Mengunduh ${o.pct}%`)},true)}}
+// ---- 2.1: episode baru, Unduhan Pintar, widget Lanjutkan Menonton, cast & tangkap layar dari pemutar web ----
+const NATQ=new URLSearchParams(location.search),natBgMode=natOn()&&NATQ.has('bgcheck');
+// Episode baru: dibandingkan dengan daftar episode yang sudah pernah terlihat. Pertama kali hanya dicatat (tanpa notifikasi).
+function natNewCheck(){if(!natOn()||!S.length)return;const seen=ld('lk2_seeneps',null),all={};for(const s of S)for(const e of s.eps)if(!e.yt)all[e.id]=1;
+if(!seen){sv('lk2_seeneps',all);return}const by=new Map();for(const s of S)for(const e of s.eps)if(!e.yt&&!seen[e.id]){if(!by.has(s))by.set(s,[]);by.get(s).push(e)}
+sv('lk2_seeneps',{...seen,...all});let n=0;for(const[s,es]of by){if(++n>5)break;natPost({t:'notif',key:s.id,title:es.length===1&&s.eps.length>1?'Episode baru: '+s.title:s.eps.length===1?'Judul baru: '+s.title:`${es.length} episode baru: ${s.title}`,text:es.length===1?es[0].name:es.slice(0,3).map(e=>e.name).join(', ')+(es.length>3?', …':'')})}}
+// Widget layar utama: kartu teratas Lanjutkan Menonton
+let natContLast='';
+function natContPush(){if(!natOn())return;const c=contPick(prog,epById)[0];if(!c)return;const[s,e]=c,p=prog[e.id],pct=p&&p.d&&!p.done?Math.round(p.t/p.d*100):0;
+const o={t:'cont',ep:e.id,title:s.title,sub:s.eps.length>1?e.name:(p&&p.d?`Sisa ${Math.max(1,Math.round((p.d-p.t)/60))} menit`:'Film'),pct},k=JSON.stringify(o);if(k===natContLast)return;natContLast=k;natPost(o)}
+// Unduhan Pintar: episode berikutnya dari tontonan teratas diunduh untuk offline, episode unduhan otomatis yang sudah ditonton dihapus
+let natSdOn=ld('lk2_sdon',true),natSdWifi=ld('lk2_sdwifi',true),natSdBusy=false,natSdT=0;
+function natSmartSoon(){if(!natOn())return;clearTimeout(natSdT);natSdT=setTimeout(natSmart,4000)}
+async function natSmart(){if(!natOn()||natSdBusy||natBgMode)return;const SD=ld('lk2_sd',{}),rm=Object.keys(SD).filter(id=>prog[id]?.done||!natSdOn);
+if(rm.length){await dlRemove(rm.filter(id=>offl[id])).catch(()=>{});rm.forEach(id=>delete SD[id]);sv('lk2_sd',SD)}
+if(!natSdOn||saver||(natSdWifi&&cellNow())||natCur||$('player').classList.contains('on'))return;
+const want=contPick(prog,epById).slice(0,2).map(([s,e])=>e).filter(e=>!e.yt&&!e.aud&&!offl[e.id]);if(!want.length)return;const e=want[0];
+natSdBusy=true;let got=0;const nm=e.name||'episode';try{sendTok();const c=await caches.open('ad-offline');const r=await fetch('/drive/'+e.id);if(!r.ok)throw new Error(r.status);const tot=+r.headers.get('Content-Length')||0;
+const[a,b]=r.body.tee();const rd=b.getReader(),put=c.put('/drive/'+e.id,new Response(a,{headers:{'Content-Type':r.headers.get('Content-Type')||'video/mp4'}}));put.catch(()=>{rd.cancel().catch(()=>{})});let last=-1;
+for(;;){const{done,value}=await rd.read();if(done)break;got+=value.length;const pc=tot?Math.floor(got/tot*100):-1;if(pc!==last){last=pc;natPost({t:'bg',k:'sd',on:true,text:`Unduhan Pintar: ${nm}${pc>=0?' '+pc+'%':''}`})}
+if(natSdWifi&&cellNow()){rd.cancel().catch(()=>{});throw new Error('seluler')}if(natCur||$('player').classList.contains('on')){rd.cancel().catch(()=>{});throw new Error('menonton')}}
+await put;if(tot&&got<tot)throw new Error('terputus');offl[e.id]=got;sv('lk2_off',offl);const S2=ld('lk2_sd',{});S2[e.id]=1;sv('lk2_sd',S2)}
+catch(x){try{(await caches.open('ad-offline')).delete('/drive/'+e.id)}catch(y){}}finally{natSdBusy=false;natPost({t:'bg',k:'sd',on:false})}}
+// pemutar ditutup / episode selesai / daftar diperbarui
+function natLibDone(){if(!natOn())return;natNewCheck();natContPush();natSmartSoon()}
+async function natBgCheck(){try{libChk=0;await bgLib();natNewCheck();natContPush()}catch(x){}natPost({t:'bgdone'})}
+if(natBgMode){let n=0;const t=setInterval(()=>{n++;const ready=!$('app').hidden&&(token||isAwk()&&tgOn());if(ready||n>50){clearInterval(t);if(ready)natBgCheck();else natPost({t:'bgdone'})}},3000)}
+// widget diketuk saat halaman baru dibuka: putar episode itu begitu daftar siap
+function natResume(id){if(!id)return;let n=0;const go=()=>{const[s,e]=epById(id);if(!e)return false;closeModal?.();play(id);return true};if(go())return;const t=setInterval(()=>{if(go()||++n>60)clearInterval(t)},1000)}
+if(natOn()&&NATQ.has('resume')){const id=NATQ.get('resume');try{history.replaceState(history.state,'',location.pathname)}catch(x){}natResume(id)}
+// tombol "Putar di TV" dan "Tangkap adegan" di pemutar web (hanya di aplikasi)
+if(natOn()){const pb=$('pfs')?.parentNode;if(pb){const mk=(id,svg,label,fn)=>{const b=document.createElement('button');b.id=id;b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${svg}"/></svg><span>${label}</span>`;b.onclick=ev=>{ev.stopPropagation();fn()};pb.insertBefore(b,$('pfs'));return b};
+mk('pcast','M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10zm20-7H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z','Putar di TV',()=>{const e=curE,s=curS;if(!e||e.yt)return toast('Video ini tidak bisa diputar di TV');const t=V.currentTime>1?V.currentTime:null;closePlayer(()=>{natCur={s,e};natPost({t:'play',...natItem(s,e,t??0),cast:true})})});
+mk('pshot','M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2z','Tangkap adegan',()=>{if(!V.videoWidth)return toast('Videonya belum tampil');try{const c=document.createElement('canvas');c.width=V.videoWidth;c.height=V.videoHeight;c.getContext('2d').drawImage(V,0,0);const d=c.toDataURL('image/jpeg',.95).split(',')[1];natPost({t:'shot',b64:d,name:(curS?.title||'AniDrive')+(curS?.eps.length>1?' - '+curE?.name:'')})}catch(x){toast('Adegan ini tidak bisa ditangkap')}})}}
 // </native-glue>
 </script>
 <script>document.getElementById('pseek').addEventListener('input',e=>{const t=e.target;t.style.setProperty('--p',(t.value/(t.max||1)*100)+'%')})</script>

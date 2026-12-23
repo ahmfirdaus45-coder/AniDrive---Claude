@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">AniDrive</string>
+    <string name="widget_desc">Lanjutkan tontonan terakhir dengan sekali ketuk</string>
+    <string name="widget_name">Lanjutkan Menonton</string>
 </resources>
