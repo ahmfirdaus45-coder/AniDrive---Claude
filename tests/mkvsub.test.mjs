@@ -166,7 +166,7 @@ test('sw.js: subtitel MKV tetap terbaca walau permintaan video sampai sebelum pe
 });
 
 test('Pemutar menandai alamat video supaya service worker memindai subtitel MKV sejak permintaan pertama', () => {
-  assert.match(read('index.html'), /mkWant\(e\);V\.src=dimg\(e\.id\)\+'\?mkv=1'/);
+  assert.match(read('index.html'), /mkWant\(e\);playAt=Date\.now\(\);thStop\?\.\(\);V\.src=dimg\(e\.id\)\+'\?mkv=1'/);
 });
 
 test('ASS: gaya, PlayRes, warna, dan tag dibaca', () => {

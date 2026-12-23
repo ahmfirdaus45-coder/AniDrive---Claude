@@ -70,7 +70,7 @@ test('worker: stateLatest terdaftar, potongan file berkunci id dokumen, versi wo
   const w = read('tgsrc/worker.js');
   assert.match(w, /const FN = \{[^}]*\bstateLatest\b/);
   assert.match(w, /getMessages\(peer, \{ search: STATE_NAME/);
-  assert.match(w, /const key = `\$\{msgId\}:\$\{docs\.get\(msgId\)\?\.doc\?\.id\}:\$\{offset\}`/);
+  assert.match(w, /const key = `\$\{msgId\}:\$\{docs\.get\(msgId\)\?\.doc\?\.id\}:\$\{offset\}/);
   assert.match(read('tg-worker.js'), /stateLatest/);
   assert.match(src, /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
 });

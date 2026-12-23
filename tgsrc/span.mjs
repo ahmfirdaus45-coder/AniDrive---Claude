@@ -85,3 +85,46 @@ export async function checkSender(sender, ask, lastRx, ms = 10000) {
   sender.reconnect();
   return 'ulang';
 }
+
+/**
+ * Berapa potongan dibaca duluan: 0 sesudah lompat, naik 1 tiap permintaan yang menyambung, sampai max. Pemutar melompat
+ * beberapa kali saat menyiapkan video (awal file, daftar posisi di ujung, titik lanjut); baca-duluan penuh di tiap
+ * lompatan membuat data yang dibutuhkan antre di belakang beberapa MB yang tidak dipakai.
+ */
+export function ramp(st, key, start, end, max = 4) {
+  const x = st.get(key);
+  const run = x && start === x.next ? Math.min(max, x.run + 1) : 0;
+  st.delete(key);
+  st.set(key, { next: end + 1, run });
+  while (st.size > 8) st.delete(st.keys().next().value);
+  return run;
+}
+
+/**
+ * Ukuran potongan sesudah lompat: 128, 256, 512 KB, baru 1 MB. Byte pertama tiba cepat, dan kalau pemutar melompat lagi
+ * (awal file -> daftar posisi -> titik lanjut) yang terbuang sedikit. Telegram mensyaratkan offset kelipatan ukurannya.
+ */
+export const SMALL = 128 * 1024;
+export const STEPS = [SMALL, 2 * SMALL, 4 * SMALL];
+/**
+ * Permintaan start..end muat di satu potongan kecil dalam satu bagian file? Hasil { pi, off, len, from, to } (off/len =
+ * potongan di bagian itu, from/to = irisan di dalamnya) atau null (pakai jalur 1 MB biasa).
+ */
+export function smallPiece(parts, start, end, steps = STEPS) {
+  let base = 0;
+  for (let pi = 0; pi < parts.length; pi++) {
+    const size = parts[pi].size;
+    if (start < base + size) {
+      const a = start - base;
+      const b = end - base;
+      if (b >= size) return null;
+      for (const len of steps) {
+        const off = a - (a % len);
+        if (b < off + len) return { pi, off, len, from: a - off, to: b - off + 1 };
+      }
+      return null;
+    }
+    base += size;
+  }
+  return null;
+}

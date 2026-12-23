@@ -5,12 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { read } from './_util.mjs';
 
-test('tidak ada lagi penyiapan awal, cache potongan, atau antrean berprioritas', () => {
+test('penyiapan awal ringan: tanpa cache potongan di HP dan antrean berprioritas lama; potongan kecil punya jalur cadangan', () => {
   const h = read('index.html'), w = read('tgsrc/worker.js'), s = read('tgsrc/span.mjs'), sw = read('sw.js');
-  assert.doesNotMatch(h, /awkWarm/);
-  assert.doesNotMatch(w, /edgeLoad|async function warm|makeSched/);
+  assert.match(h, /function awkWarm\(e\)\{if\(.*\|\|saver/);
+  assert.match(w, /jatuh ke jalur biasa/);
+  assert.doesNotMatch(w, /edgeLoad|makeSched/);
   assert.doesNotMatch(s, /makeSched/);
   assert.doesNotMatch(sw, /pr: 0|awkSid/);
   assert.match(h, /caches\.delete\('ad-awkedge'\)/);
-  assert.match(w, /const p = fetchChunk\(msgId, offset\);/);
+  assert.match(w, /const p = fetchChunk\(msgId, offset, limit\);/);
 });

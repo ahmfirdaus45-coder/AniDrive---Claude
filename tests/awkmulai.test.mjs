@@ -2,7 +2,7 @@
 // potongan sekarang tiba, dan mulai di tengah file (lanjut tonton/geser waktu) menunggu dua potongan berturut-turut.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readSpan } from '../tgsrc/span.mjs';
+import { readSpan, smallPiece } from '../tgsrc/span.mjs';
 import { read } from './_util.mjs';
 
 const CH = 8;
@@ -30,6 +30,16 @@ test('readSpan: isi tetap benar lintas potongan dan lintas bagian file', async (
 
 test('service worker: potongan pertama dari tengah file berhenti di batas 1 MB', () => {
   const sw = read('sw.js');
-  assert.match(sw, /const first = await awkAsk\(c, \{ id, start: a, end: Math\.min\(want, a - \(a % AWK_CH\) \+ AWK_CH - 1\) \}\);/);
+  assert.match(sw, /const first = await awkAsk\(c, \{ id, start: a, end: Math\.min\(want, a - \(a % AWK_SM\) \+ AWK_SM - 1\) \}\);/);
   assert.match(read('index.html'), /new Worker\('\/tg-worker\.js\?v=\d+'\)/);
+});
+
+test('smallPiece: ukuran bertahap, hanya kalau muat di satu potongan satu bagian', () => {
+  const P = [{ size: 3000 }, { size: 200 }], f = (a, b) => smallPiece(P, a, b, [100, 200, 400]);
+  assert.deepEqual(f(0, 99), { pi: 0, off: 0, len: 100, from: 0, to: 100 });
+  assert.deepEqual(f(200, 399), { pi: 0, off: 200, len: 200, from: 0, to: 200 });
+  assert.deepEqual(f(450, 799), { pi: 0, off: 400, len: 400, from: 50, to: 400 });
+  assert.deepEqual(f(3010, 3020), { pi: 1, off: 0, len: 100, from: 10, to: 21 });
+  assert.equal(f(350, 450), null);
+  assert.equal(f(2990, 3005), null, 'menyeberang bagian');
 });
