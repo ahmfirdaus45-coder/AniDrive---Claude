@@ -638,12 +638,12 @@ $('reauthb').onclick=()=>{tokTry=0;tokFresh(999)};
 // tetap lewat /drive/<id> di service worker, yang meminta potongannya ke halaman ini lalu diteruskan ke worker.
 // Google tetap dipakai untuk sinkron riwayat (folder data aplikasi) kalau masih tersambung, dan bisa dipilih lagi sebagai sumber.
 const AWK_CFG='https://awanku-drive.vercel.app/api/anidrive',AWK_WEB='https://awanku-drive.vercel.app';
-let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awPts=ld('lk2_awpts',0),awNew=null,AWK=null;
+let SRC=ld('lk2_src','gd'),AWM=ld('lk2_awm',{}),awRoot=ld('lk2_awroot',''),awBn=ld('lk2_awbn',''),awPts=ld('lk2_awpts',0),awNew=null,AWK=null;
 const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!ld('lk2_tgs',''),rootId=()=>isAwk()&&awRoot?'awk_'+awRoot:cfg.root;
 // nama tempat file sesuai sumber konten yang dipakai
 const srcNm=()=>isAwk()?'Awanku Drive':'Google Drive';
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=17');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=18');
 w.onmessage=e=>{const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='stage')awkStage(m.data);else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 w.onerror=e=>console.warn('tg-worker',e.message);return TG.w=w}
@@ -711,7 +711,10 @@ function awkKids(id){if(!AWK)throw new Error('Awanku Drive belum dibaca');return
 async function awkLoad(){const r=await tgStart();if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{tg:r});$('ltxt').textContent='Membaca Awanku Drive…';
 const x=await tgCall('scan','AniDrive');if(!x.root)throw Object.assign(new Error('Folder AniDrive tidak ditemukan di Awanku Drive'),{noroot:1});
 const kids=new Map(),m={};for(const it of x.items){if(!kids.has(it.p))kids.set(it.p,[]);kids.get(it.p).push(it);if(it.k==='f')m['awk_'+it.id]={g:it.g,s:it.s,m:it.m&&it.m!=='application/octet-stream'?it.m:awkMime(it.n),...(it.tm?{tm:it.tm}:{})}}
-AWK={kids};awkData(x.data,m);AWM=m;awRoot=x.root.id;awNew=x.pts||0;sv('lk2_awroot',awRoot);try{localStorage.setItem('lk2_awm',JSON.stringify(m))}catch(e){}}
+AWK={kids,bn:[]};awkData(x.data,m);
+// folder BANNER di Awanku Drive (boleh di luar folder AniDrive): gambarnya jadi spanduk Klip & sorotan beranda
+if(x.banner){awBn=x.banner.f;sv('lk2_awbn',awBn);for(const it of x.banner.items){m['awk_'+it.id]={g:it.g,s:it.s,m:it.m&&it.m!=='application/octet-stream'?it.m:awkMime(it.n)};AWK.bn.push('awk_'+it.id)}}
+AWM=m;awRoot=x.root.id;awNew=x.pts||0;sv('lk2_awroot',awRoot);try{localStorage.setItem('lk2_awm',JSON.stringify(m))}catch(e){}}
 // folder "AniDrive Data" di Awanku Drive: riwayat (anidrive-state.json) dan thumbnail episode (thumb-<id episode>.jpg)
 function awkData(d,m){const D=ld('lk2_awdata',{});if(d){D.f=d.f;if(d.st&&(!D.st||(d.st.e||0)>=(D.st.e||0)))D.st=d.st;D.tr=D.tr||{};for(const[k,x]of Object.entries(d.tr||{}))if(!D.tr[k]||(x.e||0)>=(D.tr[k].e||0))D.tr[k]=x;for(const[k,x]of Object.entries(d.th||{})){m['awk_'+x.id]={g:x.g,s:x.s,m:'image/jpeg'};THUMB[k]='awk_'+x.id}sv('lk2_thumbs',THUMB)}
 for(const v of Object.values(THUMB))if(isAwkId(v)&&!m[v]&&AWM[v])m[v]=AWM[v];sv('lk2_awdata',D)}
@@ -776,7 +779,7 @@ if(loose.length)res.push(mkSeries({id:rootId(),name:'Video lainnya',createdTime:
 const old=SA;
 // Judul YouTube diambil dari yang sudah ada/tersimpan, jadi judul baru di Drive langsung muncul tanpa menunggu katalog YouTube dipindai ulang (itu jalan sendiri di latar lewat ytBg).
 let y=old.filter(s=>s.yt);if(!y.length){const yc=await ytGet('lib');if(ytLibOk(yc)&&yc.S?.length)y=ytFixTitles(yc.S)}if(y.length){res.push(...y);for(const c of new Set(y.map(x=>x.cat)))if(!CATS.includes(c))CATS.push(c)}
-markDups(res);SA=res.filter(s=>s.eps.length&&!(hideDup&&s.dupOf));CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{if(bnF||!aw||token)BN=(await ch(bnF?bnF.id:BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=cS=Date.now();
+markDups(res);SA=res.filter(s=>s.eps.length&&!(hideDup&&s.dupOf));CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{if(aw&&!bnF&&AWK?.bn?.length)BN=AWK.bn.slice();else if(bnF||!aw||token)BN=(await ch(bnF?bnF.id:BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=cS=Date.now();
 // Penanda perubahan Awanku baru dimajukan setelah daftar barunya benar-benar tersimpan. Kalau tidak, app yang ditutup atau
 // memori browser yang penuh membuat daftar lama dianggap sudah terbaru, dan file yang dipindah tidak pernah ikut pindah.
 if(saveCache()&&aw&&awNew!=null){awPts=awNew;sv('lk2_awpts',awPts)}awNew=null;
@@ -1855,7 +1858,7 @@ const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='
 function saveCache(){const o={v:2,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
 function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
-async function drvChanged(){const known=new Set(cFD);SA.forEach(s=>{known.add(s.id);[s.cover,s.banner,s.info].forEach(x=>x&&known.add(x));s.eps.forEach(e=>{known.add(e.id);(e.subs||[]).forEach(x=>known.add(x.id))})});BN.forEach(x=>known.add(x));
+async function drvChanged(){const known=new Set(cFD);SA.forEach(s=>{known.add(s.id);[s.cover,s.banner,s.info].forEach(x=>x&&known.add(x));s.eps.forEach(e=>{known.add(e.id);(e.subs||[]).forEach(x=>known.add(x.id))})});BN.forEach(x=>known.add(x));if(isAwk()&&awBn)known.add('awk_'+awBn);
 // Awanku: hanya perubahan pada item yang dikenal (atau isi baru di folder yang dikenal) yang memicu baca ulang seluruh channel
 if(isAwk()){if(await tgStart()!=='ok')return null;const ids=[...known].filter(isAwkId);const x=await tgCall('changed',awPts,ld('lk2_awdata',{}).f||'',ids.map(v=>v.slice(4)),ids.flatMap(v=>AWM[v]?.g||[]));
 // ada perubahan: penanda baru disimpan sesudah daftar berhasil dibaca ulang (awkLoad). Dulu disimpan di sini, jadi kalau

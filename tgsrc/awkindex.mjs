@@ -116,6 +116,25 @@ export function subtree(items, rootId, skipId = '') {
   return out;
 }
 
+/**
+ * Folder banner Awanku Drive: folder bernama "BANNER"/"Banner"/"Banners" (huruf besar/kecil bebas) yang tidak di sampah.
+ * Yang di dalam folder AniDrive didahulukan, lalu yang langsung di Drive Saya, lalu di tempat lain.
+ * Hasil: { f: id folder, items: [gambar langsung di folder itu, urut nama] } versi ringan seperti subtree(), atau null.
+ */
+export const BANNER_RE = /^banners?$/i;
+const IMG_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
+export function bannerOf(items, rootId = '', max = 30) {
+  const cands = [...items.values()].filter((it) => isFolder(it) && !hidden(it) && BANNER_RE.test(String(it.meta.n || '').trim()) && !chain(items, it).some(hidden));
+  if (!cands.length) return null;
+  const rank = (f) => { const p = parentOf(items, f); return p && p.id === rootId ? 0 : !p ? 1 : 2; };
+  cands.sort((a, b) => rank(a) - rank(b) || (b.meta.e || 0) - (a.meta.e || 0));
+  const f = cands[0];
+  const imgs = [...items.values()].filter((it) => it.k === 'file' && !hidden(it) && !it.broken && it.meta.p === f.id
+    && (/^image\//.test(it.meta.m || it.parts[0]?.mime || '') || IMG_EXT.test(String(it.meta.n || ''))))
+    .sort((a, b) => String(a.meta.n || '').localeCompare(String(b.meta.n || ''), 'id', { numeric: true })).slice(0, max);
+  return { f: f.id, items: imgs.map((it) => ({ id: it.id, k: 'f', n: String(it.meta.n || ''), p: f.id, m: it.meta.m || it.parts[0]?.mime || '', s: it.s, c: it.meta.cr || 0, e: it.meta.e || it.meta.cr || 0, g: it.parts.map((x) => x.msgId) })) };
+}
+
 // Folder data AniDrive di Awanku Drive: riwayat (anidrive-state.json) dan thumbnail (thumb-<id episode>.jpg).
 export const DATA_NAME = 'AniDrive Data';
 export const STATE_NAME = 'anidrive-state.json';

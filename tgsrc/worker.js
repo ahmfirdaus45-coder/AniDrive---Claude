@@ -8,7 +8,7 @@ import { computeCheck } from 'telegram/Password';
 import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
-import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, pickDataFolder, DATA_NAME, STATE_NAME } from './awkindex.mjs';
+import { buildIndex, findRoot, subtree, parseMeta, dataOf, bannerOf, relChange, latestState, latestFile, dataPlan, withMeta, pickDataFolder, DATA_NAME, STATE_NAME } from './awkindex.mjs';
 import { readSpan, floodDelay, checkSender, smallPiece, ramp } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
@@ -125,6 +125,8 @@ async function scan(rootName) {
   if (root) { rootF = root.id; await placeData(items, root.id, texts); }
   const data = dataOf(items, root?.id || '');
   if (data) dataF = data.f;
+  // gambar banner (folder BANNER di Awanku Drive) untuk spanduk Klip & sorotan beranda
+  const banner = bannerOf(items, root?.id || '');
   if (!root) return { root: null, n, data };
   const list = subtree(items, root.id, data?.f || '');
   known.clear();
@@ -132,7 +134,8 @@ async function scan(rootName) {
   for (const it of list) for (const g of it.g || []) known.add(g);
   const ids = new Set(list.map((x) => x.id));
   for (const it of items.values()) if (ids.has(it.id) && it.msgId) known.add(it.msgId);
-  return { root: { id: root.id, n: root.meta.n }, items: list, pts: p, n, data };
+  if (banner) for (const it of banner.items) for (const g of it.g) known.add(g);
+  return { root: { id: root.id, n: root.meta.n }, items: list, pts: p, n, data, banner };
 }
 
 // ---------- data AniDrive di Awanku Drive (folder "AniDrive Data") ----------
