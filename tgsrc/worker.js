@@ -9,7 +9,7 @@ import bigInt from 'big-integer';
 import { CustomFile } from 'telegram/client/uploads';
 import { generateRandomLong } from 'telegram/Helpers';
 import { buildIndex, findRoot, subtree, parseMeta, dataOf, relChange, latestState, latestFile, dataPlan, withMeta, pickDataFolder, DATA_NAME, STATE_NAME } from './awkindex.mjs';
-import { readSpan, floodDelay } from './span.mjs';
+import { readSpan, floodDelay, checkSender } from './span.mjs';
 
 const CH_TITLE = 'Awanku Drive';
 const CHUNK = 1024 * 1024; // batas upload.getFile Telegram
@@ -336,6 +336,21 @@ async function ensureDocs(g, force) {
   });
 }
 const cache = new Map();
+const rx = new Map(); // dc -> kapan potongan file terakhir diterima
+// Dipanggil halaman saat AniDrive dibuka lagi dari aplikasi lain atau internet HP kembali: sambungan yang mati diam-diam
+// langsung disambung ulang, bukan ditunggu sampai permintaan video habis waktu. Tidak dipanggil saat menonton biasa.
+let wakeP = null;
+function wake() {
+  if (!client) return Promise.resolve([]);
+  if (!wakeP) wakeP = (async () => {
+    const one = (s, dc) => checkSender(s, () => client.invokeWithSender(new Api.help.GetNearestDc(), s), () => rx.get(dc) || 0);
+    return Promise.all([
+      one(client._sender, 'utama'),
+      ...[...(client._exportedSenderPromises || new Map())].map(([dc, p]) => Promise.resolve(p).then((s) => one(s, dc), () => 'lewati')),
+    ]);
+  })().finally(() => { wakeP = null; });
+  return wakeP;
+}
 async function fetchChunk(msgId, offset) {
   for (let a = 0; ; a++) {
     const d = docs.get(msgId).doc;
@@ -345,6 +360,7 @@ async function fetchChunk(msgId, offset) {
         location: new Api.InputDocumentFileLocation({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference, thumbSize: '' }),
         offset: bigInt(offset), limit: CHUNK, precise: false,
       }), sender);
+      rx.set(d.dcId, Date.now());
       return new Uint8Array(r.bytes);
     } catch (e) {
       if (e.errorMessage === 'FILE_REFERENCE_EXPIRED' && a < 2) { await ensureDocs([msgId], true); continue; }
@@ -390,7 +406,7 @@ async function thumb({ g, tm }) {
   return new Uint8Array(b);
 }
 
-const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut };
+const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut, wake };
 const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
 const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
 
