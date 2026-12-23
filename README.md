@@ -1,7 +1,7 @@
 # AniDrive
 
 Aplikasi streaming pribadi ala Netflix yang memutar video langsung dari folder **AniDrive di Awanku Drive** (Telegram), atau dari folder Google Drive (sumber lama, masih bisa dipilih).
-Live: https://layarku-mocha.vercel.app
+Live: https://layarku-ani-drive.vercel.app
 
 ## Isi repo
 - `index.html`: seluruh aplikasi (HTML, CSS, JS dalam satu file)
