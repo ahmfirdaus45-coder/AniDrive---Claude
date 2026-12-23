@@ -1259,7 +1259,7 @@ function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){p
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 // muat ulang untuk memulihkan layar penuh hanya saat baru dibuka (15 dtk pertama) dan sekali per sesi
@@ -1306,15 +1306,16 @@ function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();const pi=mPaused(
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!mPaused()&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
 V.addEventListener('timeupdate',()=>{ui();saveProg();updExtras()});
 // ---------- hitung mundur episode berikutnya & lewati intro ----------
-let nxCancel=false,nxFired=false,nxShown=false,skipDone=false,skipEd=false,skipAt=0,askCur=null;const NXS=10;const SKIPLEN=85;
+let nxCancel=false,nxFired=false,nxShown=false,skipDone=false,skipEd=false,skipRc=false,skipAt=0,askCur=null;const NXS=10;const SKIPLEN=85;
 // ---------- penanda opening/ending dari AniSkip (komunitas), berdasarkan ID MyAnimeList hasil AniList ----------
 // disimpan di 'lk2_ask' per "malId:episode"; yang tidak ada datanya dicoba lagi setelah 3 hari
 let ASK=ld('lk2_ask',{});
 function askEp(s,e){if(s.yt||s.wide||e.aud)return 0;const l=ssList(s);if(l){if(e.ss!==Math.min(...l.filter(n=>n!==EXS)))return 0;return s.eps.filter(x=>x.ss===e.ss).indexOf(e)+1}const n=epNum(e.name);return n<9999?n:s.eps.indexOf(e)+1}
 async function askFetch(mal,n){const u=`https://api.aniskip.com/v2/skip-times/${mal}/${n}?`,q='episodeLength=0';
-for(const t of ['types=op&types=ed&types=mixed-op&types=mixed-ed','types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed']){try{const r=await fetch(u+t+'&'+q);if(r.status===404)return[];if(r.status===400)continue;if(!r.ok)return null;const j=await r.json();return j.found?(j.results||[]):[]}catch(x){return null}}return null}
+for(const t of ['types=op&types=ed&types=mixed-op&types=mixed-ed&types=recap','types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&types[]=recap']){try{const r=await fetch(u+t+'&'+q);if(r.status===404)return[];if(r.status===400)continue;if(!r.ok)return null;const j=await r.json();return j.found?(j.results||[]):[]}catch(x){return null}}return null}
 async function askLoad(s,e){const mal=alOf(s)?.mal,n=mal&&askEp(s,e);if(!n)return;const k=mal+':'+n,c=ASK[k];
-if(!c||(!c.r.length&&Date.now()-c.t>3*864e5)){const r=await askFetch(mal,n);if(r==null)return;ASK[k]={t:Date.now(),r:r.slice(0,8).map(x=>({y:String(x.skipType||''),s:+x.interval?.startTime||0,e:+x.interval?.endTime||0,l:+x.episodeLength||0}))};const ks=Object.keys(ASK);if(ks.length>600)ks.sort((a,b)=>ASK[a].t-ASK[b].t).slice(0,ks.length-600).forEach(x=>delete ASK[x]);sv('lk2_ask',ASK)}
+// v:2 = sudah termasuk penanda rekap; data lama (tanpa rekap) diambil ulang sekali, tapi tetap dipakai kalau AniSkip tak terjangkau
+if(!c||c.v!==2||(!c.r.length&&Date.now()-c.t>3*864e5)){const r=await askFetch(mal,n);if(r==null){if(!c)return}else{ASK[k]={v:2,t:Date.now(),r:r.slice(0,10).map(x=>({y:String(x.skipType||''),s:+x.interval?.startTime||0,e:+x.interval?.endTime||0,l:+x.episodeLength||0}))};const ks=Object.keys(ASK);if(ks.length>600)ks.sort((a,b)=>ASK[a].t-ASK[b].t).slice(0,ks.length-600).forEach(x=>delete ASK[x]);sv('lk2_ask',ASK)}}
 if(curE===e)askCur=ASK[k]}
 // pilih opening/ending yang panjang videonya cocok (selisih <= 20 dtk)
 function askPart(y){if(!askCur||!V.duration)return null;const L=askCur.r.filter(x=>(x.y===y||x.y==='mixed-'+y)&&x.e>x.s&&(!x.l||Math.abs(x.l-V.duration)<=20));return L.sort((a,b)=>Math.abs(a.l-V.duration)-Math.abs(b.l-V.duration))[0]||null}
@@ -1333,7 +1334,9 @@ const t=V.currentTime,sk=skipNow(t),win=!!sk;if(win&&!skipAt)skipAt=Date.now();i
 // Perkiraan hanya untuk episode: film (kategori Movie/Film, atau satu video lebih dari 50 menit) tidak punya intro 85 detik,
 // jadi tombol "Lewati Intro" tidak muncul di 3 menit pertama film (dulu sekali tekan melompati 85 detik film).
 const introGuess=(s,d)=>d>600&&!MOVIE_CATS.includes((s.cat||'').trim().toLowerCase())&&!(s.eps.length===1&&d>3000);
-function skipNow(t){if(!curS||curS.wide||curE.aud)return null;const im=intro[curS.id],op=askPart('op'),ed=askPart('ed');
+function skipNow(t){if(!curS||curS.wide||curE.aud)return null;const im=intro[curS.id],op=askPart('op'),ed=askPart('ed'),rc=askPart('recap');
+// rekap episode sebelumnya (data AniSkip), seperti "Lewati Rekap" di Netflix
+if(!skipRc&&rc&&t>=Math.max(0,rc.s-1)&&t<rc.e-2)return{k:'rc',to:rc.e,lab:'Lewati Rekap'};
 if(!skipDone){if(im){if(t>=Math.max(0,im.s-1)&&t<im.e-2)return{k:'op',to:im.e,lab:'Lewati Intro'}}else if(op){if(t>=Math.max(0,op.s-1)&&t<op.e-2)return{k:'op',to:op.e,lab:'Lewati Intro'}}else if(introGuess(curS,V.duration)&&t>=5&&t<180)return{k:'op',to:t+SKIPLEN,lab:'Lewati Intro'}}
 if(!skipEd&&ed&&t>=ed.s&&t<ed.e-2&&!edCountdown())return{k:'ed',to:ed.e,lab:'Lewati Outro'};return null}
 // hitung mundur 10 detik mulai dari awal ending (data AniSkip, kalau ending-nya di ujung video) atau 10 detik sebelum video habis
@@ -1347,7 +1350,7 @@ let nxWarmed=null;function nxWarm(nx,rem){const e=nx?.e;if(!e||e.yt||e.aud||save
 let hT=0;document.addEventListener('pointerdown',warm,{passive:true,capture:true});document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;clearTimeout(hT);hT=setTimeout(()=>warm(e),120)},{passive:true})}
 const edCountdown=()=>{const cs=nxStart();return!!nxTarget()&&!nxCancel&&!nxFired&&cs!=null&&V.currentTime>=cs};
 $('nxc').onclick=e=>{const b=e.target.closest('[data-nx]');if(!b)return;e.stopPropagation();if(b.dataset.nx==='go'){const T=nxTarget();if(T){nxFired=true;saveProg(1);play(T.e.id)}}else{nxCancel=true;$('nxc').classList.remove('on');toast('Putar otomatis dibatalkan')}};
-$('skipi').onclick=e=>{e.stopPropagation();const sk=curS&&skipNow(V.currentTime);if(sk){if(sk.k==='ed'){skipEd=true;const T=nxTarget();if(sk.to>=(V.duration||0)-3&&T&&!nxCancel){saveProg(1);play(T.e.id);return}}else skipDone=true;V.currentTime=Math.min((V.duration||0)-1,sk.to)}$('skipi').classList.remove('on');wake()};['play','pause','loadedmetadata','durationchange'].forEach(ev=>V.addEventListener(ev,()=>{ui();wake()}));
+$('skipi').onclick=e=>{e.stopPropagation();const sk=curS&&skipNow(V.currentTime);if(sk){if(sk.k==='ed'){skipEd=true;const T=nxTarget();if(sk.to>=(V.duration||0)-3&&T&&!nxCancel){saveProg(1);play(T.e.id);return}}else if(sk.k==='rc')skipRc=true;else skipDone=true;V.currentTime=Math.min((V.duration||0)-1,sk.to)}$('skipi').classList.remove('on');wake()};['play','pause','loadedmetadata','durationchange'].forEach(ev=>V.addEventListener(ev,()=>{ui();wake()}));
 V.addEventListener('waiting',()=>$('buf').classList.add('on'));V.addEventListener('playing',bufReset);['playing','canplay','pause'].forEach(ev=>V.addEventListener(ev,()=>$('buf').classList.remove('on')));
 V.addEventListener('ended',()=>{saveProg(1);const T=nxTarget();$('nxc').classList.remove('on');if(vsEOT){vsClear();toast('Timer tidur selesai');return}if(T&&!nxCancel&&!nxFired){nxFired=true;toast(T.s===curS?'Lanjut ke episode berikutnya':'Lanjut ke '+T.s.title);play(T.e.id)}});
 V.addEventListener('error',()=>{$('buf').classList.remove('on');if(curE)cdFail(curE,V.currentTime||null,V.error?.code||0)});
