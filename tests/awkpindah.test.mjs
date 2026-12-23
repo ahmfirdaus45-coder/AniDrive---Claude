@@ -4,16 +4,21 @@ import assert from 'node:assert/strict';
 import { html, extractConst } from './_util.mjs';
 const src = html();
 
-const refresh = (cS, ch) => {
+const refresh = (cS, ch, aw = false) => {
   const o = { scan: 0 };
-  return new Function('o', 'cS', 'ch', `let libBusy=null,SA=[1],cT=Date.now(),STALE=24*36e5;const drvChanged=async()=>ch,saveCache=()=>true,renderSyncNote=()=>{},scan=async()=>{o.scan++};
+  return new Function('o', 'cS', 'ch', 'aw', `const isAwk=()=>aw;let libBusy=null,SA=[1],cT=Date.now(),STALE=24*36e5;const drvChanged=async()=>ch,saveCache=()=>true,renderSyncNote=()=>{},scan=async()=>{o.scan++};
 ${extractConst(src, 'refreshLib')}
-return refreshLib();`)(o, cS, ch).then(r => ({ r, ...o }));
+return refreshLib();`)(o, cS, ch, aw).then(r => ({ r, ...o }));
 };
 test('dibaca ulang seluruhnya sesudah 24 jam walau tiap hari dicek "tidak ada perubahan"', async () => {
   assert.equal((await refresh(Date.now() - 25 * 36e5, false)).scan, 1);
   assert.equal((await refresh(Date.now() - 2 * 36e5, false)).scan, 0);
   assert.equal((await refresh(0, false)).scan, 1, 'daftar dari versi lama dibaca ulang sekali');
+});
+test('Awanku: dibaca ulang seluruhnya paling lambat tiap 3 jam (jaring pengaman kalau penanda perubahan terlewat)', async () => {
+  assert.equal((await refresh(Date.now() - 2 * 36e5, false, true)).scan, 0);
+  assert.equal((await refresh(Date.now() - 4 * 36e5, false, true)).scan, 1);
+  assert.equal((await refresh(Date.now() - 4 * 36e5, false, false)).scan, 0);
 });
 test('penanda maju hanya sesudah daftar baru tersimpan', () => {
   assert.doesNotMatch(extractConst(src, 'awkLoad'), /sv\('lk2_awpts'/);
