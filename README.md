@@ -44,9 +44,15 @@ Jalankan `npm test` (Node 18 ke atas, tanpa `npm install`). Tes juga jalan otoma
 Riwayat tonton, Daftarku, nilai, dan klip disinkronkan ke folder data aplikasi (tersembunyi) di Google Drive.
 
 ## Aplikasi Android (APK)
-Folder `android/` berisi project Trusted Web Activity yang membuka situs AniDrive di Chrome sebagai aplikasi (layar penuh, tanpa address bar). Verifikasi situs ada di `.well-known/assetlinks.json`. Kunci tanda tangan (`anidrive.keystore`) sengaja tidak disimpan di repo.
+Sejak 2.0 folder `android/` berisi aplikasi Android asli (Java):
+- Tampilan tetap situs AniDrive yang dibuka di WebView (fitur web baru langsung masuk tanpa APK baru). Halaman mendapat jembatan `window.AniNative` (hanya untuk alamat AniDrive sendiri, bukan iframe), kodenya di blok `<native-glue>` di `index.html`.
+- **Pemutar asli** (ExoPlayer + decoder FFmpeg `org.jellyfin.media3:media3-ffmpeg-decoder`): dipakai otomatis untuk file yang codec-nya tidak didukung browser (audio DTS, Dolby TrueHD, E-AC3, video HEVC tertentu), atau untuk semua video kalau "Selalu pakai pemutar asli" dinyalakan di Pengaturan Aplikasi. File tidak diubah. Data video diambil halaman lewat `fetch('/drive/...')` (service worker & jalur Awanku yang sama) lalu dialirkan ke aplikasi per potongan.
+- **Thumbnail** dibuat aplikasi (MediaMetadataRetriever) dan tetap jalan saat AniDrive ditutup (layanan latar + notifikasi). Unduhan (tombol Download) disimpan ke folder Download HP.
+- **Layar penuh** diatur aplikasi, jadi tidak ada lagi notifikasi Chrome "Untuk keluar dari layar penuh, tarik dari bagian atas".
+- **2.1:** notifikasi episode baru (JobScheduler tiap ~2 jam membuka halaman tanpa layar `?bgcheck=1` kalau aplikasi tertutup), Unduhan Pintar (`natSmart`: episode berikutnya dari Lanjutkan Menonton disimpan di cache offline, yang sudah ditonton dihapus), cast ke TV (server HTTP kecil di HP mengalirkan video ke Chromecast/Android TV lewat Default Media Receiver; DTS tidak didukung TV), widget "Lanjutkan Menonton" (`?resume=<id>`), tangkap adegan ke galeri.
+- **Cek update** di Pengaturan Aplikasi: membaca rilis terbaru di GitHub, mengunduh APK, memastikan paket & tanda tangan sama, lalu memasangnya lewat dialog Android.
 
-Build: `cd android && ANIDRIVE_KS_PASS=<sandi> gradle assembleRelease` (butuh Android SDK, `sdk.dir` di `local.properties`, dan `anidrive.keystore` di folder `android/`).
+Build: GitHub Actions (`.github/workflows/android-apk.yml`) membuat APK belum ditandatangani (draft release `apk-unsigned`). Tanda tangani di luar CI dengan `python3 scripts/apk-sign.py <unsigned.apk> rilis/AniDrive-X.Y.apk <anidrive.keystore> <sandi.txt>` (v1 + v2, kunci sama dengan 1.3-1.5), naikkan `versionCode`/`versionName` di `android/app/build.gradle` tiap rilis. Kunci tanda tangan sengaja tidak disimpan di repo. APK baru di `rilis/` otomatis jadi GitHub Release (`rilis.yml`).
 
 ## Pintasan keyboard di pemutar
 - `Spasi` / `K`: putar atau jeda

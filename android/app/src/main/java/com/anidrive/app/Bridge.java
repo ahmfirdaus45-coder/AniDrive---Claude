@@ -1,0 +1,47 @@
+package com.anidrive.app;
+
+import android.content.Intent;
+import android.util.Log;
+
+import org.json.JSONObject;
+
+/**
+ * Pesan dari halaman AniDrive (window.AniNative.postMessage(JSON)). Dipanggil di utas UI.
+ * Halaman -> aplikasi: t = play | ph | pd | pe | bg | thumb | upd | inst | dl
+ * Aplikasi -> halaman: window.__aniNat.<fungsi>(...) lewat Web.call.
+ */
+final class Bridge {
+    private Bridge() {}
+
+    static void onMessage(String raw) {
+        try {
+            JSONObject m = new JSONObject(raw);
+            switch (m.optString("t")) {
+                case "ph": Pump.onHead(m.getInt("id"), m.optInt("st"), m.optLong("total", -1), m.optString("ct", null)); break;
+                case "pd": Pump.onData(m.getInt("id"), m.optString("d")); break;
+                case "pe": Pump.onEnd(m.getInt("id"), m.optString("err")); break;
+                case "play": play(m); break;
+                case "bg": BgService.set(m.optString("k", "x"), m.optBoolean("on"), m.optString("text")); break;
+                case "thumb": Thumb.grab(m.getInt("cb"), m.getString("src"), m.optDouble("at", 0.3)); break;
+                case "upd": Updater.check(m.getInt("cb")); break;
+                case "inst": Updater.install(m.getInt("cb")); break;
+                case "dl": Dl.start(m.getString("src"), m.optString("name", "video")); break;
+                case "notif": Notif.post(m.optString("title"), m.optString("text"), m.optString("key")); break;
+                case "bgdone": CheckJob.done(); break;
+                case "shot": Shot.saveB64(m.optString("b64"), m.optString("name")); break;
+                case "cont": if (Web.ctx != null) ContWidget.set(Web.ctx.getApplicationContext(), m.optString("ep"), m.optString("title"), m.optString("sub"), m.optInt("pct")); break;
+                default: Log.w(Web.TAG, "pesan tidak dikenal: " + m.optString("t"));
+            }
+        } catch (Exception e) {
+            Log.w(Web.TAG, "pesan rusak", e);
+        }
+    }
+
+    private static void play(JSONObject m) {
+        MainActivity a = Web.act;
+        if (a == null) return;
+        Intent i = new Intent(a, PlayerActivity.class);
+        i.putExtra("item", m.toString());
+        a.startActivity(i);
+    }
+}

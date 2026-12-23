@@ -1,0 +1,134 @@
+package com.anidrive.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.util.Log;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Menjaga AniDrive tetap hidup selama ada kerja di latar (membuat thumbnail, mengunduh, memutar audio),
+ * walau layarnya ditutup atau aplikasinya digeser dari daftar aplikasi terbaru.
+ * Kerja yang sedang jalan ditampilkan di notifikasi.
+ */
+public class BgService extends Service {
+    static final String CH = "bg";
+    static final int NID = 1;
+    private static final Map<String, String> JOBS = new LinkedHashMap<>();
+    private static BgService me;
+    private PowerManager.WakeLock wl;
+
+    static synchronized boolean busy() { return !JOBS.isEmpty(); }
+
+    /** k = jenis kerja (th, dl:..., au). Dipanggil di utas UI. */
+    static void set(String k, boolean on, String text) {
+        Context c = Web.ctx != null ? Web.ctx.getApplicationContext() : null;
+        if (c == null) return;
+        boolean was;
+        synchronized (BgService.class) {
+            was = !JOBS.isEmpty();
+            if (on) JOBS.put(k, text == null || text.isEmpty() ? "AniDrive bekerja di latar" : text);
+            else JOBS.remove(k);
+        }
+        if (busy()) {
+            if (me != null) me.show();
+            else if (!was || me == null) {
+                try {
+                    Intent i = new Intent(c, BgService.class);
+                    if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+                } catch (Exception e) {
+                    Log.w(Web.TAG, "layanan latar tidak bisa dimulai", e);
+                }
+            }
+        } else if (me != null) {
+            BgService s = me;
+            me = null;
+            s.stopForeground(true);
+            s.stopSelf();
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        me = this;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
+            NotificationChannel ch = new NotificationChannel(CH, "Kerja di latar", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("Thumbnail, unduhan, dan audio yang tetap jalan saat AniDrive ditutup");
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
+        PowerManager pm = getSystemService(PowerManager.class);
+        wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AniDrive:bg");
+        wl.setReferenceCounted(false);
+        wl.acquire(6 * 60 * 60 * 1000L);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        me = this;
+        Notification n = build();
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        else startForeground(NID, n);
+        if (!busy()) { me = null; stopForeground(true); stopSelf(); }
+        return START_NOT_STICKY;
+    }
+
+    private Notification build() {
+        String text;
+        synchronized (BgService.class) {
+            text = JOBS.isEmpty() ? "AniDrive" : String.join(" · ", JOBS.values());
+        }
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+        return b.setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("AniDrive")
+                .setContentText(text)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(pi)
+                .build();
+    }
+
+    void show() {
+        getSystemService(NotificationManager.class).notify(NID, build());
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // aplikasi digeser dari daftar terbaru: kerja latar tetap jalan sampai selesai
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (me == this) me = null;
+        if (wl != null && wl.isHeld()) wl.release();
+        Web.releaseIfIdle();
+        super.onDestroy();
+    }
+
+    /** Android 15: batas waktu layanan dataSync habis (6 jam/hari) -> berhenti dengan rapi. */
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        synchronized (BgService.class) { JOBS.clear(); }
+        me = null;
+        stopForeground(true);
+        stopSelf();
+    }
+
+    @Override
+    public IBinder onBind(Intent i) { return null; }
+}
