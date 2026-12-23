@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="/icon-64.png?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <script>(function(){const H=document.documentElement,chk=()=>{try{const sc=window.screen,full=!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches&&sc&&sc.height>0&&Math.max(innerHeight,innerWidth)>=Math.max(sc.height,sc.width)-2&&Math.min(innerHeight,innerWidth)>=Math.min(sc.height,sc.width)-2;
-if((document.referrer||'').startsWith('android-app://com.anidrive.app')||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||full)sessionStorage.setItem('lk2_app','1');
+if(/AniDriveApp\//.test(navigator.userAgent)||(document.referrer||'').startsWith('android-app://com.anidrive.app')||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||full)sessionStorage.setItem('lk2_app','1');
 if(sessionStorage.getItem('lk2_app'))H.classList.add('appfs')}catch(e){}};chk();addEventListener('resize',chk);addEventListener('load',chk)})()</script>
 <script>try{if(localStorage.getItem('lk2_theme')==='"light"')document.documentElement.classList.add('light')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.googleapis.com" crossorigin><link rel="preconnect" href="https://lh3.googleusercontent.com">
@@ -1257,7 +1257,7 @@ new MutationObserver(()=>{if(lyTop!==$('modal'))return;lyName();const a=document
 
 // ---------- player ----------
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
-function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
+function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(natWant(e)){if($('player').classList.contains('on'))closePlayer(()=>natPlay(s,e,at));else natPlay(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
@@ -1733,7 +1733,7 @@ $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pg
 <h3>Download</h3>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Unduhan offline tidak jalan pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi, jadi unduhan tidak bisa dibatasi ke Wi-Fi',ct&&wifiOnly,!ct)}
 <div class="pr pri">${PI.box}<span class="tx"><b>Lokasi Download</b><small>Penyimpanan aplikasi. Hanya bisa diputar di AniDrive.</small></span></div>
 <button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus Semua Hasil Download</b><small id="offinfo">${nOff?`${nOff} trek · ${mb(dlB)}`:'Belum ada unduhan'}</small></span></button><div class="pgsto" id="pgsto"></div>
-<h3>Tentang</h3><div class="pr pri">${PI.phone}<span class="tx"><b>Perangkat</b><small id="pgdev">${pgDev()}</small></span></div>
+${natPrefsHtml()}<h3>Tentang</h3><div class="pr pri">${PI.phone}<span class="tx"><b>Perangkat</b><small id="pgdev">${pgDev()}</small></span></div>
 <div class="pr pri">${PI.user}<span class="tx"><b>Akun</b><small>${who()?esc(who()):'Akun Google'}</small></span><button class="b pgout" id="pglogout">Keluar</button></div>
 <button class="pr" id="hardrl">${PI.reload}<span class="tx"><b>Muat ulang paksa</b><small>Bersihkan cache aplikasi. Unduhan dan login tetap ada.</small></span></button>
 <h3>Diagnosis</h3><button class="pr" id="pgnet">${PI.wifi}<span class="tx"><b>Periksa Jaringan</b><small>Internet, server AniDrive, ${srcNm()}, dan AniList</small></span></button><div class="pgr" id="pgnetr" aria-live="polite" hidden></div>
@@ -1753,7 +1753,7 @@ let p=Notification.permission;if(p==='default'){try{p=await Notification.request
 $('pgwifi').onclick=()=>{wifiOnly=!wifiOnly;sv('lk2_wifi',wifiOnly);pgSet('pgwifi',wifiOnly);toast(wifiOnly?'Unduhan hanya lewat Wi-Fi':'Unduhan boleh pakai data seluler')};
 $('offclr').onclick=async()=>{const n=Object.keys(offl).length;if(!n||!confirm(`Hapus semua hasil download (${n} trek)? File di ${srcNm()} tidak ikut terhapus.`))return;await dlRemove(Object.keys(offl));if($('offinfo'))$('offinfo').textContent='Belum ada unduhan';if($('offclr'))$('offclr').disabled=true;toast('Semua unduhan dihapus');pgSto()};
 $('pglogout').onclick=logout;$('hardrl').onclick=hardReload;$('pgnet').onclick=pgNet;$('pgspec').onclick=pgSpec;$('pgspd').onclick=pgSpeed;
-pgSto();pgDevHi()}
+pgSto();pgDevHi();natPrefsBind()}
 
 
 // ---------- simpan posisi supaya refresh tetap di tempat yang sama ----------
@@ -1912,6 +1912,7 @@ function stSlow(e){const dt=stDt.get(e);const c=CD[e.id];if(curE!==e||!dt||dt<50
 cdNote(`Episode ini lambat mulai karena daftar isi videonya ada di akhir file, jadi pemutar harus loncat ke ujung file dulu sebelum bisa main.<br><button class="lnk">Cara memperbaiki</button>`,CDFS)}
 V.addEventListener('playing',()=>{const e=stE;if(!e)return;stE=null;stDt.set(e,performance.now()-stT);stSlow(e)});
 async function cdCheck(e){const r=await cdInfo(e);if(curE!==e||!r)return;const b=cdBad(r);
+if(natOn()&&(b.v.length||b.a.length))return natSwitch(e);
 if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id,1);return}
 if(!b.a.length)return stSlow(e);cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
 async function cdFail(e,at,code){let why='',st=0,wt=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;wt=+r.headers.get('X-Awk-Wait')||0;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
@@ -1926,6 +1927,7 @@ if(st===401)return reMsg(e);
 if(st===403&&!why)return cdMsg('Akses ke file ini ditolak Drive.','Coba keluar lalu masuk lagi. Kalau masih sama, cek apakah file-nya masih ada di folder AniDrive.',e.id);
 if(st===404)return cdMsg('File ini nggak ketemu di Drive.','Mungkin sudah dipindah atau dihapus. Buka menu Akun lalu tekan "Sinkron ulang dari Drive" supaya daftarnya diperbarui.',e.id);
 const r=await cdInfo(e),b=cdBad(r);if(curE!==e)return;
+if(natOn())return natSwitch(e,at);
 if(b.v.length||b.a.length)return cdMsg('Codec file ini nggak didukung di perangkat ini.',`File ini pakai ${[...b.v,...b.a].map(cdName).join(', ')}, yang nggak bisa diputar browser di perangkat ini.`,e.id,1);
 cdMsg('Video ini nggak bisa diputar di browser.','Biasanya karena codec yang nggak didukung (misalnya HEVC 10-bit), atau file-nya belum selesai diunggah.',e.id,1)}
 // ---------- internet putus saat menonton ----------
@@ -2144,13 +2146,13 @@ addEventListener('pagehide',()=>saveA(1));
 {const gap=()=>{const sw=window.screen.width,sh=window.screen.height,iw=innerWidth,ih=innerHeight;return Math.max(0,Math.max(sw,sh)-Math.max(iw,ih))+Math.max(0,Math.min(sw,sh)-Math.min(iw,ih))};
 // Di aplikasi, layar seharusnya penuh (gap ~0). Kalau status bar tetap tampil (gap besar) beberapa detik, muat ulang — itu yang memulihkan mode penuh.
 let chkT=0;const typing=()=>/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''),ss=sessionStorage;
-const fix=()=>{if(!appNow()||document.hidden||document.fullscreenElement)return;const g=gap();if(g<=16){ss.setItem('lk2_rlc','0');return}if(typing()||(AE&&!A.paused))return;
+const fix=()=>{if(natOn()||!appNow()||document.hidden||document.fullscreenElement)return;const g=gap();if(g<=16){ss.setItem('lk2_rlc','0');return}if(typing()||(AE&&!A.paused))return;
 // pemutar terbuka / halaman baru dipulihkan sesudah dibuang Android: jangan muat ulang (penyiapan video mulai dari nol lagi)
 // 23 Des Iyos: "Nonaktifkan reload otomatis" -> layar penuh dipulihkan lewat ketukan berikutnya saja, tidak pernah memuat ulang
 armFs()};
 // Sesudah app dibuka, balik dari aplikasi lain tidak lagi memuat ulang halaman (bikin "refresh" tiap kembali).
 // Status bar yang muncul lagi disembunyikan pada ketukan berikutnya lewat layar penuh, tanpa muat ulang.
-let fsArm=false;const armFs=()=>{const d=document.documentElement;if(fsArm||!d.requestFullscreen)return;fsArm=true;
+let fsArm=false;const armFs=()=>{const d=document.documentElement;if(natOn()||fsArm||!d.requestFullscreen)return;fsArm=true;
 const go=e=>{removeEventListener('pointerup',go,true);fsArm=false;if(document.fullscreenElement||gap()<=16||e.target.closest?.('input,textarea'))return;try{d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(x){}};addEventListener('pointerup',go,true)};
 const watch=d=>{clearTimeout(chkT);chkT=setTimeout(fix,d)};
 addEventListener('resize',()=>{if(!typing())watch(3000)});
@@ -2255,10 +2257,13 @@ const thNetOk=()=>!navigator.connection?.saveData;
 function thAll(){if(saver||!thLoaded)return;const ord=S.filter(s=>!isAsmr(s)).map(s=>[s,(s.eps.some(e=>prog[e.id]&&!prog[e.id].done)?2:0)+(list.includes(s.id)?1:0)]).sort((a,b)=>b[1]-a[1]);
 for(const[s]of ord)for(const e of s.eps)if(!e.aud&&!e.yt&&!THUMB[e.id]&&!thTried.has(e.id)&&!thQ.includes(e.id))thQ.push(e.id);thRun()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(thAll,3000)});
-async function thRun(){if(thBusy||!thQ.length)return;thBusy=true;thWake(true);thUi();while(thQ.length){if(saver||document.hidden||!thNetOk()||$('player').classList.contains('on')||(AE&&!A.paused)||curView==='clip'){if(document.hidden||saver||!thNetOk())break;await new Promise(r=>setTimeout(r,5000));continue}const id=thQ.shift();thTried.add(id);try{await thMake(id)}catch(e){if(e==='stop'){thTried.delete(id);thQ.unshift(id)}}thUi();await new Promise(r=>setTimeout(r,1500))}thBusy=false;thWake(false);thUi();if(thForce&&!thQ.length){thForce=false;const st=thStat();toast(`Thumbnail selesai: ${st.done} dari ${st.total}`)}}
+async function thRun(){if(thBusy||!thQ.length)return;thBusy=true;thWake(true);thUi();while(thQ.length){if(saver||thHid()||!thNetOk()||$('player').classList.contains('on')||natCur||(AE&&!A.paused)||curView==='clip'){if(thHid()||saver||!thNetOk())break;await new Promise(r=>setTimeout(r,5000));continue}const id=thQ.shift();thTried.add(id);try{await thMake(id)}catch(e){if(e==='stop'){thTried.delete(id);thQ.unshift(id)}}thUi();await new Promise(r=>setTimeout(r,1500))}thBusy=false;thWake(false);thUi();if(thForce&&!thQ.length){thForce=false;const st=thStat();toast(`Thumbnail selesai: ${st.done} dari ${st.total}`)}}
 // thStop: dipanggil saat video diputar, unduhan untuk thumbnail langsung berhenti dan dilanjutkan nanti
 let thStop=null;
-function thGrab(id){return new Promise((res,rej)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';let tries=0;const done=x=>{clearTimeout(to);thStop=null;v.onseeked=v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');v.load();x};const to=setTimeout(()=>done(rej('timeout')),25000);thStop=()=>done(rej('stop'));
+// di aplikasi asli: thumbnail dibuat aplikasi (tetap jalan saat AniDrive ditutup), elemen video hanya cadangan saat layar terbuka
+const thHid=()=>document.hidden&&!natOn();
+function thGrab(id){if(natOn())return natThumb(id).catch(x=>{if(x==='stop'||document.hidden)throw x;return thGrabW(id)});return thGrabW(id)}
+function thGrabW(id){return new Promise((res,rej)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';let tries=0;const done=x=>{clearTimeout(to);thStop=null;v.onseeked=v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');v.load();x};const to=setTimeout(()=>done(rej('timeout')),25000);thStop=()=>done(rej('stop'));
 v.onerror=()=>done(rej('err'));v.onloadedmetadata=()=>{if(!v.duration||!isFinite(v.duration)||!v.videoWidth)return done(rej('meta'));v.currentTime=v.duration*.3};
 v.onseeked=()=>{const w=480,h=Math.round(w*v.videoHeight/v.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(v,0,0,w,h);
 const d=x.getImageData(0,0,w,h).data;let sum=0;for(let i=0;i<d.length;i+=160)sum+=d[i]+d[i+1]+d[i+2];const avg=sum/(d.length/160)/3;if(avg<14&&tries++<2){v.currentTime=v.duration*(tries===1?.45:.6);return}
@@ -2287,7 +2292,7 @@ let thForce=false,thLock=null;
 function thStat(){let total=0,done=0,fail=0;for(const s of S){if(isAsmr(s))continue;for(const e of s.eps){if(e.aud)continue;total++;if(THUMB[e.id])done++;else if(thTried.has(e.id)&&!thQ.includes(e.id))fail++}}return{total,done,fail}}
 function thStatusHtml(){const st=thStat(),pct=st.total?Math.round(st.done/st.total*100):0,run=thBusy;
 return `<div class="throw"><b>${st.done} dari ${st.total} selesai</b><span>${run?'Sedang dibuat…':st.done>=st.total?'Semua beres ✓':''}</span></div><div class="thbar"><i style="width:${pct}%"></i></div>${st.fail?`<p class="pnote">${st.fail} episode tidak bisa dibuat (format video tidak didukung browser); tetap memakai thumbnail bawaan.</p>`:''}${st.done<st.total?`<button class="b" id="thgo" style="width:100%;margin-top:10px">${run?'Sedang berjalan — layar tetap menyala':'Proses sekarang'}</button>`:''}<p class="pnote">Biarkan aplikasi terbuka; proses berhenti saat menonton, mendengarkan ASMR, atau aplikasi ditutup.</p>`}
-function thUi(){const el=$('thst');if(el&&$('modal').classList.contains('on')&&sheetKind==='acct')el.innerHTML=thStatusHtml();const p=$('thpill');if(p){const st=thStat();p.classList.toggle('on',thForce&&thBusy);p.textContent=`Membuat thumbnail ${st.done}/${st.total}`}}
+function thUi(){const el=$('thst');if(el&&$('modal').classList.contains('on')&&sheetKind==='acct')el.innerHTML=thStatusHtml();const p=$('thpill');if(p){const st=thStat();p.classList.toggle('on',thForce&&thBusy);p.textContent=`Membuat thumbnail ${st.done}/${st.total}`}if(natOn()){const st=thStat();natPost({t:'bg',k:'th',on:thBusy,text:`Membuat thumbnail ${st.done}/${st.total}`})}}
 async function thWake(on){try{if(on&&!thLock&&!document.hidden&&navigator.wakeLock){thLock=await navigator.wakeLock.request('screen');thLock.addEventListener('release',()=>{thLock=null})}else if(!on&&thLock){await thLock.release();thLock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&thBusy)thWake(true)});
 (async()=>{if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;// pemasangan pertama: tunggu service worker mengambil alih halaman (clients.claim), tanpa memuat ulang
@@ -2351,6 +2356,70 @@ try{const[r,j]=await admApi({aksi:gab?'gabung':'tutup',pr:n});if(j.nomor)Object.
 $('aiau').checked=admAuto;$('aiau').onchange=e=>{admAuto=e.target.checked;sv('lk2_aimrg',admAuto);Object.keys(admPR).forEach(n=>{admUpd(+n);admPoll(+n)})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('aip').classList.contains('on')){e.stopImmediatePropagation();aiClose()}},true);
 }
+// ---------- aplikasi Android asli (AniDrive 2.x) ----------
+// Di aplikasi asli, halaman ini dibuka di WebView dan punya jembatan window.AniNative (hanya untuk halaman AniDrive).
+// Pemutar asli (ExoPlayer + FFmpeg) dipakai untuk file yang codec-nya tidak didukung browser (misalnya audio DTS),
+// thumbnail dibuat oleh aplikasi (tetap jalan walau AniDrive ditutup), dan update APK dicek dari GitHub.
+// Data video untuk aplikasi diambil lewat fetch biasa ke /drive/... (service worker yang sama), jadi jalur putar tidak berubah.
+// <native-glue>
+function natOn(){return !!window.AniNative}
+const NATV=(()=>{const m=/AniDriveApp\/([\d.]+) \((\d+)\)/.exec(navigator.userAgent);return m?{name:m[1],code:+m[2]}:null})();
+function natPost(o){try{window.AniNative.postMessage(JSON.stringify(o));return true}catch(e){return false}}
+let natCbN=0,natCur=null,natAlways=!!ld('lk2_natpl',false);const natCbs=new Map(),NP=new Map();
+function natAsk(o,on,multi){const id=++natCbN;natCbs.set(id,{on,multi});natPost({...o,cb:id});return id}
+function natB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+// pemutar asli: file yang codec-nya sudah tercatat tidak didukung browser, atau semua video kalau "Selalu pakai pemutar asli"
+function natWant(e){if(!natOn()||!e||e.yt||e.aud)return false;if(natAlways)return true;const c=CD[e.id];if(!c||c.v!==CDV)return false;const b=cdBad(c);return b.v.length+b.a.length>0}
+function natItem(s,e,at){return{src:location.origin+dimg(e.id),title:s.eps.length===1?s.title:`${e.name} · ${s.title}`,ep:e.id,at:Math.max(0,at||0),rate,subs:!!subOn}}
+function natPlay(s,e,at){const p=prog[e.id],t=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;thStop?.();sendTok();if(AE&&!A.paused)A.pause();natCur={s,e};natPost({t:'play',...natItem(s,e,t)})}
+function natSwitch(e,at){const s=curS,t=at!=null?at:(V.currentTime>1?V.currentTime:null);closePlayer(()=>natPlay(s,e,t))}
+async function natPump(id,src,a,b,w){const p={want:w||6,wake:null,ac:new AbortController()};NP.set(id,p);let pos=a,head=false,total=-1;
+const alive=()=>NP.get(id)===p,wait=()=>new Promise(r=>{p.wake=()=>{p.wake=null;r()}});
+try{for(;;){const last=b>=0?b:(total>=0?total-1:-1);if(last>=0&&pos>last)break;
+const r=await fetch(src,{headers:{Range:`bytes=${pos}-${b>=0?b:''}`},signal:p.ac.signal,cache:'no-store'});
+if(!alive())return;
+if(r.status===416){if(!head){head=true;natPost({t:'ph',id,st:416,total:-1})}break}
+if(!r.ok){if(!head){head=true;natPost({t:'ph',id,st:r.status,total:-1})}throw new Error('HTTP '+r.status)}
+let skip=0;
+if(r.status===206){const m=/bytes\s+(\d+)-(\d+)\/(\d+|\*)/.exec(r.headers.get('Content-Range')||'');if(!m)throw new Error('Content-Range kosong');const s0=+m[1];if(s0>pos)throw new Error('rentang loncat');skip=pos-s0;if(m[3]!=='*')total=+m[3]}
+else{const n=+(r.headers.get('Content-Length')??NaN);total=n>=0?n:-1;skip=pos}
+if(!head){head=true;natPost({t:'ph',id,st:r.status,total})}
+const rd=r.body.getReader(),p0=pos;
+for(;;){const{value,done}=await rd.read();if(done)break;if(!alive()){try{rd.cancel()}catch(x){}return}let v=value;
+if(skip){if(v.length<=skip){skip-=v.length;continue}v=v.subarray(skip);skip=0}
+if(b>=0&&pos+v.length>b+1)v=v.subarray(0,b+1-pos);
+for(let o=0;o<v.length;o+=262144){while(p.want<=0){await wait();if(!alive()){try{rd.cancel()}catch(x){}return}}p.want--;const c=v.subarray(o,o+262144);natPost({t:'pd',id,d:natB64(c)});pos+=c.length}
+if(b>=0&&pos>b){try{rd.cancel()}catch(x){}break}}
+if(r.status!==206||pos===p0)break}
+if(alive())natPost({t:'pe',id,err:''})}catch(x){if(alive()){if(!head)natPost({t:'ph',id,st:0,total:-1});natPost({t:'pe',id,err:String(x&&x.message||x)})}}finally{if(NP.get(id)===p)NP.delete(id)}}
+function natThumb(id){return new Promise((res,rej)=>{let cid=0;const to=setTimeout(()=>{natCbs.delete(cid);thStop=null;rej('timeout')},180000);thStop=()=>{clearTimeout(to);natCbs.delete(cid);thStop=null;rej('stop')};
+cid=natAsk({t:'thumb',src:location.origin+dimg(id),at:.3},o=>{clearTimeout(to);thStop=null;if(o&&o.ok&&o.b64){const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);res(new Blob([u],{type:'image/jpeg'}))}else rej('native')})})}
+window.__aniNat={
+open(id,src,a,b,w){natPump(id,src,a,b,w)},
+more(id,k){const p=NP.get(id);if(p){p.want+=k;p.wake?.()}},
+close(id){const p=NP.get(id);if(p){NP.delete(id);try{p.ac.abort()}catch(x){}p.wake?.()}},
+cb(id,o){const c=natCbs.get(id);if(!c)return;if(!c.multi||!o||!o.ok||o.installing)natCbs.delete(id);try{c.on(o)}catch(x){}},
+// posisi dari pemutar asli -> riwayat & Lanjutkan Menonton (sama seperti saveProg pemutar web)
+prog(id,t,d,end){if(!id||!(d>0))return;prog[id]={t,d,at:Date.now(),done:!!end||t>d*.93};sv('lk2_prog',prog);syncSoon()},
+next(id){const[s,e]=epById(id);if(!s||!e)return null;const n=epNext(s,e);if(!n||n.yt||n.aud)return null;natCur={s,e:n};return natItem(s,n,0)},
+natClosed(){natCur=null;try{syncPush()}catch(x){}renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw();setTimeout(()=>thRun(),3000)},
+hidden(){if($('player').classList.contains('on')&&!V.paused)V.pause()},
+shown(){},
+updFail(m){toast('Update tidak terpasang: '+m)}};
+if(natOn()){
+// audio (ASMR) tetap diputar saat AniDrive di latar: aplikasi menahan prosesnya selama audio jalan
+const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?.name||'audio'):''});
+A.addEventListener('playing',()=>au(true));A.addEventListener('pause',()=>au(false));A.addEventListener('ended',()=>au(false))}
+function natPrefsHtml(){return natOn()?`<h3>Aplikasi</h3>${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Pemutar asli otomatis dipakai untuk file yang codec-nya nggak didukung (misalnya audio DTS). Nyalakan supaya semua video pakai pemutar asli.',natAlways)}
+<div class="pr pri">${PI.phone}<span class="tx"><b>Versi aplikasi ${esc(NATV?.name||'?')}</b><small id="natupd" aria-live="polite">Cek versi terbaru dari GitHub</small></span><button class="b pgout" id="natupdb">Cek update</button></div>`:''}
+function natPrefsBind(){if(!natOn()||!$('natupdb'))return;
+$('pgnatpl').onclick=()=>{natAlways=!natAlways;sv('lk2_natpl',natAlways);pgSet('pgnatpl',natAlways);toast(natAlways?'Semua video pakai pemutar asli':'Pemutar asli hanya untuk file yang nggak didukung')};
+let mode='cek';const say=t=>{const el=$('natupd');if(el)el.textContent=t},btn=$('natupdb');
+btn.onclick=()=>{if(mode==='cek'){btn.disabled=true;say('Mengecek…');natAsk({t:'upd'},o=>{btn.disabled=false;if(!o?.ok)return say('Gagal cek: '+(o?.err||'tidak ada jawaban'));
+if(o.newer){mode='pasang';btn.textContent='Unduh & pasang';say(`Versi ${o.latest} tersedia${o.size?' ('+mb(o.size)+')':''}`)}else say(`Sudah versi terbaru (${o.cur})`)});return}
+btn.disabled=true;say('Mengunduh…');natAsk({t:'inst'},o=>{if(!o?.ok){btn.disabled=false;if(o?.need==='perm')return say('Izinkan AniDrive memasang aplikasi di layar yang terbuka, lalu ketuk lagi');return say('Gagal: '+(o?.err||'tidak ada jawaban'))}
+if(o.installing){btn.disabled=false;return say('Ketuk Update di dialog Android. AniDrive tertutup sebentar lalu bisa dibuka lagi.')}say(`Mengunduh ${o.pct}%`)},true)}}
+// </native-glue>
 </script>
 <script>document.getElementById('pseek').addEventListener('input',e=>{const t=e.target;t.style.setProperty('--p',(t.value/(t.max||1)*100)+'%')})</script>
 </body>

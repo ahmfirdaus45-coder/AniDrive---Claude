@@ -113,7 +113,11 @@ public final class Web {
         w.setWebChromeClient(chrome = new Chrome());
         w.setDownloadListener((dlUrl, ua, cd, mime, len) -> {
             Uri u = Uri.parse(dlUrl);
-            if (ours(u)) Dl.start(dlUrl, URLUtil.guessFileName(dlUrl, cd, mime));
+            // tombol Download (alamat /drive/...) dan file buatan halaman (blob:, misalnya cadangan) disimpan ke folder Download
+            if (ours(u) || dlUrl.startsWith("blob:" + ORIGIN + "/")) {
+                String n = ours(u) ? u.getQueryParameter("n") : null;
+                Dl.start(dlUrl, n != null && !n.isEmpty() ? n : URLUtil.guessFileName(dlUrl, cd, mime));
+            }
             else openOutside(u);
         });
         w.loadUrl(url != null ? url : HOME);

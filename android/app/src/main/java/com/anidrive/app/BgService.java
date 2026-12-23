@@ -120,6 +120,15 @@ public class BgService extends Service {
         super.onDestroy();
     }
 
+    /** Android 15: batas waktu layanan dataSync habis (6 jam/hari) -> berhenti dengan rapi. */
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        synchronized (BgService.class) { JOBS.clear(); }
+        me = null;
+        stopForeground(true);
+        stopSelf();
+    }
+
     @Override
     public IBinder onBind(Intent i) { return null; }
 }
