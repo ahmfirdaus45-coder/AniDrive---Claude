@@ -1167,7 +1167,7 @@ function clPlayVisible(){if(curView!=='clip')return;const c=$('clip'),i=Math.rou
 // ---------- back navigation (one layer per back press) ----------
 const NS=[],topNav=()=>NS[NS.length-1];
 function navPush(e){NS.push(e);try{history.pushState({n:NS.length},'')}catch(x){}}
-function undo(e){if(e.t==='prefs'){if($('modal').classList.contains('on'))openAcct();return}if(e.t==='ai'){aiHide();return}if(e.t==='land'){exitFull();return}if(e.t==='mp'){mpHide();return}if(e.t==='panel'){$('ppanel').classList.remove('on');return}if(e.t==='player'){closeP();if(e.sheet&&curS)openSeries(curS.id,1)}else if(e.t==='modal'){if(e.prev&&S.some(x=>x.id===e.prev)){openSeries(e.prev,1);$('sheet').scrollTop=0}else $('modal').classList.remove('on')}else if(e.t==='view')showRaw(e.v);if(curView==='clip'&&!$('modal').classList.contains('on')&&!$('player').classList.contains('on'))clPlayVisible()}
+function undo(e){if(e.t==='prefs'){if($('modal').classList.contains('on'))openAcct();return}if(e.t==='ai'){aiHide();return}if(e.t==='land'){exitFull();return}if(e.t==='mp'){mpHide();return}if(e.t==='panel'){pShut();return}if(e.t==='player'){closeP();if(e.sheet&&curS)openSeries(curS.id,1)}else if(e.t==='modal'){if(e.prev&&S.some(x=>x.id===e.prev)){openSeries(e.prev,1);$('sheet').scrollTop=0}else $('modal').classList.remove('on')}else if(e.t==='view')showRaw(e.v);if(curView==='clip'&&!$('modal').classList.contains('on')&&!$('player').classList.contains('on'))clPlayVisible()}
 let afterPop=null;addEventListener('popstate',ev=>{if(!NS.length&&!afterPop){if(curView!=='home')showRaw('home');else history.back();return}const n=ev.state?.n??0,k=n<NS.length?NS.length-n:1;for(let i=0;i<k&&NS.length;i++)undo(NS.pop());if(afterPop){const f=afterPop;afterPop=null;f()}});
 function show(v){if(v===curView)return;if(v==='home'){if(topNav()?.t==='view')history.back();else showRaw('home');return}if(curView==='home')navPush({t:'view',v:'home'});showRaw(v)}
 function closeModal(){if(!$('modal').classList.contains('on'))return;if(topNav()?.t==='prefs'&&NS[NS.length-2]?.t==='modal')history.go(-2);else if(topNav()?.t==='modal')history.back();else $('modal').classList.remove('on')}
@@ -1250,7 +1250,7 @@ ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
 ${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||curE.yt||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
 prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};sv('lk2_prog',prog);syncSoon()}
-function closeP(){vsClear();ytStop();saveProg(1);syncPush();if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}$('player').classList.remove('locked');$('ppanel').classList.remove('on');clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
+function closeP(){vsClear();ytStop();saveProg(1);syncPush();if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}$('player').classList.remove('locked');pShut();clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();const pi=mPaused()?PLAY:PAUSE,pb=$('ppp');if(pb._i!==pi){pb._i=pi;pb.innerHTML=pi}$('pcur').textContent=fmt(T);$('pdur').textContent=DD?fmt(DD-T):(curE?.dur?fmt(curE.dur):'');const D=DD||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(T,D):0;$('pseek').style.setProperty('--p',(D?Math.min(T,D)/D*100:0)+'%')}}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!mPaused()&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
@@ -1341,8 +1341,15 @@ const seekLoose=(sk,cur,go)=>{if(!sk._drag)return false;sk._drag=0;const v=+sk.v
 $('pclose').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else closePlayer()};
 // ---------- kontrol player: kunci, kecepatan, episode, audio & subtitel, kecerahan ----------
 let rate=1,subOn=ld('lk2_sub',1),subCur=null;
-function panel(html){$('ppanel').innerHTML=html;if(!$('ppanel').classList.contains('on')){$('ppanel').classList.add('on');navPush({t:'panel'})}clearTimeout(hideT);$('ov').classList.remove('hide')}
-function closePanel(){if(!$('ppanel').classList.contains('on'))return;if(topNav()?.t==='panel')history.back();else $('ppanel').classList.remove('on')}
+// Panel tertutup hanya digeser ke luar layar: dibuat inert supaya tombolnya tidak ikut terjangkau Tab. Fokus keyboard tidak hilang
+// saat isi panel digambar ulang (tombol yang sama difokus lagi), pindah ke panel saat dibuka lewat keyboard, dan kembali ke tombol pembukanya saat ditutup.
+let pOpener=null;const pKey=a=>{const d=a&&Object.entries(a.dataset||{})[0];return d?`[data-${d[0].replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(d[1])}"]`:null};
+function panel(html){const P=$('ppanel'),a=document.activeElement,inP=!!a&&P.contains(a),k=inP?pKey(a):null,opening=!P.classList.contains('on'),kb=!!a&&a!==document.body&&!!a.matches?.(':focus-visible');
+P.innerHTML=html;if(opening){pOpener=inP?null:a;P.classList.add('on');P.inert=false;navPush({t:'panel'})}clearTimeout(hideT);$('ov').classList.remove('hide');
+if(inP||opening&&kb){const t=(k&&P.querySelector(k))||P.querySelector('button.on')||P.querySelector('button:not([data-pclose])')||P.querySelector('button');t?.focus({preventScroll:true})}}
+function pShut(){const P=$('ppanel'),back=P.contains(document.activeElement);P.classList.remove('on');P.inert=true;const o=pOpener;pOpener=null;if(back&&o?.isConnected)o.focus({preventScroll:true})}
+function closePanel(){if(!$('ppanel').classList.contains('on'))return;if(topNav()?.t==='panel')history.back();else pShut()}
+$('ppanel').inert=true;
 const ph=t=>`<h4>${t}<button data-pclose aria-label="Tutup">\u2715</button></h4>`;
 let intro=ld('lk2_intro',{});
 // ---------- timer tidur pemutar video: jeda setelah N menit atau di akhir episode (episode berikutnya tidak diputar) ----------
@@ -1538,6 +1545,8 @@ document.addEventListener('keydown',e=>{if(!$('player').classList.contains('on')
 if($('player').classList.contains('locked'))return;if(e.key==='Escape'){if($('ppanel').classList.contains('on'))closePanel();else if(!$('player').classList.contains('land'))closePlayer();return}
 // pintasan keyboard: abaikan Ctrl/Cmd/Alt (Ctrl+F dsb. tetap milik browser) dan kolom isian; di bilah posisi, panah memakai lompatan 10 detik
 if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target,tn=tg&&tg.tagName;if(tg&&tg.isContentEditable||tn==='TEXTAREA'||tn==='SELECT'||(tn==='INPUT'&&tg.id!=='pseek'))return;
+// di panel pemutar & kartu episode berikutnya, Spasi/panah dipakai tombol yang difokus (bukan putar/jeda atau lompat waktu)
+if(tg?.closest?.('#ppanel,#nxc'))return;
 const k=e.key.length===1?e.key.toLowerCase():e.key;
 if(k===' '||k==='k'){e.preventDefault();if(e.repeat)return;if(tn==='BUTTON')tg.blur();$('ppp').click()}
 else if(k==='ArrowLeft'||k==='j'){e.preventDefault();$('pback').click()}else if(k==='ArrowRight'||k==='l'){e.preventDefault();$('pfwd').click()}
