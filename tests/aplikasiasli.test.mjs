@@ -142,7 +142,7 @@ test('episode baru: pertama kali hanya dicatat, berikutnya satu notifikasi per j
 });
 
 test('2.3: layar penuh di aplikasi memutar layar HP (bukan CSS), pemutar lebih rapi', () => {
-  assert.match(H, /if\(natOn\(\)\)\{natPost\(\{t:'orient',m:'land'\}\);return\}/);
+  assert.match(H, /if\(natOn\(\)&&\(NATV\?\.code\|\|0\)>=10\)\{natPost\(\{t:'orient',m:'land'\}\);return\}/, 'aplikasi 2.1/2.2 (belum kenal orient) tetap pakai cara lama');
   assert.match(H, /natPost\(\{t:'orient',m:'auto'\}\)/);
   assert.match(H, /html\.natapp \.player\.land \.vbox\{width:100vw;height:100vh;height:100dvh;transform:none\}/);
   assert.match(H, /\.player \.prate,\.player\.land \.prate\{display:none!important\}/, 'tombol nilai tidak di pemutar');
