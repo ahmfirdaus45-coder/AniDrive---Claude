@@ -22,6 +22,8 @@ if(sessionStorage.getItem('lk2_app'))H.classList.add('appfs')}catch(e){}};chk();
 @media (max-width:600px){:root{--gx:10px}}@supports(-webkit-touch-callout:none){:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}}html.appfs{--st:10px;--sb:0px}
 :root{--bg:#050b0d;--card:#12242a;--ink:#f2f6f7;--mute:#a9babd;--acc:#ff5a4e}
 *{box-sizing:border-box;min-width:0}
+/* Tarikan ke bawah di puncak halaman tidak lagi memuat ulang AniDrive (Chrome Android: tarik untuk segarkan, Iyos 23 Des) */
+html,body{overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(80px + var(--sb))}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
 a{color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -65,6 +67,9 @@ body{position:relative}html:not(.light) body{background:linear-gradient(180deg,#
    yang gambarnya belum dimuat terus berjalan di luar layar dan membuat HP sibuk terus, jadi geser terasa patah-patah.
    Tinggi kartu = tinggi gambarnya (judul menimpa gambar), jadi aspect-ratio menjaga ukuran kartu yang sedang dilewati tetap pas. */
 .rail>.card:not(.sq):not(.tp),.grid>.card:not(.sq){content-visibility:auto;aspect-ratio:2/3}
+/* Gulir cepat ke bawah (Iyos 23 Des): kartu yang dilewati content-visibility baru digambar sesudah sampai di layar, jadi rak tampak kosong
+   sesaat. Enam kartu pertama tiap rak (yang langsung kelihatan saat rak lewat) selalu digambar; sisanya tetap hemat. */
+.rail>.card:not(.sq):not(.tp):nth-child(-n+6){content-visibility:visible}
 .rail>.card.w:not(.sq):not(.tp),.grid>.card.w:not(.sq){aspect-ratio:16/9}
 .eps>li{content-visibility:auto;contain-intrinsic-size:auto 80px}
 .rail>.card:not(.sq):not(.tp):is(:hover,:focus-within),.grid>.card:not(.sq):is(:hover,:focus-within){content-visibility:visible}html.light .card .im:has(>img:not(.ok)),html.light .cc .im:has(>img:not(.ok)){background-image:linear-gradient(100deg,#0000000a 30%,#00000017 50%,#0000000a 70%)}.card .im>img,.cc .im>img{transition:opacity .25s}.card .im>img:not(.ok),.cc .im>img:not(.ok){opacity:0}@keyframes shim{to{background-position:-150% 0}}
@@ -2488,7 +2493,6 @@ $('ail').addEventListener('click',async e=>{const g=e.target.closest('button[dat
 try{const[r,j]=await admApi({aksi:gab?'gabung':'tutup',pr:n});if(j.nomor)Object.assign(admPR[n],j);if(!r.ok)toast(j.e==='build'?'Build belum lolos':'Gagal: '+admErr(r.status,j.e))}catch(x){toast('Koneksi terputus')}admUpd(n)});
 $('aiau').checked=admAuto;$('aiau').onchange=e=>{admAuto=e.target.checked;sv('lk2_aimrg',admAuto);Object.keys(admPR).forEach(n=>{admUpd(+n);admPoll(+n)})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('aip').classList.contains('on')){e.stopImmediatePropagation();aiClose()}},true);
-}
 // ---------- aplikasi Android asli (AniDrive 2.x) ----------
 // Di aplikasi asli, halaman ini dibuka di WebView dan punya jembatan window.AniNative (hanya untuk halaman AniDrive).
 // Pemutar asli (ExoPlayer + FFmpeg) dipakai untuk file yang codec-nya tidak didukung browser (misalnya audio DTS),
@@ -2592,6 +2596,7 @@ if(natOn()){const pb=$('pfs')?.parentNode;if(pb){const mk=(id,svg,label,fn)=>{co
 mk('pcast','M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10zm20-7H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z','Putar di TV',()=>{const e=curE,s=curS;if(!e||e.yt)return toast('Video ini tidak bisa diputar di TV');const t=V.currentTime>1?V.currentTime:null;closePlayer(()=>{natCur={s,e};natPost({t:'play',...natItem(s,e,t??0),cast:true})})});
 mk('pshot','M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2z','Tangkap adegan',()=>{if(!V.videoWidth)return toast('Videonya belum tampil');try{const c=document.createElement('canvas');c.width=V.videoWidth;c.height=V.videoHeight;c.getContext('2d').drawImage(V,0,0);const d=c.toDataURL('image/jpeg',.95).split(',')[1];natPost({t:'shot',b64:d,name:(curS?.title||'AniDrive')+(curS?.eps.length>1?' - '+curE?.name:'')})}catch(x){toast('Adegan ini tidak bisa ditangkap')}})}}
 // </native-glue>
+}
 </script>
 <script>document.getElementById('pseek').addEventListener('input',e=>{const t=e.target;t.style.setProperty('--p',(t.value/(t.max||1)*100)+'%')})</script>
 </body>
