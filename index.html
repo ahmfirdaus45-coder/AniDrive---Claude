@@ -2177,10 +2177,14 @@ const apply=()=>{saveA?.(1);try{saveNav()}catch(e){}rlWhy('versi');location.relo
 const fresh=()=>{let last=0;try{last=+sessionStorage.getItem('lk2_upd')||0}catch(e){}
 // tidak pernah memuat ulang sendiri (Iyos: "Nonaktifkan reload otomatis"): cukup tombol "Muat ulang" yang diketuk
 $('upd').classList.add('on')};
-const chk=async()=>{try{const r=await fetch('/?_v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),v=h(t);if(base==null){base=v;return}if(v===base)return;
+// Cek versi hemat: alamat tetap + cache:'no-cache', jadi browser cukup bertanya "masih sama?" (jawaban 304, beberapa ratus byte).
+// Dulu alamat berwaktu tanpa cache mengunduh seluruh app (~0,4 MB sebelum dikompres) tiap balik ke app dan menghitung sidiknya di utas utama.
+// Saat ETag sama dengan cek sebelumnya, isinya tidak dibaca sama sekali. Balik ke app dicek paling sering sekali per menit.
+let lastChk=0,lastTag='';
+const chk=async(force)=>{if(!force&&Date.now()-lastChk<60000)return;lastChk=Date.now();try{const r=await fetch('/',{cache:'no-cache'});if(!r.ok)return;const tag=r.headers.get('etag')||'';if(tag&&tag===lastTag&&base!=null)return;const t=await r.text(),v=h(t);lastTag=tag;if(base==null){base=v;return}if(v===base)return;
 try{await (await caches.open('ad-shell')).put('/',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}))}catch(e){}base=v;fresh()}catch(e){}};
 $('updb').onclick=apply;navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='shell-new')fresh()});
-setTimeout(chk,4000);setInterval(()=>{if(!document.hidden)chk()},10*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
+setTimeout(()=>chk(1),4000);setInterval(()=>{if(!document.hidden)chk(1)},10*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 // ---------- statistik nonton ----------
 const BUILD=(()=>{try{const d=new Date(document.lastModified);return isNaN(d)?'-':d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}catch(e){return '-'}})();
 let stats=ld('lk2_stats',{d:{},s:{}}),stSave=0;const dayKey=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
