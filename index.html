@@ -2203,7 +2203,8 @@ if(!cfg.cid)return showSetup();if(ld('lk2_signed',0)||isAwk()&&tgOn())boot();els
 function sfIcon(){const b=$('sfb');b.classList.toggle('on',safe);b.setAttribute('aria-pressed',safe);b.setAttribute('aria-label',safe?'Mode aman aktif — ketuk untuk matikan':'Nyalakan mode aman');b.innerHTML=safe?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 5 5.5V11c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V5.5l-7-2.7z"/></svg>'}
 function setSafe(on){safe=on;sv('lk2_safe',safe);safeApply();sfIcon();
 if(safe){if(AS&&safeHid(AS.cat))stopA();if(curS&&safeHid(curS.cat)&&$('player').classList.contains('on'))closePlayer();if(curView==='cat'&&safeHid(catC))showRaw('home');if(curView==='list'&&!CT.includes(ltab))ltab='';}
-renderHome();if(curView==='list')renderList();if(curView==='cat'&&catC)showCat(catC);if(curView==='clip')try{renderClips()}catch(e){}
+// Klip yang sudah dimuat & hasil Cari ikut disegarkan: dulu judul dari kategori tersembunyi tetap tampil di sana sampai app dibuka ulang
+CL=[];renderHome();if(curView==='list')renderList();if(curView==='cat'&&catC)showCat(catC);if(curView==='search')renderSearch();if(curView==='clip')try{renderClips()}catch(e){}
 toast(safe?'Mode aman aktif':'Mode aman mati')}
 $('sfb').onclick=()=>setSafe(!safe);sfIcon();
 // ---------- asisten AI ----------
