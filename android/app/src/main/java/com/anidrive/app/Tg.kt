@@ -103,13 +103,21 @@ object Tg {
     /** Build uji (HP virtual di CI): pastikan pustaka mesin termuat dan menjawab sesudah dirampingkan R8. Tanpa akun. */
     private fun selfTest() = scope.launch {
         try {
+            Log.i(TAG, "uji mesin Telegram: mulai")
             val c = TdlClient.create()
-            c.setLogVerbosityLevel(1)
+            Log.i(TAG, "uji mesin Telegram: klien dibuat")
+            val st = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                c.authorizationStateUpdates.collect { u -> Log.i(TAG, "uji mesin Telegram: status " + u.authorizationState.javaClass.simpleName) }
+            }
+            Log.i(TAG, "uji mesin Telegram: verbositas " + withTimeoutOrNull(15_000) { c.setLogVerbosityLevel(1) })
+            Log.i(TAG, "uji mesin Telegram: awal " + withTimeoutOrNull(15_000) { c.getAuthorizationState() })
             val dir = java.io.File(app.cacheDir, "td-uji").apply { mkdirs() }
-            c.getAuthorizationState()
-            c.setTdlibParameters(false, dir.path, dir.path, ByteArray(0), false, false, false, false, 1, "uji", "id", "uji", "uji", "uji")
-            val r = withTimeoutOrNull(20_000) { c.authorizationStateUpdates.first { it.authorizationState !is AuthorizationStateWaitTdlibParameters } }
-            Log.i(TAG, "uji mesin Telegram: " + (r?.authorizationState?.javaClass?.simpleName ?: "tanpa jawaban"))
+            Log.i(TAG, "uji mesin Telegram: parameter " + withTimeoutOrNull(15_000) {
+                c.setTdlibParameters(false, dir.path, dir.path, ByteArray(0), false, false, false, false, 1, "uji", "id", "uji", "uji", "uji")
+            })
+            val r = withTimeoutOrNull(15_000) { c.getAuthorizationState() }
+            Log.i(TAG, "uji mesin Telegram: " + ((r as? TdlResult.Success)?.result?.javaClass?.simpleName ?: "tanpa jawaban $r"))
+            st.cancel()
             c.close()
         } catch (e: Throwable) { Log.e(TAG, "uji mesin Telegram gagal", e) }
     }
