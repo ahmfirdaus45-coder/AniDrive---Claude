@@ -7,14 +7,31 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private FrameLayout root;
+    /** Layar pembuka milik aplikasi: menutupi halaman sampai benar-benar tergambar, dan jadi layar galat kalau gagal. */
+    private LinearLayout cover;
+    private TextView coverMsg, coverBtn;
+    private ProgressBar coverBar;
+    private boolean bad;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final Runnable slow = () -> coverBar.setVisibility(View.VISIBLE), late = () -> show("Koneksinya lambat, AniDrive belum terbuka.\nTunggu sebentar, atau coba lagi.");
+    private ConnectivityManager.NetworkCallback net;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -22,9 +39,12 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0F0C14);
         setContentView(root);
-        WebView w = Web.attach(this, urlFrom(getIntent(), Web.view == null));
+        boolean fresh = Web.view == null;
+        root.addView(Web.attach(this, urlFrom(getIntent(), fresh)), new FrameLayout.LayoutParams(-1, -1));
         CheckJob.schedule(getApplicationContext());
-        root.addView(w, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        buildCover();
+        if (fresh) waiting(); else cover.setVisibility(View.GONE);
+        watchNet();
         immersive();
         // izin notifikasi (Android 13+) dipakai untuk kabar "Membuat thumbnail" / unduhan saat AniDrive ditutup
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -32,6 +52,112 @@ public class MainActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotif", true).apply();
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
+    }
+
+    private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    private void buildCover() {
+        cover = new LinearLayout(this);
+        cover.setOrientation(LinearLayout.VERTICAL);
+        cover.setGravity(Gravity.CENTER);
+        cover.setBackgroundColor(0xFF0F0C14);
+        cover.setClickable(true);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.splash);
+        cover.addView(logo, new LinearLayout.LayoutParams(dp(128), dp(128)));
+        coverBar = new ProgressBar(this);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(28), dp(28));
+        p.topMargin = dp(20);
+        cover.addView(coverBar, p);
+        coverMsg = new TextView(this);
+        coverMsg.setTextColor(0xFFD9D3E0);
+        coverMsg.setTextSize(15);
+        coverMsg.setGravity(Gravity.CENTER);
+        coverMsg.setPadding(dp(32), dp(12), dp(32), dp(20));
+        cover.addView(coverMsg);
+        coverBtn = new TextView(this);
+        coverBtn.setText("Coba lagi");
+        coverBtn.setTextColor(0xFF111111);
+        coverBtn.setTextSize(16);
+        coverBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        coverBtn.setGravity(Gravity.CENTER);
+        coverBtn.setPadding(dp(28), 0, dp(28), 0);
+        coverBtn.setMinHeight(dp(48));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0xFFFFFFFF);
+        g.setCornerRadius(dp(24));
+        coverBtn.setBackground(g);
+        coverBtn.setOnClickListener(v -> retry());
+        cover.addView(coverBtn, new LinearLayout.LayoutParams(-2, -2));
+        root.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void waiting() {
+        bad = false;
+        cover.animate().cancel();
+        cover.setAlpha(1);
+        cover.setVisibility(View.VISIBLE);
+        coverMsg.setVisibility(View.GONE);
+        coverBtn.setVisibility(View.GONE);
+        coverBar.setVisibility(View.INVISIBLE);
+        h.removeCallbacks(slow);
+        h.removeCallbacks(late);
+        h.postDelayed(slow, 1200);
+        h.postDelayed(late, 30_000);
+    }
+
+    /** Halaman sudah tergambar. */
+    void ready() {
+        if (bad || cover.getVisibility() != View.VISIBLE) return;
+        h.removeCallbacks(slow);
+        h.removeCallbacks(late);
+        cover.animate().alpha(0).setDuration(220).withEndAction(() -> { if (!bad) cover.setVisibility(View.GONE); });
+    }
+
+    void failed() {
+        bad = true;
+        show("AniDrive belum bisa dibuka.\nCek internetmu, nanti dicoba lagi otomatis.");
+    }
+
+    private void show(String t) {
+        h.removeCallbacks(slow);
+        h.removeCallbacks(late);
+        cover.animate().cancel();
+        cover.setAlpha(1);
+        cover.setVisibility(View.VISIBLE);
+        coverBar.setVisibility(View.GONE);
+        coverMsg.setText(t);
+        coverMsg.setVisibility(View.VISIBLE);
+        coverBtn.setVisibility(View.VISIBLE);
+    }
+
+    private void retry() {
+        if (Web.view == null) { rebuild(false); return; }
+        waiting();
+        String u = Web.view.getUrl();
+        Web.view.loadUrl(u != null && Web.ours(Uri.parse(u)) ? u : Web.HOME);
+    }
+
+    /** Mesin tampilan mati: pasang yang baru. stop = sudah berkali-kali dalam semenit, tunggu pengguna. */
+    void rebuild(boolean stop) {
+        if (isFinishing()) return;
+        if (stop) {
+            show("Tampilan AniDrive berhenti berulang kali.\nTutup aplikasi lain dulu, lalu coba lagi.");
+            return;
+        }
+        root.addView(Web.attach(this, Web.HOME), 0, new FrameLayout.LayoutParams(-1, -1));
+        waiting();
+    }
+
+    /** Internet kembali saat layar galat tampil: coba lagi sendiri. */
+    private void watchNet() {
+        if (Build.VERSION.SDK_INT < 24) return;
+        try {
+            net = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network n) { h.postDelayed(() -> { if (bad && Web.view != null && !isFinishing()) retry(); }, 800); }
+            };
+            getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(net);
+        } catch (Exception e) { net = null; }
     }
 
     /** Alamat dari tautan https://layarku-ani-drive.vercel.app/... (atau beranda kalau WebView baru). */
@@ -103,6 +229,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        if (net != null) try { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(net); } catch (Exception ignored) {}
         Web.detach(this);
         super.onDestroy();
     }

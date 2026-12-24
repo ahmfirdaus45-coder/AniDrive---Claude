@@ -7,7 +7,7 @@ import org.json.JSONObject;
 
 /**
  * Pesan dari halaman AniDrive (window.AniNative.postMessage(JSON)). Dipanggil di utas UI.
- * Halaman -> aplikasi: t = play | ph | pd | pe | bg | thumb | upd | inst | dl | remind | skip
+ * Halaman -> aplikasi: t = play | ph | pd | pe | bg | thumb | upd | inst | dl | remind | skip | crash | hap
  * Aplikasi -> halaman: window.__aniNat.<fungsi>(...) lewat Web.call.
  */
 final class Bridge {
@@ -29,6 +29,8 @@ final class Bridge {
                 case "notif": Notif.post(m.optString("title"), m.optString("text"), m.optString("key")); break;
                 case "remind": if (Web.ctx != null) Remind.set(Web.ctx.getApplicationContext(), m.getJSONArray("list")); break;
                 case "skip": PlayerActivity.skipMarks(m.optString("ep"), m.optJSONObject("skip")); break;
+                case "crash": if (Web.ctx != null) Web.cb(m.getInt("cb"), new JSONObject().put("ok", true).put("text", App.report(Web.ctx.getApplicationContext()))); break;
+                case "hap": if (Web.view != null) Web.view.performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 23 ? android.view.HapticFeedbackConstants.CONTEXT_CLICK : android.view.HapticFeedbackConstants.VIRTUAL_KEY); break;
                 case "bgdone": CheckJob.done(); break;
                 case "orient": orient(m.optString("m")); break;
                 case "shot": Shot.saveB64(m.optString("b64"), m.optString("name")); break;

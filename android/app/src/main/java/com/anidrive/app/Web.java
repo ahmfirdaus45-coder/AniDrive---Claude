@@ -14,9 +14,12 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -45,6 +48,8 @@ public final class Web {
     static Chrome chrome;
     /** cek episode baru di latar sedang jalan (WebView jangan dilepas dulu) */
     static volatile boolean checking;
+    private static long goneAt;
+    private static int gone;
     static final Handler main = new Handler(Looper.getMainLooper());
 
     private Web() {}
@@ -81,7 +86,11 @@ public final class Web {
         w.setVerticalScrollBarEnabled(false);
         w.setHorizontalScrollBarEnabled(false);
         w.setScrollbarFadingEnabled(true);
+        // tanpa kilau tarikan di ujung gulir khas halaman web
+        w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = w.getSettings();
+        // huruf ikut setelan HP, tapi dibatasi supaya tata letaknya tidak pecah
+        s.setTextZoom(Math.min(115, Math.round(100 * base.getResources().getConfiguration().fontScale)));
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -118,6 +127,37 @@ public final class Web {
                 String sc = u.getScheme();
                 if ("about".equals(sc) || "blob".equals(sc) || "data".equals(sc)) return false;
                 openOutside(u);
+                return true;
+            }
+            @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                if (act != null && v == view) act.ready();
+            }
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame() && v == view && act != null) act.failed();
+            }
+            @Override
+            public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) {
+                if (r.isForMainFrame() && v == view && act != null && e.getStatusCode() >= 500) act.failed();
+            }
+            /** Android mematikan mesin tampilan (memori habis) atau mesinnya galat: buat lagi, jangan ikut mati. */
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                boolean crash = Build.VERSION.SDK_INT >= 26 && d.didCrash();
+                Log.w(TAG, "mesin tampilan mati, crash=" + crash);
+                Context app = v.getContext().getApplicationContext();
+                App.note(app, crash ? "Mesin tampilan galat, dimulai ulang" : "Mesin tampilan dimatikan Android (memori), dimulai ulang");
+                hideView(v);
+                if (v == view) { view = null; ctx = null; chrome = null; }
+                v.destroy();
+                Pump.failAll("Tampilan dimulai ulang");
+                BgService.drop();
+                long now = android.os.SystemClock.elapsedRealtime();
+                gone = now - goneAt < 60_000 ? gone + 1 : 1;
+                goneAt = now;
+                if (act != null) act.rebuild(gone >= 3);
+                else if (PlayerActivity.open) headless(app, HOME);
                 return true;
             }
             @Override

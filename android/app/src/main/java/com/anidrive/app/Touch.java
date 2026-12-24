@@ -19,7 +19,7 @@ final class Touch extends GestureDetector.SimpleOnGestureListener implements Vie
         void tap();
         void doubleTap(int side);
         void hold(boolean on);
-        void hud(String text);
+        void hud(String text, int icon);
     }
 
     private final Activity act;
@@ -88,11 +88,11 @@ final class Touch extends GestureDetector.SimpleOnGestureListener implements Vie
             WindowManager.LayoutParams p = act.getWindow().getAttributes();
             p.screenBrightness = Math.max(.01f, v);
             act.getWindow().setAttributes(p);
-            host.hud("☀  " + Math.round(v * 100) + "%");
+            host.hud(Math.round(v * 100) + "%", R.drawable.ic_sun);
         } else {
             int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             try { am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(v * max), 0); } catch (SecurityException ignored) {}
-            host.hud((v <= 0 ? "🔇  " : "🔊  ") + Math.round(v * 100) + "%");
+            host.hud(Math.round(v * 100) + "%", v <= 0 ? R.drawable.ic_mute : R.drawable.ic_vol);
         }
         return true;
     }

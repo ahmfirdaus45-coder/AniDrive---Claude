@@ -37,7 +37,9 @@ final class Pump {
     static Pump open(String src, long start, long end) {
         Pump p = new Pump();
         ALL.put(p.id, p);
-        Web.call("open", p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW);
+        // halaman belum siap (baru dimulai ulang): langsung gagal supaya dicoba lagi, bukan menunggu sampai batas waktu
+        Web.js("window.__aniNat?(__aniNat.open(" + p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW + "),1):0",
+                v -> { if (!"1".equals(v)) onEnd(p.id, "Halaman AniDrive belum siap"); });
         return p;
     }
 
@@ -73,6 +75,11 @@ final class Pump {
         closed = true;
         ALL.remove(id);
         Web.call("close", String.valueOf(id));
+    }
+
+    /** Halaman mati: semua aliran yang menunggu langsung gagal (lalu dicoba lagi), tidak menggantung sampai batas waktu. */
+    static void failAll(String why) {
+        for (Integer id : new java.util.ArrayList<>(ALL.keySet())) onEnd(id, why);
     }
 
     // ----- dari halaman (utas UI) -----

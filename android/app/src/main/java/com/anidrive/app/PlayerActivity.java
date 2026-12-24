@@ -24,8 +24,8 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -42,10 +42,12 @@ import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.session.MediaSession;
 import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.SubtitleView;
@@ -111,6 +113,11 @@ public class PlayerActivity extends AppCompatActivity {
     private final Runnable watch = new Runnable() {
         @Override public void run() { skipTick(); h.postDelayed(this, 500); }
     };
+    private MediaSession ses;
+    /** Koneksi putus: disambung lagi sendiri beberapa kali sebelum menampilkan galat. */
+    private int tries;
+    private long okAt;
+    private final Runnable again = () -> { if (player != null) player.prepare(); };
     private final SessionManagerListener<CastSession> castL = new SessionManagerListener<CastSession>() {
         @Override public void onSessionStarted(CastSession s, String id) { castStart(s); }
         @Override public void onSessionResumed(CastSession s, boolean b) { castStart(s); }
@@ -132,6 +139,14 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (Web.view == null) {
+            // Android sempat mematikan aplikasi: sumber datanya (halaman AniDrive) sudah tidak ada, buka lagi dari sana
+            String e = "";
+            try { e = new JSONObject(String.valueOf(getIntent().getStringExtra("item"))).optString("ep"); } catch (Exception ignored) {}
+            startActivity(new android.content.Intent(this, MainActivity.class).putExtra("resume", e));
+            finish();
+            return;
+        }
         open = true;
         self = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -151,17 +166,22 @@ public class PlayerActivity extends AppCompatActivity {
                 .setHandleAudioBecomingNoisy(true)
                 .setSeekBackIncrementMs(10_000)
                 .setSeekForwardIncrementMs(10_000)
+                // cadangan lebih panjang di depan, dan 15 detik ke belakang supaya mundur 10 detik tidak memuat ulang
+                .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 120_000, 1_500, 3_000).setBackBuffer(15_000, true).build())
                 .build();
+        ses = new MediaSession.Builder(this, player).setId("ani-" + System.nanoTime()).build();
         pv.setPlayer(player);
         player.addListener(new Player.Listener() {
             @Override public void onPlaybackStateChanged(int st) {
                 if (st == Player.STATE_ENDED && !ended) { ended = true; save(true); next(); }
-                if (st == Player.STATE_READY) errBox.setVisibility(View.GONE);
+                if (st == Player.STATE_READY) { errBox.setVisibility(View.GONE); if (okAt == 0) okAt = System.currentTimeMillis(); }
             }
             @Override public void onIsPlayingChanged(boolean playing) {
                 if (!playing) save(true);
+                pipReady();
             }
             @Override public void onVideoSizeChanged(VideoSize v) {
+                pipReady();
                 if (v.width > 0 && v.height > 0)
                     setRequestedOrientation(v.height > v.width * 1.1f ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
                             : ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
@@ -178,6 +198,16 @@ public class PlayerActivity extends AppCompatActivity {
                 if (h2 != hdr) { hdr = h2; dress(); }
             }
             @Override public void onPlayerError(PlaybackException e) {
+                String why = e + " " + e.getCause();
+                boolean net = e.errorCode >= 2000 && e.errorCode < 3000 && !why.contains("HTTP 404") && !why.contains("HTTP 416");
+                if (System.currentTimeMillis() - okAt > 60_000 && okAt > 0) tries = 0;
+                okAt = 0;
+                if (net && tries < (noSubs || item == null || item.optJSONArray("files") == null ? 5 : 2)) {
+                    say("Menyambung lagi…");
+                    h.removeCallbacks(again);
+                    h.postDelayed(again, 700L << tries++);
+                    return;
+                }
                 if (!noSubs && item != null && item.optJSONArray("files") != null && item.optJSONArray("files").length() > 0) {
                     noSubs = true;
                     long at = player.getCurrentPosition();
@@ -203,6 +233,10 @@ public class PlayerActivity extends AppCompatActivity {
             wantCast = m.optBoolean("cast", false);
             title.setText(name);
             ended = false;
+            tries = 0;
+            okAt = 0;
+            h.removeCallbacks(again);
+            setIntent(new android.content.Intent(getIntent()).putExtra("item", json));
             item = m;
             noSubs = false;
             hdr = false;
@@ -233,7 +267,8 @@ public class PlayerActivity extends AppCompatActivity {
 
     /** Video + subtitel terpisah (.srt/.ass/.vtt) yang dikirim halaman, dibaca lewat jalur yang sama dengan videonya. */
     private MediaItem media(JSONObject m) {
-        MediaItem.Builder b = new MediaItem.Builder().setUri(PumpSource.wrap(m.optString("src")));
+        MediaItem.Builder b = new MediaItem.Builder().setUri(PumpSource.wrap(m.optString("src")))
+                .setMediaMetadata(new androidx.media3.common.MediaMetadata.Builder().setTitle(m.optString("title")).setArtist("AniDrive").build());
         JSONArray fs = noSubs ? null : m.optJSONArray("files");
         List<MediaItem.SubtitleConfiguration> l = new ArrayList<>();
         for (int i = 0; fs != null && i < fs.length() && i < 8; i++) {
@@ -301,11 +336,16 @@ public class PlayerActivity extends AppCompatActivity {
             if (on) { rate0 = player.getPlaybackParameters().speed; player.setPlaybackSpeed(2); say("2x"); }
             else player.setPlaybackSpeed(rate0);
         }
-        @Override public void hud(String t) { say(t); }
+        @Override public void hud(String t, int icon) { say(t, icon); }
     };
 
-    private void say(String t) {
+    private void say(String t) { say(t, 0); }
+
+    private void say(String t, int icon) {
         hud.setText(t);
+        android.graphics.drawable.Drawable d = icon == 0 ? null : getDrawable(icon);
+        if (d != null) d.setBounds(0, 0, dp(20), dp(20));
+        hud.setCompoundDrawablesRelative(d, null, null, null);
         hud.setVisibility(View.VISIBLE);
         h.removeCallbacks(hudOff);
         h.postDelayed(hudOff, 800);
@@ -513,27 +553,17 @@ public class PlayerActivity extends AppCompatActivity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         int p = dp(12);
         bar.setPadding(p, p, p, p);
-        bar.setBackgroundColor(0x66000000);
-        TextView back = new TextView(this);
-        back.setText("←");
-        back.setTextColor(Color.WHITE);
-        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        back.setPadding(dp(4), 0, dp(16), 0);
-        back.setContentDescription("Kembali");
-        back.setOnClickListener(v -> finish());
+        bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xB3000000, 0}));
+        View back = icon(R.drawable.ic_back, "Kembali", v -> finish());
         title = new TextView(this);
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        bar.addView(back);
+        bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        title.setPadding(dp(6), 0, dp(8), 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView shot = new TextView(this);
-        shot.setText("📷");
-        shot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        shot.setPadding(dp(12), 0, dp(12), 0);
-        shot.setContentDescription("Tangkap layar adegan");
-        shot.setOnClickListener(v -> shot());
+        View shot = icon(R.drawable.ic_cam, "Tangkap layar adegan", v -> shot());
         hdrBtn = new TextView(this);
         hdrBtn.setText("HDR");
         hdrBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -549,12 +579,13 @@ public class PlayerActivity extends AppCompatActivity {
         aa.setTextColor(Color.WHITE);
         aa.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         aa.setGravity(Gravity.CENTER);
-        aa.setMinWidth(dp(44));
-        aa.setMinHeight(dp(44));
+        aa.setMinWidth(dp(48));
+        aa.setMinHeight(dp(48));
+        ripple(aa);
         aa.setContentDescription("Gaya subtitel");
         aa.setOnClickListener(v -> subPanel());
         bar.addView(aa);
-        bar.addView(shot);
+        bar.addView(shot, new LinearLayout.LayoutParams(dp(48), dp(48)));
         try {
             cast = CastContext.getSharedInstance(this);
             castBtn = new MediaRouteButton(new ContextThemeWrapper(this, androidx.appcompat.R.style.Theme_AppCompat));
@@ -583,6 +614,8 @@ public class PlayerActivity extends AppCompatActivity {
         hud.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         hud.setPadding(dp(20), dp(10), dp(20), dp(10));
         hud.setBackground(pill(0xB3000000));
+        hud.setGravity(Gravity.CENTER_VERTICAL);
+        hud.setCompoundDrawablePadding(dp(10));
         hud.setVisibility(View.GONE);
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         hp.topMargin = dp(64);
@@ -607,11 +640,18 @@ public class PlayerActivity extends AppCompatActivity {
         msg.setTextColor(Color.WHITE);
         msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         msg.setGravity(Gravity.CENTER);
-        Button retry = new Button(this);
+        TextView retry = new TextView(this);
         retry.setText("Coba lagi");
+        retry.setTextColor(Color.BLACK);
+        retry.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        retry.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        retry.setGravity(Gravity.CENTER);
+        retry.setMinHeight(dp(48));
+        retry.setPadding(dp(28), 0, dp(28), 0);
+        retry.setBackground(pill(Color.WHITE));
         retry.setOnClickListener(v -> {
             if (castSes != null && cast != null) { castPos(); cast.getSessionManager().endCurrentSession(true); return; }
-            errBox.setVisibility(View.GONE); player.prepare(); player.play();
+            tries = 0; errBox.setVisibility(View.GONE); player.prepare(); player.play();
         });
         errBox.addView(msg);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
@@ -620,6 +660,50 @@ public class PlayerActivity extends AppCompatActivity {
         errBox.setVisibility(View.GONE);
         root.addView(errBox, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+    }
+
+    private void ripple(View v) {
+        TypedValue t = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, t, true)) v.setBackgroundResource(t.resourceId);
+    }
+
+    private View icon(int res, String label, View.OnClickListener l) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(res);
+        v.setPadding(dp(12), dp(12), dp(12), dp(12));
+        v.setContentDescription(label);
+        v.setFocusable(true);
+        ripple(v);
+        v.setOnClickListener(l);
+        return v;
+    }
+
+    /** Ukuran jendela kecil selalu siap; di Android 12+ jendelanya mengecil mulus dari posisi video. */
+    private PictureInPictureParams.Builder pipParams() {
+        VideoSize v = player.getVideoSize();
+        float ar = v.width > 0 && v.height > 0 ? (float) v.width / v.height : 16f / 9f;
+        ar = Math.max(0.42f, Math.min(2.38f, ar));
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(Math.round(ar * 1000), 1000));
+        View f = pv.findViewById(androidx.media3.ui.R.id.exo_content_frame);
+        android.graphics.Rect r = new android.graphics.Rect();
+        if (f != null && f.getGlobalVisibleRect(r)) b.setSourceRectHint(r);
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(player.isPlaying() && castSes == null);
+        return b;
+    }
+
+    private void pipReady() {
+        if (Build.VERSION.SDK_INT < 31 || player == null) return;
+        try { setPictureInPictureParams(pipParams().build()); } catch (Exception ignored) {}
+    }
+
+    /** Judul lain diputar saat pemutar masih terbuka (misalnya di jendela kecil): pakai pemutar yang sama. */
+    @Override
+    protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        String j = i.getStringExtra("item");
+        if (j == null || player == null) return;
+        save(true);
+        load(j);
     }
 
     private RemoteMediaClient remote() {
@@ -725,20 +809,18 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onUserLeaveHint() {
         // tombol Home saat video jalan: lanjut di jendela kecil (picture-in-picture)
-        if (Build.VERSION.SDK_INT >= 26 && player != null && player.isPlaying()) {
-            try {
-                VideoSize v = player.getVideoSize();
-                float ar = v.width > 0 && v.height > 0 ? (float) v.width / v.height : 16f / 9f;
-                ar = Math.max(0.42f, Math.min(2.38f, ar));
-                Rational r = new Rational(Math.round(ar * 1000), 1000);
-                enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(r).build());
-            } catch (Exception ignored) {}
+        // (Android 12+ masuk sendiri lewat setAutoEnterEnabled)
+        if (Build.VERSION.SDK_INT >= 26 && Build.VERSION.SDK_INT < 31 && player != null && player.isPlaying() && castSes == null) {
+            try { enterPictureInPictureMode(pipParams().build()); } catch (Exception ignored) {}
         }
     }
 
     @Override
     public void onPictureInPictureModeChanged(boolean pip, Configuration c) {
         super.onPictureInPictureModeChanged(pip, c);
+        if (player == null) return;
+        // jendela kecilnya ditutup pengguna: pemutar benar-benar selesai, tidak tertinggal di belakang
+        if (!pip && getLifecycle().getCurrentState() == androidx.lifecycle.Lifecycle.State.CREATED) { finish(); return; }
         pv.setUseController(!pip);
         bar.setVisibility(pip ? View.GONE : View.VISIBLE);
         if (pip) { hud.setVisibility(View.GONE); subBox.setVisibility(View.GONE); }
@@ -764,7 +846,9 @@ public class PlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (player == null) { super.onDestroy(); return; }
         h.removeCallbacksAndMessages(null);
+        if (ses != null) { ses.release(); ses = null; }
         if (self == this) self = null;
         save(true);
         if (cast != null) {
