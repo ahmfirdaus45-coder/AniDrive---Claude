@@ -56,9 +56,7 @@ test('hanya pesan codec yang memakai panduan', () => {
 
 test('teks 404 menyebut tombol yang benar-benar ada', () => {
   const src = html();
-  assert.match(src, /"Sinkron ulang dari Drive"/);
-  // label tombol mengikuti sumber konten: "Sinkron ulang dari Drive" atau "Sinkron ulang dari Awanku Drive"
-  assert.ok(src.includes(">Sinkron ulang dari ${isAwk()?'Awanku Drive':'Drive'}<"));
-  assert.match(src, /"Sinkron ulang dari Awanku Drive"/);
+  assert.match(src, /"Segarkan katalog"/);
+  assert.match(src, /tile\('tocat',PI\.reload,'Segarkan katalog'/);
   assert.ok(!src.includes('Sinkronkan ulang di menu'));
 });

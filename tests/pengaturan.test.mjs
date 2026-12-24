@@ -70,7 +70,7 @@ test('halaman pengaturan punya semua bagian seperti contoh, dan tiap tombol bena
 
 test('akun utama tetap membuka halaman pengaturan dan tombol kembali kembali ke akun', () => {
   const h = html();
-  assert.match(fnSrc('openAcct'), /id="toprefs"/);
+  assert.match(fnSrc('openAcct'), /tile\('toprefs',/);
   assert.match(fnSrc('openAcct'), /\$\('toprefs'\)\.onclick=openPrefs/);
   assert.match(h, /\$\('av'\)\.onclick=openAcct;/);
   assert.match(fnSrc('undo'), /if\(e\.t==='prefs'\)\{if\(\$\('modal'\)\.classList\.contains\('on'\)\)openAcct\(\);return\}/);
@@ -80,7 +80,7 @@ test('akun utama tetap membuka halaman pengaturan dan tombol kembali kembali ke 
 
 test('keluar akun: ditanya dulu, riwayat dikirim, sesi Telegram dicabut, semua kunci login dibuang', () => {
   const f = html().slice(html().indexOf('async function logout(){')).split('\n// Muat ulang paksa')[0];
-  assert.match(f, /^async function logout\(\)\{if\(!confirm\(/);
+  assert.match(f, /^async function logout\(\)\{if\(!await tanya\(/);
   assert.ok(f.indexOf('syncPush()') < f.indexOf("tgCall('logout')"));
   assert.ok(f.includes('google.accounts.oauth2.revoke(token'));
   for (const k of ['lk2_tgs', 'lk2_tgc', 'lk2_tok', 'lk2_signed', 'lk2_cache', 'lk2_hint', 'lk2_tglog']) assert.ok(f.includes(`'${k}'`), k);
