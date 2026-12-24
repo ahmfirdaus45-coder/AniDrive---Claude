@@ -46,7 +46,7 @@ async function init({ apiId, apiHash, session }) {
 const saveSession = () => emit('session', client.session.save());
 async function sendCode(phone) {
   const r = await client.sendCode(api, String(phone).replace(/[^\d+]/g, ''));
-  return { hash: r.phoneCodeHash, app: !!r.isCodeViaApp };
+  return { hash: r.phoneCodeHash, app: !!r.isCodeViaApp, session: client.session.save() }; // sesi sementara, supaya langkah kode bisa dilanjutkan
 }
 async function signIn(phone, hash, code) {
   try {
