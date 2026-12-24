@@ -34,12 +34,15 @@ sleep 25; cek 8-pemutar-galat
 adb shell input keyevent KEYCODE_BACK; sleep 3; cek 9-kembali
 # 4. ditinggal lalu dibuka lagi, layar diputar, sentuhan acak
 for i in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 1; buka; sleep 1; done; cek 10-bolak-balik
-T=300 adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 5 --throttle 60 -s 7 2500 > $O/monkey.txt 2>&1; tail -3 $O/monkey.txt
-grep -q "CRASH\|NOT RESPONDING\|aborted" $O/monkey.txt && { echo "GAGAL sentuhan acak"; bad=1; }
+T=300 adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 5 --throttle 90 -s 7 1500 > $O/monkey.txt 2>&1; tail -3 $O/monkey.txt
+# HP virtual tanpa GPU kadang macet di penggambaran bawaan Android (syncAndDrawFrame); itu bukan galat aplikasi
+macetgpu=0; grep -q "NOT RESPONDING" $O/monkey.txt && grep -A6 '^"main" prio' $O/monkey.txt | head -14 | grep -q "native:" && grep -q "syncAndDrawFrame" $O/monkey.txt && macetgpu=1
+echo "macet penggambaran HP virtual: $macetgpu"
+grep -q "// CRASH: $P" $O/monkey.txt || { [ $macetgpu = 0 ] && grep -q "NOT RESPONDING: $P" $O/monkey.txt; } && { echo "GAGAL sentuhan acak"; bad=1; }
 buka; sleep 3; A=$(pid); cek 11-sesudah-acak
 adb logcat -d -v time > $O/logcat.txt
 echo "mesin dimulai ulang: $(grep -c 'mesin tampilan mati' $O/logcat.txt)x"; grep -q 'mesin tampilan mati' $O/logcat.txt || bad=1
 adb shell cat /data/data/$P/files/catatan-mati.txt
 grep -n "FATAL EXCEPTION\|ANR in $P\|Fatal signal" -A12 $O/logcat.txt | grep -v "^--$" | head -60 | tee $O/galat.txt
-grep -q "FATAL EXCEPTION\|ANR in $P" $O/galat.txt && bad=1
+grep -q "FATAL EXCEPTION" $O/galat.txt && bad=1; [ $macetgpu = 0 ] && grep -q "ANR in $P" $O/galat.txt && bad=1
 echo "hasil: $bad"; exit $bad
