@@ -317,6 +317,8 @@ object Nv {
             p.trackSelectionParameters = b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
             return
         }
+        if (BuildConfig.UJI) Log.i(TAG, "subtitel diminta $want, trek teks: " + p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+            .joinToString { g -> (0 until g.length).joinToString { i -> g.getTrackFormat(i).let { f -> "${f.id}/${f.sampleMimeType}/${f.codecs}" } } })
         for (g in p.currentTracks.groups) {
             if (g.type != C.TRACK_TYPE_TEXT) continue
             for (i in 0 until g.length) {

@@ -6,7 +6,6 @@
 -keep class androidx.media3.decoder.ffmpeg.** { *; }
 -dontwarn org.checkerframework.**
 
-# konfigurasi R8 gabungan (untuk diperiksa di CI)
 
 # libass membaca isi MatroskaExtractor lewat refleksi
 -keep class androidx.media3.extractor.mkv.MatroskaExtractor { *; }
