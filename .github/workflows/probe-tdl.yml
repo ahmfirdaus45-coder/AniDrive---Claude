@@ -1,0 +1,29 @@
+# SEMENTARA: membaca API tdl-coroutines (dihapus sebelum merge)
+name: probe tdl
+on:
+  push:
+    branches: ['claude/project-thread-iilv95']
+    paths: ['.github/workflows/probe-tdl.yml']
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -x
+          B=https://repo1.maven.org/maven2/dev/g000sha256
+          curl -s $B/tdl-coroutines/maven-metadata.xml | head -30
+          V=$(curl -s $B/tdl-coroutines/maven-metadata.xml | grep -o '<release>[^<]*' | cut -d'>' -f2)
+          echo "V=$V"
+          curl -s $B/tdl-coroutines/$V/tdl-coroutines-$V.module | python3 -c "import sys,json;d=json.load(sys.stdin);[print(v['name'],[ (x.get('module'),x.get('url')) for x in v.get('available-at',{}) and [v['available-at']] or []], [f['name']+' '+str(f['size']) for f in v.get('files',[])], [ (x['group'],x['module'],x.get('version')) for x in v.get('dependencies',[])]) for v in d['variants']]"
+          mkdir w && cd w
+          curl -sfO $B/tdl-coroutines-android/$V/tdl-coroutines-android-$V.aar || curl -s $B/tdl-coroutines-android/$V/ | head -40
+          ls -la
+          unzip -o -q *.aar -d aar && find aar -type f | xargs ls -la | head -60
+          mkdir cls && cd cls && unzip -o -q ../aar/classes.jar && cd ..
+          find cls -name '*.class' | wc -l
+          find cls -name '*.class' | sed 's/\$.*//' | sort -u | grep -v '/dto/' | head -50
+          for c in TdlClient TdlResult; do f=$(find cls -name "$c.class" | head -1); echo "== $f"; javap -p -cp cls "$(echo ${f#cls/} | sed 's/\.class$//; s#/#.#g')" | grep -iE "create|getMessage\b|getMessage\(|downloadFile|readFilePart|cancelDownloadFile|requestQrCode|setTdlibParameters|checkAuthenticationPassword|createSupergroupChat|getSupergroup\(|getChat\(|authorizationStateUpdates|fileUpdates|getFileDownloadedPrefixSize|class|close\(|getAuthorizationState|addProxy|setOption|getFile\(|optimizeStorage|logOut" ; done
+          for c in SetTdlibParametersRequest AuthorizationStateWaitTdlibParameters AuthorizationStateWaitOtherDeviceConfirmation AuthorizationStateWaitPassword AuthorizationStateReady AuthorizationStateWaitPhoneNumber AuthorizationState UpdateFile File LocalFile RemoteFile Message MessageDocument MessageVideo MessageAudio MessagePhoto Document Video Audio Chat FilePart FileDownloadedPrefixSize Count Ok Supergroup UpdateAuthorizationState TdlResult\$Success TdlResult\$Failure Photo PhotoSize Thumbnail Animation MessageAnimation; do f=$(find cls -name "$c.class" | head -1); [ -z "$f" ] && { echo "!! $c tidak ada"; continue; }; echo "== $f"; javap -p -cp cls "$(echo ${f#cls/} | sed 's/\.class$//; s#/#.#g')" | grep -v "component[0-9]\|copy\|equals\|hashCode\|toString" | head -40; done
+          f=$(find cls -name "TdlClient.class" | head -1); javap -p -cp cls "$(echo ${f#cls/} | sed 's/\.class$//; s#/#.#g')" | grep -E "public .*(setTdlibParameters|getMessage|downloadFile|readFilePart|requestQrCodeAuthentication|checkAuthenticationPassword|createSupergroupChat|getFileDownloadedPrefixSize|cancelDownloadFile|getFile|setOption|close|getRemoteFile|getMessages|optimizeStorage|getStorageStatistics|logOut|destroy|create)\("
+          javap -p -cp cls $(find cls -path '*TdlClient$Companion.class' | head -1 | sed 's#^cls/##; s/\.class$//; s#/#.#g') || true
+          unzip -l aar/classes.jar >/dev/null; ls -la aar/jni/* 2>/dev/null; cat aar/proguard.txt 2>/dev/null; cat aar/AndroidManifest.xml
