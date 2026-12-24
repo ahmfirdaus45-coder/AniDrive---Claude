@@ -97,6 +97,20 @@ object Tg {
 
     @JvmStatic fun isReady() = ready
 
+    /** Build uji (HP virtual di CI): pastikan pustaka mesin termuat dan menjawab sesudah dirampingkan R8. Tanpa akun. */
+    private fun selfTest() = scope.launch {
+        try {
+            val c = TdlClient.create()
+            c.setLogVerbosityLevel(1)
+            val dir = java.io.File(app.cacheDir, "td-uji").apply { mkdirs() }
+            c.getAuthorizationState()
+            c.setTdlibParameters(false, dir.path, dir.path, ByteArray(0), false, false, false, false, 1, "uji", "id", "uji", "uji", "uji")
+            val r = withTimeoutOrNull(20_000) { c.authorizationStateUpdates.first { it.authorizationState !is AuthorizationStateWaitTdlibParameters } }
+            Log.i(TAG, "uji mesin Telegram: " + (r?.authorizationState?.javaClass?.simpleName ?: "tanpa jawaban"))
+            c.close()
+        } catch (e: Throwable) { Log.e(TAG, "uji mesin Telegram gagal", e) }
+    }
+
     /** Halaman: pengaturan API Awanku Drive, channel, dan izin pengguna (sakelar "Mesin Telegram asli"). */
     @JvmStatic fun configure(apiId: Int, apiHash: String, ch: String, on: Boolean) {
         if (!::app.isInitialized) return

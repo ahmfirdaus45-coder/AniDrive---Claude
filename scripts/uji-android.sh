@@ -17,6 +17,7 @@ adb logcat -c
 adb shell svc wifi disable; adb shell svc data disable; sleep 4
 buka; sleep 12; A=$(pid); cek 1-tanpa-internet
 adb shell svc wifi enable; adb shell svc data enable; sleep 30; cek 2-internet-kembali
+adb logcat -d -v time | grep 'uji mesin Telegram' > $O/mesin-telegram.txt
 # 2. mesin tampilan dimatikan paksa (seperti saat memori HP habis)
 for i in 1 2; do
   R=$(adb shell 'pgrep -f sandboxed_process' | tr -d '\r' | tr '\n' ' ')
@@ -46,6 +47,7 @@ buka; sleep 3; A=$(pid); cek 11-sesudah-acak
 adb logcat -d -v time > $O/logcat.txt
 echo "mesin dimulai ulang: $(grep -c 'mesin tampilan mati' $O/logcat.txt)x"; grep -q 'mesin tampilan mati' $O/logcat.txt || bad=1
 adb shell cat /data/data/$P/files/catatan-mati.txt
+cat $O/mesin-telegram.txt; grep -q 'uji mesin Telegram: AuthorizationState' $O/mesin-telegram.txt $O/logcat.txt || { echo "GAGAL mesin Telegram tidak termuat"; bad=1; }
 grep -n "FATAL EXCEPTION\|ANR in $P\|Fatal signal" -A12 $O/logcat.txt | grep -v "^--$" | head -60 | tee $O/galat.txt
 grep -q "FATAL EXCEPTION" $O/galat.txt && bad=1; [ $macetgpu = 0 ] && grep -q "ANR in $P" $O/galat.txt && bad=1
 echo "hasil: $bad"; exit $bad
