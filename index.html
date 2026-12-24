@@ -908,7 +908,7 @@ const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!
 // nama tempat file sesuai sumber konten yang dipakai
 const srcNm=()=>isAwk()?'Awanku Drive':'Google Drive';
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=19');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=20');
 w.onmessage=e=>{w.hidup=1;const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='stage')awkStage(m.data);else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 // belum pernah menjawab = berkasnya gagal dimuat (internet putus): yang menunggu dibebaskan, percobaan berikutnya memuat ulang
@@ -2403,19 +2403,14 @@ function cdMsg(title,body,id,fix){$('pcdn').classList.remove('on');$('pmsg').inn
 const l=$('pmsg').querySelector('.lnk');if(l)l.onclick=ev=>{ev.stopPropagation();l.parentNode.outerHTML=CDHB}}
 // Cek codec baru jalan setelah video mulai main (atau macet lama), supaya unduhan cek codec tidak berebut
 // koneksi dengan potongan awal video. Hasil yang sudah tersimpan langsung dipakai.
-let cdT=0,stT=0,stE=null;
-function cdArm(e){clearTimeout(cdT);stT=performance.now();stE=e;const c=CD[e.id];if(c&&c.v===CDV){cdCheck(e);return}
+let cdT=0;
+function cdArm(e){clearTimeout(cdT);const c=CD[e.id];if(c&&c.v===CDV){cdCheck(e);return}
 const go=()=>{clearTimeout(cdT);V.removeEventListener('playing',pl);if(curE===e)cdCheck(e)},pl=()=>{clearTimeout(cdT);cdT=setTimeout(go,1500)};
 V.addEventListener('playing',pl,{once:true});cdT=setTimeout(go,15000)}
-const CDFS=`<div class="cdhb"><b>Cara bikin file ini cepat mulai (sekali saja, di komputer, kualitas tetap sama):</b><ol><li>HandBrake: centang <b>Web Optimized</b> (atau Fast Start) di tab Summary, lalu simpan sebagai MP4.</li><li>Atau ffmpeg tanpa encode ulang: <code>ffmpeg -i lama.mp4 -c copy -movflags +faststart baru.mp4</code></li><li>Ganti file lama di folder yang sama dengan hasilnya.</li></ol></div>`;
-let stDt=new WeakMap();
-function stSlow(e){const dt=stDt.get(e);const c=CD[e.id];if(curE!==e||!dt||dt<5000||!c||c.fs!==0||c.n||$('pcdn').classList.contains('on'))return;c.n=1;sv('lk2_cdc',CD);
-cdNote(`Episode ini lambat mulai karena daftar isi videonya ada di akhir file, jadi pemutar harus loncat ke ujung file dulu sebelum bisa main.<br><button class="lnk">Cara memperbaiki</button>`,CDFS)}
-V.addEventListener('playing',()=>{const e=stE;if(!e)return;stE=null;stDt.set(e,performance.now()-stT);stSlow(e)});
 async function cdCheck(e){const r=await cdInfo(e);if(curE!==e||!r)return;const b=cdBad(r);
 if(natOn()&&(b.v.length||b.a.length))return natSwitch(e);
 if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id,1);return}
-if(!b.a.length)return stSlow(e);cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
+if(!b.a.length)return;cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
 async function cdFail(e,at,code){let why='',st=0,wt=0;try{const r=await fetch(dimg(e.id),{headers:{Range:'bytes=0-0'}});st=r.status;wt=+r.headers.get('X-Awk-Wait')||0;if(st>=400){const j=await r.json().catch(()=>null);why=j?.error?.errors?.[0]?.reason||j?.error?.status||''}}catch(x){}if(curE!==e)return;
 // Drive sama sekali tidak bisa dihubungi = internet putus, bukan masalah file. Kalau cuma putus sebentar (error jaringan tapi Drive sudah bisa dihubungi lagi), langsung lanjutkan.
 if(!st)return netMsg(e,at);if(code===2&&st<400&&netAgain(e))return play(e.id,at);
