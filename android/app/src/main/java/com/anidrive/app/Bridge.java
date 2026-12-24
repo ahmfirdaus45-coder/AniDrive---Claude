@@ -52,7 +52,7 @@ final class Bridge {
     }
 
     /** Mesin Telegram asli: pengaturan dari halaman, daftar file, keluar akun. */
-    private static void tg(JSONObject m) {
+    private static void tg(JSONObject m) throws org.json.JSONException {
         switch (m.optString("k")) {
             case "cfg": Tg.configure(m.optInt("apiId"), m.optString("apiHash"), m.optString("ch"), m.optBoolean("on", true)); break;
             case "map": { JSONObject o = m.optJSONObject("m"); if (o != null) Tg.setMap(o); break; }

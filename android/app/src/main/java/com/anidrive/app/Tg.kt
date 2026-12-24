@@ -91,7 +91,8 @@ object Tg {
         app = c.applicationContext
         val p = prefs()
         // sudah pernah tersambung: mesin dinyalakan bersama aplikasi, tidak menunggu halaman
-        if (p.getBoolean("on", true) && p.getBoolean("authed", false) && p.getInt("apiId", 0) > 0) start()
+        // pustaka mesinnya ~15 MB: dimuat di utas latar, layar pembuka tidak ikut menunggu
+        if (p.getBoolean("on", true) && p.getBoolean("authed", false) && p.getInt("apiId", 0) > 0) scope.launch { start() }
     }
 
     @JvmStatic fun isReady() = ready
@@ -104,7 +105,7 @@ object Tg {
         if (ch.contains(':')) e.putString("ch", ch)
         e.putBoolean("on", on).apply()
         if (!on) { ready = false; say("off"); return }
-        if (client == null) start() else scope.launch { refresh() }
+        scope.launch { if (client == null) start() else refresh() }
     }
 
     @JvmStatic fun setMap(o: JSONObject) {
