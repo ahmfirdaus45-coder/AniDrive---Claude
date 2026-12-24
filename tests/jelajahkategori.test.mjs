@@ -16,3 +16,18 @@ test('tiap kotak paling banyak 3 poster', () => {
   const o = run([...mk(9, ['Action', 'Drama', 'Comedy'])]);
   for (const k of o.split('class="kt"').slice(1)) assert.equal(k.match(/<i>/g).length, 3);
 });
+
+const ks = h.slice(h.indexOf("const KOLK='"), h.indexOf('const kolBits=')), mkK = S => new Function('S', 'isAsmr', 'posterSrc', 'sGen', 'isFilm', 'alOf', 'rates', ks + 'return kolNow')(S, () => false, s => s.id, s => s.g, () => false, () => null, {});
+const G = (n, g) => Array.from({ length: n }, (_, i) => ({ id: g[0] + i, title: g[0] + i, g }));
+test('koleksi pilihan: tema mengikuti tanggal, dan tidak memuat judul yang tidak cocok', () => {
+  const f = mkK([...G(8, ['Slice of Life']), ...G(8, ['Horror', 'Romance']), ...G(8, ['Fantasy', 'Adventure'])]);
+  assert.equal(f(new Date(2026, 11, 24)).T.k, 'libur');
+  assert.ok(f(new Date(2026, 11, 24)).l.every(s => !s.g.includes('Horror')));
+  assert.equal(f(new Date(2026, 9, 31)).T.k, 'seram');
+  assert.ok(['jelajah', 'santai', 'bara'].includes(f(new Date(2026, 5, 10)).T.k));
+});
+test('koleksi terlalu sedikit: spanduk tidak ditampilkan', () => assert.equal(mkK(G(3, ['Romance']))(new Date(2026, 1, 14)), null));
+test('kelas header Klip tidak bentrok dengan judul halaman kategori', () => {
+  assert.match(h, /<div class="chd"><button class="bk" id="catback"/);
+  assert.doesNotMatch(h, /\.chd\{position:absolute/);
+});
