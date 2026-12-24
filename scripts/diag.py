@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Uji pemutaran video sungguhan di pemutar aplikasi (HP Android virtual, build debug).
+Videonya dibuat ffmpeg lalu dititipkan ke halaman lewat alat pengembang WebView, jadi jalurnya sama dengan nonton biasa:
+halaman -> jembatan -> pemutar. Tidak memakai akun atau file siapa pun."""
+import base64, io, json, os, re, subprocess, sys, time, urllib.request
+import websocket
+from PIL import Image
+
+P, O = 'com.anidrive.app', 'hasil-uji'
+os.makedirs(O, exist_ok=True)
+gagal = []
+
+
+def adb(*a, t=40, raw=False):
+    try:
+        r = subprocess.run(['adb', *a], capture_output=True, timeout=t).stdout
+    except subprocess.TimeoutExpired:
+        return b'' if raw else ''
+    return r if raw else r.decode(errors='replace')
+
+
+sh = lambda c, t=40: adb('shell', c, t=t)
+
+
+def cek(ok, nama, ket=''):
+    print(('LOLOS ' if ok else 'GAGAL ') + 'putar: ' + nama, ket, flush=True)
+    if not ok:
+        gagal.append(nama)
+    return ok
+
+
+def foto(n):
+    b = adb('exec-out', 'screencap', '-p', raw=True)
+    open(f'{O}/p-{n}.png', 'wb').write(b)
+    try:
+        return Image.open(io.BytesIO(b)).convert('RGB')
+    except Exception:
+        return None
+
+
+def status():
+    """(state, posisi detik) dari sesi media: 3 = diputar, 2 = dijeda."""
+    for _ in range(3):
+        d = sh('dumpsys media_session')
+        m = re.search(P + r'.*?state=PlaybackState \{state=(?:\w+\()?(\d+)\)?, position=(-?\d+).*?updated=(\d+)', d, re.S)
+        if m:
+            up = float(sh('cat /proc/uptime').split()[0]) * 1000
+            st, pos = int(m[1]), int(m[2])
+            return st, (pos + (up - int(m[3]) if st == 3 else 0)) / 1000
+        time.sleep(1)
+    return -1, -1.0
+
+
+def tunggu(f, dtk=25):
+    t0 = time.time()
+    while time.time() - t0 < dtk:
+        if f():
+            return True
+        time.sleep(1)
+    return False
+
+
+def pemutar():
+    return len(re.findall(r'Hist +#\d+: ActivityRecord\{\S+ \S+ ' + re.escape(P) + r'/\.PlayerActivity', sh('dumpsys activity activities')))
+
+
+# --- video uji: 60 detik, gambar bergerak + suara
+subprocess.run('ffmpeg -v error -y -f lavfi -i testsrc2=s=640x360:r=24 -f lavfi -i sine=f=440 -t 60 -c:v libx264 -profile:v main '
+               '-preset veryfast -pix_fmt yuv420p -b:v 500k -g 48 -c:a aac -b:a 64k -movflags +faststart /tmp/uji.mp4', shell=True, check=True)
+srt = ''.join(f'{i + 1}\n00:00:{i * 2:02d},000 --> 00:00:{i * 2 + 2:02d},000\nSubtitel uji {i + 1}\n\n' for i in range(29))
+
+sh('settings put secure immersive_mode_confirmations confirmed'); sh('settings put global hide_error_dialogs 1')
+sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
+sh(f'am force-stop {P}'); sh(f'am start -n {P}/.MainActivity'); time.sleep(20)
+pid = sh(f'pidof {P}').strip()
+adb('forward', 'tcp:9333', f'localabstract:webview_devtools_remote_{pid}')
+ws = None
+for _ in range(20):
+    try:
+        L = json.load(urllib.request.urlopen('http://127.0.0.1:9333/json', timeout=5))
+        ws = websocket.create_connection([x for x in L if x['type'] == 'page'][0]['webSocketDebuggerUrl'], timeout=40, suppress_origin=True)
+        break
+    except Exception as e:
+        err = e; time.sleep(2)
+if not cek(ws is not None, 'halaman terbuka', '' if ws else str(err)):
+    sys.exit(1)
+n = 0
+
+
+def js(x):
+    global n
+    n += 1
+    ws.send(json.dumps({'id': n, 'method': 'Runtime.evaluate', 'params': {'expression': x, 'returnByValue': True, 'awaitPromise': True}}))
+    while True:
+        m = json.loads(ws.recv())
+        if m.get('id') == n:
+            r = m.get('result', {})
+            if 'exceptionDetails' in r:
+                raise RuntimeError(json.dumps(r['exceptionDetails'])[:400])
+            return r.get('result', {}).get('value')
+
+
+ver = int(re.search(r'Chrome/(\d+)', js('navigator.userAgent') or 'Chrome/0')[1])
+if ver < 80:
+    print(f'DILEWATI putar: WebView {ver} di HP virtual ini terlalu lama untuk AniDrive (minimal 80)')
+    sys.exit(0)
+# pengirim data dari repo ini (situs yang tayang bisa masih versi lama)
+src = open('index.html', encoding='utf-8').read()
+kirim = src[src.index('function natSend('):src.index('function natThumb(')]
+js(f'(0,eval)({json.dumps(kirim)});__aniNat.open=(...a)=>{{natPump(...a)}};0')
+js('window.__b=[];window.__putus=false;0')
+b = base64.b64encode(open('/tmp/uji.mp4', 'rb').read()).decode()
+for i in range(0, len(b), 400000):
+    js(f'__b.push({json.dumps(b[i:i + 400000])});0')
+js('''(()=>{const s=atob(__b.join('')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+const srt=new TextEncoder().encode(%s),F=window.fetch;window.fetch=function(a,o){const p=String(a?.url||a);const d=p.includes('/uji.mp4')?u:p.includes('/uji.srt')?srt:null;
+if(!d)return F.apply(this,arguments);if(__putus)return Promise.reject(new TypeError('Failed to fetch'));
+const h=new Headers(o?.headers||a?.headers||{}),m=/bytes=(\\d+)-(\\d*)/.exec(h.get('Range')||'bytes=0-'),x=+m[1],y=m[2]?Math.min(+m[2],d.length-1):d.length-1;
+if(x>=d.length)return Promise.resolve(new Response(null,{status:416}));
+return Promise.resolve(new Response(d.slice(x,y+1),{status:206,headers:{'Content-Range':`bytes ${x}-${y}/${d.length}`,'Content-Length':String(y-x+1),'Content-Type':d===u?'video/mp4':'text/plain'}}))};return u.length})()''' % json.dumps(srt))
+
+
+def main_(**o):
+    m = dict(t='play', src='https://layarku-ani-drive.vercel.app/uji.mp4', title='Uji putar', ep='uji', at=0, rate=1, subs=True, look=0, hdr=False,
+             files=[dict(src='https://layarku-ani-drive.vercel.app/uji.srt', fmt='srt', label='Indonesia', lang='id', **{'def': True})],
+             sst=dict(sz='l', bg='sh', pos='n', cl='y'), skip=dict(im=None, r=[], g=False, one=False))
+    m.update(o)
+    js(f'natPost({json.dumps(m)});0')
+
+
+def ramai(im):
+    """Ada gambar video (banyak warna), bukan layar hitam."""
+    if im is None:
+        return 0
+    w, h = im.size
+    c = im.crop((w // 4, h // 4, w * 3 // 4, h * 3 // 4)).resize((60, 34))
+    return len({tuple(v // 32 for v in p) for p in c.getdata()})
+
+
+
+js("""window.__log=[];const A0=window.AniNative;const kirim=natSend;window.natSend=function(id,c,bin){__log.push('kirim '+id+' '+c.length+' bin='+bin);try{const u=new Uint8Array(c.length+4);new DataView(u.buffer).setUint32(0,id,true);u.set(c,4);if(bin){A0.postMessage(u.buffer);__log.push('ok byte '+u.byteLength)}}catch(e){__log.push('galat '+e)}return kirim(id,c,0)};0""")
+print('UA', js('navigator.userAgent'))
+for a in ('new Uint8Array([1,0,0,0,5]).buffer', 'new Uint8Array(70000).buffer', 'new Uint8Array(262148).buffer', "'{}'"):
+    print(a, js('(()=>{try{AniNative.postMessage(%s);return "ok"}catch(e){return String(e)}})()' % a)); time.sleep(1)
+main_(); time.sleep(12); print('state', status()); print(js('JSON.stringify(__log.slice(0,12))')); print(js('JSON.stringify([...NP].map(([k,v])=>[k,v.want]))')); foto('diag')

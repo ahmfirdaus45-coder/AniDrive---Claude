@@ -117,6 +117,7 @@ public final class Web {
             WebViewCompat.addWebMessageListener(w, "AniNative", Collections.singleton(ORIGIN),
                     (v, msg, origin, isMainFrame, reply) -> {
                         if (!isMainFrame) return;
+                        Log.i(TAG, "diag pesan tipe=" + msg.getType() + " main=" + isMainFrame);
                         if (biner && msg.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) { Pump.onBytes(msg.getArrayBuffer()); return; }
                         String d = msg.getData();
                         if (d != null) Bridge.onMessage(d);

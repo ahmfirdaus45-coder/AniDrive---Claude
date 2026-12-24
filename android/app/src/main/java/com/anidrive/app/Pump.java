@@ -108,6 +108,7 @@ final class Pump {
 
     /** Potongan biner: 4 byte pertama nomor aliran (little endian), sisanya isi. */
     static void onBytes(byte[] b) {
+        android.util.Log.i(Web.TAG, "diag byte n=" + (b == null ? -1 : b.length));
         if (b == null || b.length <= 4) return;
         Pump p = ALL.get((b[0] & 255) | (b[1] & 255) << 8 | (b[2] & 255) << 16 | (b[3] & 255) << 24);
         if (p == null) return;
