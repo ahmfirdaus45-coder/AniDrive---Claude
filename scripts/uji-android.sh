@@ -54,7 +54,8 @@ grep -q "FATAL EXCEPTION" $O/galat.txt && bad=1; [ $macetgpu = 0 ] && grep -q "A
 # TextureView di bawah halaman, galat "ColorBuffer" milik emulator; HP yang hilang dari adb = emulator mati, bukan aplikasi)
 adb logcat -c
 T=480 timeout 480 env UJI_NV=1 python3 scripts/uji-putar.py; r=$?
-if [ "$(timeout 10 "$(type -P adb)" get-state 2>/dev/null | tr -d '\r')" != device ]; then echo "DILEWATI sisa uji ExoPlayer utama: emulator mati (galat GPU emulator)"
+sleep 8; hidup=$(timeout 15 "$(type -P adb)" shell echo hidup 2>/dev/null | tr -d '\r')
+if [ "$hidup" != hidup ]; then echo "DILEWATI sisa uji ExoPlayer utama: emulator mati (galat GPU emulator)"
 elif [ $r != 0 ]; then echo "GAGAL ExoPlayer utama"; bad=1; fi
 adb logcat -d -v time 2>/dev/null | grep -A14 "FATAL EXCEPTION" | head -40 | tee $O/galat-nv.txt; [ -s $O/galat-nv.txt ] && bad=1
 echo "hasil: $bad"; exit $bad
