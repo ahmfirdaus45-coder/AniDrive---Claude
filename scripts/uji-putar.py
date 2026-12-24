@@ -298,6 +298,8 @@ try:
     ev("ambOn=true;play('awk_ujimp4',3);0"); tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>4'), 30)
     for _ in range(3):
         ev('nvAmbAsk();0'); time.sleep(1.2)
+    print('   ambient langsung:', ev("new Promise(r=>{const id=++ntrN;NTR.set(id,{t:0,res:x=>r('ok '+x.buf.byteLength),rej:e=>r('tolak '+e.message+' '+e.status)});natPost({t:'nv',k:'amb',id});setTimeout(()=>r('tidak dijawab, biner='+!!window.AniNative.addEventListener+' tgcan='+natTgCan()),3000)})"),
+          adb('logcat', '-d', '-s', 'AniNv:W', 'AniDrive:W')[-800:])
     cek(ev('!!nvAmbImg') and sh(f'pidof {P}').strip() == pid, 'ExoPlayer utama: cahaya ambient dari gambar video', str(ev('[!!nvAmbImg,V.currentTime]')))
     print('   langkah: jendela kecil', flush=True)
     # jendela kecil paling akhir: emulator tanpa GPU kadang ikut mati saat kembali dari jendela kecil (galat ColorBuffer emulator)

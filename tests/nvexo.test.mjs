@@ -181,3 +181,19 @@ test('aplikasi: pemutar di bawah halaman, libass, cadangan, PiP', async () => {
   assert.match(read('android/app/src/main/java/com/anidrive/app/Tg.kt'), /\(th\|mkv\)=/);
   assert.match(h, /if\(nvWant\(e\)\)nvLoad\(e\);else\{nvOff\(\);V\.src=/);
 });
+
+test('aplikasi tertutup 2x saat ExoPlayer memutar: kembali ke pemutar web', async () => {
+  const store = {lk2_nvrun: 123, lk2_nvcrash: 1};
+  const t = env({ld: (k, d) => (k in store ? store[k] : d), sv: (k, v) => { store[k] = v; }});
+  assert.equal(t.api.nvWant({id: 'awk_mp4'}), false);
+  assert.equal(store.lk2_nv, false);
+  const s2 = {lk2_nvrun: 123};
+  const u = env({ld: (k, d) => (k in s2 ? s2[k] : d), sv: (k, v) => { s2[k] = v; }});
+  assert.equal(u.api.nvWant({id: 'awk_mp4'}), true);
+  assert.equal(s2.lk2_nvcrash, 1);
+  u.api.nvLoad({id: 'awk_mp4'});
+  assert.ok(s2.lk2_nvrun > 0);
+  await flush();
+  u.api.nvOff();
+  assert.equal(s2.lk2_nvrun, 0); assert.equal(s2.lk2_nvcrash, 0);
+});

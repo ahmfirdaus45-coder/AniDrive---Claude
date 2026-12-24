@@ -3577,6 +3577,8 @@ if(natTgCan())setTimeout(()=>natPost({t:'tg',k:'st'}),1500);
 const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='';const nvBad=new Set();
 const NVS={t:0,at:0,d:NaN,p:true,s:1,b:false,e:false,w:0,h:0,rate:1,vol:1,mu:false,k:0,tf:0,df:0,aud:[],seeking:false,meta:false};
 const nvCan=()=>nvOn&&natOn()&&(NATV?.code||0)>=NV_MIN;
+// aplikasi tertutup mendadak 2x berturut-turut saat ExoPlayer memutar: pemutar web dipakai lagi (sakelar di Pengaturan)
+{const run=ld('lk2_nvrun',0);if(run){const n=ld('lk2_nvcrash',0)+1;sv('lk2_nvrun',0);sv('lk2_nvcrash',n);if(n>=2&&nvOn){nvOn=false;sv('lk2_nv',false);sv('lk2_nvcrash',0);setTimeout(()=>toast('Aplikasi dua kali tertutup saat ExoPlayer memutar, jadi video kembali lewat pemutar web. Bisa dinyalakan lagi di Pengaturan'),4000)}}}
 function nvWant(e){return nvCan()&&!!e&&!e.yt&&!e.aud&&!nvBad.has(e.id)}
 function nvFire(n){try{V.dispatchEvent(new Event(n))}catch(x){}}
 function nvNow(){if(!nvA)return 0;let t=NVS.t;if(!NVS.p&&NVS.s===3&&!NVS.seeking)t+=(performance.now()-NVS.at)/1000*NVS.rate;return NVS.d>0?Math.min(t,NVS.d):t}
@@ -3604,12 +3606,12 @@ function nvRect(){if(!nvA)return;const P=$('player'),b=$('vbox').getBoundingClie
 o={t:'nv',k:'rect',x:+b.left.toFixed(1),y:+b.top.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);if(k===nvRectK)return;nvRectK=k;natPost(o)}
 function nvLoad(e){nvHook();nvA=true;nvE=e;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
 Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0,h:0,k:-1,tf:0,df:0,aud:[],seeking:false,wsk:false,meta:false});
-document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
+document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
 const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;
 // tunda sebentar: currentTime/playbackRate yang diatur play() sesudah ini ikut dalam satu perintah muat
 queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(mkv?'?mkv=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
 ext:(e.subs||[]).filter(x=>x.fmt==='ass').slice(0,8).map(x=>({id:'x'+x.id,src:location.origin+'/drive/'+x.id,label:x.label||'Subtitel'}))});nvFilter();nvRect()})}
-function nvOff(){if(!nvA)return;nvA=false;clearInterval(nvLoad.ci);nvE=null;nvPend=0;natPost({t:'nv',k:'stop'});document.documentElement.classList.remove('nvon');$('vbox').classList.remove('nvc');$('vcue').innerHTML='';nvRectK=''}
+function nvOff(){if(!nvA)return;nvA=false;sv('lk2_nvrun',0);sv('lk2_nvcrash',0);clearInterval(nvLoad.ci);nvE=null;nvPend=0;natPost({t:'nv',k:'stop'});document.documentElement.classList.remove('nvon');$('vbox').classList.remove('nvc');$('vcue').innerHTML='';nvRectK=''}
 // keadaan dari ExoPlayer (4x per detik): diubah jadi event <video> biasa
 function nvState(o){if(!nvA||!nvE||o.ep!==nvE.id)return;const was={...NVS},now=performance.now();
 const kc=o.k!==was.k&&was.k!==-1;if(kc)NVS.wsk=true;if(!NVS.seeking||kc)NVS.t=o.t;NVS.at=now;NVS.k=o.k;
