@@ -18,3 +18,7 @@ test('mati bawaan, ada pengaturannya, dan video asli tidak pernah disembunyikan'
   const h = html(); assert.match(h, /srWant=ld\('lk2_sr',false\)/); assert.match(h, /pgTg\('pgsr'/);
   assert.doesNotMatch(h, /\.sr (?:video|#vid)\{[^}]*(?:display|opacity|visibility)/);
 });
+test('efek HDR: mati bawaan, punya tombol sendiri, dan jalan tanpa resolusi super', () => {
+  const h = html(); assert.match(h, /hdrWant=ld\('lk2_hdr',false\)/); assert.match(h, /pgTg\('pghdr'/);
+  assert.match(h, /srCan=\(\)=>\(srWant\|\|hdrWant\)&&/);
+});
