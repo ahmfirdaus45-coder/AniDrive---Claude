@@ -8,6 +8,8 @@ foto(){ adb exec-out screencap -p > "$O/$1.png"; }
 pid(){ adb shell pidof $P | tr -d '\r'; }
 cek(){ local n; n=$(pid); if [ -n "$n" ] && [ "$n" = "${A:-$n}" ]; then echo "LOLOS $1 (pid $n)"; else echo "GAGAL $1 (pid '${A:-}' -> '$n')"; bad=1; fi; foto "$1"; A=$(pid); }
 buka(){ adb shell am start -n $P/.MainActivity >/dev/null; }
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 # 1. dibuka pertama kali tanpa internet: harus ada layar AniDrive sendiri, lalu pulih saat internet kembali
 adb shell svc wifi disable; adb shell svc data disable; sleep 4
@@ -15,9 +17,9 @@ buka; sleep 12; A=$(pid); cek 1-tanpa-internet
 adb shell svc wifi enable; adb shell svc data enable; sleep 30; cek 2-internet-kembali
 # 2. mesin tampilan dimatikan paksa (seperti saat memori HP habis)
 for i in 1 2; do
-  R=$(adb shell "ps -A -o PID,NAME | grep -i 'webview.*sandboxed\|sandboxed_process'" | awk '{print $1}' | tr -d '\r')
+  R=$(adb shell 'pgrep -f sandboxed_process' | tr -d '\r' | tr '\n' ' ')
   echo "mesin tampilan: ${R:-tidak ketemu}"; [ -z "$R" ] && bad=1
-  for r in $R; do adb shell kill -9 "$r"; done; sleep 20; cek "3-mesin-mati-$i"
+  for r in $R; do adb shell kill -9 "$r" 2>/dev/null; done; sleep 1; foto "3-saat-mati-$i"; sleep 20; cek "3-mesin-mati-$i"
 done
 # 3. pemutar aplikasi dengan alamat yang tidak ada: menyambung lagi lalu menampilkan galat, tidak mati
 adb shell "am start -n $P/.PlayerActivity --es item '{\"t\":\"play\",\"src\":\"https://layarku-ani-drive.vercel.app/tidak-ada.mp4\",\"title\":\"Uji\",\"ep\":\"uji\",\"look\":1,\"hdr\":true}'" >/dev/null
@@ -34,6 +36,8 @@ adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 5 --throttle 60 -s 7 2500
 grep -q "CRASH\|NOT RESPONDING\|aborted" $O/monkey.txt && { echo "GAGAL sentuhan acak"; bad=1; }
 buka; sleep 3; A=$(pid); cek 11-sesudah-acak
 adb logcat -d -v time > $O/logcat.txt
+echo "mesin dimulai ulang: $(grep -c 'mesin tampilan mati' $O/logcat.txt)x"; grep -q 'mesin tampilan mati' $O/logcat.txt || bad=1
+adb shell cat /data/data/$P/files/catatan-mati.txt
 grep -n "FATAL EXCEPTION\|ANR in $P\|Fatal signal" -A12 $O/logcat.txt | grep -v "^--$" | head -60 | tee $O/galat.txt
 grep -q "FATAL EXCEPTION\|ANR in $P" $O/galat.txt && bad=1
 echo "hasil: $bad"; exit $bad
