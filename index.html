@@ -2377,7 +2377,7 @@ function openPrefs(){sheetKind='prefs';accSet('');const nt='Notification'in wind
 const grp=(k,t,body)=>`<section class="pgs" data-pgs="${k}" aria-label="${t}">${body}</section>`;
 $('sheet').innerHTML=`<div class="pg" id="pgw"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2 id="pgtt">Pengaturan</h2></div>
 <nav class="pgm" aria-label="Kelompok pengaturan">${pgHome()}</nav>
-${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, video tidak dimuat duluan',saver)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggir layar ikut warna adegan',ambOn)}${pgTg('pgsr',PI.film,'Resolusi super','Garis dan tulisan lebih tajam, juga untuk 4K. Baterai lebih boros',srWant)}${pgTg('pgviv',PI.glow,'Warna ekstra kuat','Lebih pekat dan kontras dari bawaan, warna kulit bisa agak oranye',vivX)}${pgTg('pghdr',PI.sun,'Efek HDR','Detail di bagian gelap dan terang lebih kelihatan, baterai sedikit lebih boros',hdrWant)}`)}
+${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, video tidak dimuat duluan',saver)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggir layar ikut warna adegan',ambOn)}${pgTg('pgsr',PI.film,'Resolusi super','Garis dan tulisan lebih tajam, juga untuk 4K. Baterai lebih boros',srWant)}${pgTg('pgviv',PI.glow,'Warna ekstra kuat','Lebih pekat dan kontras dari bawaan, warna kulit bisa agak oranye',vivX)}${pgTg('pghdr',PI.sun,'Efek HDR',(NATV?.code||0)>=13?'Di pemutar aplikasi jadi HDR asli kalau layarnya mendukung, di sini efeknya saja':'Detail di bagian gelap dan terang lebih kelihatan, baterai sedikit lebih boros',hdrWant)}`)}
 ${grp('sub','Subtitel',`${pgTg('pgsub',PI.cc,'Subtitel otomatis','Nyala kalau episode punya subtitel',subOn)}<div class="pgsst" id="pgsst">${subStyleHtml()}<div class="sprev" aria-hidden="true"><span>Contoh subtitel seperti ini</span></div></div>`)}
 ${grp('dl','Unduhan',`<div id="pgdls" aria-live="polite">${dlsHtml()}</div>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Tidak pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi',ct&&wifiOnly,!ct)}
 <button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus semua unduhan</b><small id="offinfo">${nOff?`${nOff} file · ${mb(dlB)}`:'Belum ada unduhan'}</small></span></button><div class="pgsto" id="pgsto"></div>`)}
@@ -3387,7 +3387,7 @@ function natAsk(o,on,multi){const id=++natCbN;natCbs.set(id,{on,multi});natPost(
 function natB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 // pemutar asli: file yang codec-nya sudah tercatat tidak didukung browser, atau semua video kalau "Selalu pakai pemutar asli"
 function natWant(e){if(!natOn()||!e||e.yt||e.aud)return false;if(natAlways)return true;const c=CD[e.id];if(!c||c.v!==CDV)return false;const b=cdBad(c);return b.v.length+b.a.length>0}
-function natItem(s,e,at){return{src:location.origin+dimg(e.id),title:s.eps.length===1?s.title:`${epLb(e)} · ${s.title}`,ep:e.id,at:Math.max(0,at||0),rate,subs:!!subOn,look:picLv(),files:natSubs(e),sst:{sz:subSt.sz,bg:subSt.bg,pos:subSt.pos,cl:subSt.cl},skip:natSkip(s,e)}}
+function natItem(s,e,at){return{src:location.origin+dimg(e.id),title:s.eps.length===1?s.title:`${epLb(e)} · ${s.title}`,ep:e.id,at:Math.max(0,at||0),rate,subs:!!subOn,look:picLv(),hdr:!!hdrWant,files:natSubs(e),sst:{sz:subSt.sz,bg:subSt.bg,pos:subSt.pos,cl:subSt.cl},skip:natSkip(s,e)}}
 // penanda intro/rekap/outro untuk pemutar aplikasi (APK 2.5+): tanda buatanmu, data AniSkip, lalu izin menebak (g). Panjang video dicek di aplikasi
 function natSkip(s,e){const mal=alOf(s)?.mal,n=mal&&askEp(s,e),c=n?ASK[mal+':'+n]:null,im=intro[s.id];return{im:im?{s:im.s,e:im.e}:null,r:(c?.r||[]).filter(x=>x.e>x.s),g:!s.wide&&!MOVIE_CATS.includes((s.cat||'').trim().toLowerCase()),one:s.eps.length===1}}
 // data AniSkip belum ada saat mulai: diambil lalu disusulkan ke pemutar aplikasi, sekalian untuk episode berikutnya
@@ -3426,6 +3426,7 @@ cb(id,o){const c=natCbs.get(id);if(!c)return;if(!c.multi||!o||!o.ok||o.installin
 prog(id,t,d,end){if(!id||!(d>0))return;prog[id]={t,d,at:Date.now(),done:!!end||t>d*.93};sv('lk2_prog',prog);syncSoon();natContPush();if(prog[id].done)natSmartSoon()},
 next(id){const[s,e]=epById(id);if(!s||!e)return null;const n=epNext(s,e);if(!n||n.yt||n.aud)return null;natCur={s,e:n};natSkipSoon(s,n);return natItem(s,n,0)},
 // gaya subtitel diubah di pemutar aplikasi: dipakai juga di pemutar web
+hdr(on){hdrWant=!!on;sv('lk2_hdr',hdrWant)},
 sst(o){for(const[k,v]of Object.entries({sz:['s','m','l','xl'],bg:['sh','semi','blk'],pos:['n','up'],cl:['w','y','c','g']}))if(v.includes(o?.[k]))subSt[k]=o[k];sv('lk2_subst',subSt);applySubSt()},
 natClosed(){natCur=null;natSmartSoon();try{syncPush()}catch(x){}renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw();setTimeout(()=>thRun(),3000)},
 hidden(){if($('player').classList.contains('on')&&!V.paused)V.pause()},
