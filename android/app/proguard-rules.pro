@@ -7,7 +7,6 @@
 -dontwarn org.checkerframework.**
 
 # konfigurasi R8 gabungan (untuk diperiksa di CI)
--printconfiguration build/outputs/r8-gabungan.txt
 
 # libass membaca isi MatroskaExtractor lewat refleksi
 -keep class androidx.media3.extractor.mkv.MatroskaExtractor { *; }
