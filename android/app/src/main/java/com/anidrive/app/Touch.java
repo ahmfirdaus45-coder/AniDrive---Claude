@@ -100,7 +100,17 @@ final class Touch extends GestureDetector.SimpleOnGestureListener implements Vie
     private float brightness() {
         float b = act.getWindow().getAttributes().screenBrightness;
         if (b >= 0) return b;
-        try { return Math.min(1, Settings.System.getInt(act.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS) / 255f); }
+        // sebagian HP (mis. Xiaomi) memakai skala lebih dari 255 (1023/2047/4095): dulu geseran pertama langsung melompat ke 100%
+        try {
+            int raw = Settings.System.getInt(act.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS), max = 255;
+            try {
+                android.content.res.Resources r = android.content.res.Resources.getSystem();
+                int id = r.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android");
+                if (id != 0) max = Math.max(max, r.getInteger(id));
+            } catch (Exception ignored) {}
+            if (raw > max) max = raw <= 1023 ? 1023 : raw <= 2047 ? 2047 : 4095;
+            return Math.min(1, raw / (float) max);
+        }
         catch (Exception e) { return .5f; }
     }
 }

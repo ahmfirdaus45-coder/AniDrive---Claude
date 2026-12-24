@@ -45,7 +45,10 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.source.LoadEventInfo;
+import androidx.media3.exoplayer.source.MediaLoadData;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.session.MediaSession;
 import androidx.media3.ui.CaptionStyleCompat;
@@ -98,6 +101,8 @@ public class PlayerActivity extends AppCompatActivity {
     private JSONObject item;
     /** Subtitel terpisah gagal dimuat: dicoba sekali lagi tanpa subtitel itu supaya videonya tetap jalan. */
     private boolean noSubs;
+    /** Ada berkas subtitel terpisah yang gagal dimuat (alamatnya bukan alamat video) sejak episode ini dimulai. */
+    private boolean subFail;
     /** Penanda intro/rekap/outro, dan jenis yang sudah dilewati di episode ini. */
     private JSONObject skip;
     private int skipUsed;
@@ -171,6 +176,12 @@ public class PlayerActivity extends AppCompatActivity {
                 .build();
         ses = new MediaSession.Builder(this, player).setId("ani-" + System.nanoTime()).build();
         pv.setPlayer(player);
+        player.addAnalyticsListener(new AnalyticsListener() {
+            @Override public void onLoadError(AnalyticsListener.EventTime t, LoadEventInfo info, MediaLoadData data, java.io.IOException err, boolean canceled) {
+                if (canceled || info == null || info.uri == null || src == null) return;
+                if (!info.uri.equals(PumpSource.wrap(src))) subFail = true;
+            }
+        });
         player.addListener(new Player.Listener() {
             @Override public void onPlaybackStateChanged(int st) {
                 if (st == Player.STATE_ENDED && !ended) { ended = true; save(true); next(); }
@@ -202,13 +213,17 @@ public class PlayerActivity extends AppCompatActivity {
                 boolean net = e.errorCode >= 2000 && e.errorCode < 3000 && !why.contains("HTTP 404") && !why.contains("HTTP 416");
                 if (System.currentTimeMillis() - okAt > 60_000 && okAt > 0) tries = 0;
                 okAt = 0;
-                if (net && tries < (noSubs || item == null || item.optJSONArray("files") == null ? 5 : 2)) {
+                // natSubs() selalu mengirim daftar (bisa kosong), jadi yang dihitung isinya, bukan ada tidaknya
+                JSONArray fs = item == null ? null : item.optJSONArray("files");
+                boolean hasSubs = !noSubs && fs != null && fs.length() > 0;
+                if (net && tries < (hasSubs && subFail ? 2 : 5)) {
                     say("Menyambung lagi…");
                     h.removeCallbacks(again);
                     h.postDelayed(again, 700L << tries++);
                     return;
                 }
-                if (!noSubs && item != null && item.optJSONArray("files") != null && item.optJSONArray("files").length() > 0) {
+                // hanya kalau yang gagal memang berkas subtitelnya; video 404 atau codec tidak didukung tetap tampil sebagai galat
+                if (hasSubs && subFail) {
                     noSubs = true;
                     long at = player.getCurrentPosition();
                     player.setMediaItem(media(item), at);
@@ -239,6 +254,7 @@ public class PlayerActivity extends AppCompatActivity {
             setIntent(new android.content.Intent(getIntent()).putExtra("item", json));
             item = m;
             noSubs = false;
+            subFail = false;
             hdr = false;
             look = m.optInt("look", 0);
             wantUp = m.optBoolean("hdr", false);
@@ -493,6 +509,8 @@ public class PlayerActivity extends AppCompatActivity {
         v.setShowNextButton(false);
         v.setShowPreviousButton(false);
         v.setKeepScreenOn(true);
+        // permukaan diganti saat jendela kecil (mis. video ternyata HDR): tombol pemutar jangan ikut muncul di jendela kecil
+        if (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode()) v.setUseController(false);
         v.setOnTouchListener(new Touch(this, host));
         v.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) vis -> {
             ctl = vis == View.VISIBLE;

@@ -356,7 +356,9 @@ test('cubit zoom YouTube: ikut jari, menempel ke pas/isi layar, subtitle tidak t
   const h = html();
   assert.match(h, /\.ytin\{[^}]*transform-origin:50% var\(--yto,50%\)/);
   assert.match(h, /\.ytin\.pinch\{transition:none\}/);
-  assert.match(h, /'Zoom untuk mengisi layar':'Ukuran asli'/);
+  // tulisan zoom tidak ditampilkan lagi (Iyos 24 Des), fungsi zoom tetap
+  assert.doesNotMatch(h, /Zoom untuk mengisi layar/);
+  assert.match(h, /function setZoom\(on\)\{ytZoomVars\(\);\$\('player'\)\.classList\.toggle\('zoom',on\)\}/);
   assert.match(h, /addEventListener\('touchcancel',pinchEnd/);
   // kontrol YouTube tetap disembunyikan
   assert.match(h, /controls:0/);

@@ -111,7 +111,7 @@ body.clipon header{display:none}body.clipon .tabs{background:#1f1c23e6}
 .cinfo .meta{color:#fff;font-weight:600;font-size:14px;margin-bottom:10px}
 .cprog{height:3px;border-radius:2px;background:#ffffff40;overflow:hidden}.cprog i{display:block;height:100%;width:0;background:#fff}
 .cpos{position:absolute;right:12px;z-index:3;bottom:calc(80px + var(--sb));width:68px;height:68px;border-radius:50%;overflow:hidden;border:2px solid #fff;padding:0;background:var(--card)}.cpos img,.cpos .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cpos .ph{padding:0}
-.cpaused{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;background:#0008;display:none;place-items:center;pointer-events:none}.cpaused svg{width:40px;height:40px;fill:#fff}.cl.paused .cpaused{display:grid}
+.cpaused{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;background:#0008;display:none;place-items:center;pointer-events:none}.cpaused svg{width:40px;height:40px;fill:#fff}.cl.paused .cpaused{display:grid}/* trailer & Shorts YouTube sudah punya ikon putar sendiri di tengah videonya (Iyos 24 Des: ikon dobel, "yg bawah APUS aja") */.cl.ctr .cpaused,.cl.ctr.paused .cpaused{display:none}
 .cempty{color:var(--mute);text-align:center;padding:40vh 24px 0}
 .kp{position:relative;margin:18px var(--gx) 10px;border-radius:16px;overflow:hidden;min-height:clamp(240px,62vw,340px);display:flex;align-items:center;background:var(--card)}
 img[data-bad]{visibility:hidden}.kp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s}.kp img.on{opacity:1}
@@ -884,7 +884,7 @@ const base=n=>n.replace(/\.\w{2,5}\s*$/,'').trim().toLowerCase();
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ---------- catatan untuk "Laporkan bug" ----------
 // Hanya di HP ini, tidak dikirim ke mana pun. Alamat web dipotong jadi nama situsnya, deretan huruf/angka panjang (kunci, token) disensor.
-const lgSafe=t=>String(t??'').replace(/(?:https?|blob|data):[^\s"')]+/g,u=>{try{const x=new URL(u);return x.host?'['+x.host+']':'['+x.protocol+']'}catch(e){return'[tautan]'}}).replace(/[A-Za-z0-9_\-+/=]{24,}/g,'[disensor]').replace(/\b\+?\d{9,}\b/g,'[nomor]').replace(/\s+/g,' ').slice(0,220);
+const lgSafe=t=>String(t??'').replace(/(?:https?|blob|data):[^\s"')]+/g,u=>{try{const x=new URL(u);return x.host?'['+x.host+']':'['+x.protocol+']'}catch(e){return'[tautan]'}}).replace(/[A-Za-z0-9_\-+/=]{24,}/g,'[disensor]').replace(/(?<![\w+])\+?\d{9,}\b/g,'[nomor]').replace(/\s+/g,' ').slice(0,220);
 const LG=[],lgT=()=>new Date().toTimeString().slice(0,8);function lgAdd(k,t){t=lgSafe(t);if(!t)return;const p=LG[LG.length-1];if(p&&p.k===k&&p.t===t){p.n++;p.w=lgT();return}LG.push({k,t,w:lgT(),n:1});if(LG.length>40)LG.shift()}
 addEventListener('error',e=>{if(e.message)lgAdd('galat',e.message+(e.lineno?` (baris ${e.lineno}:${e.colno})`:''))});addEventListener('unhandledrejection',e=>lgAdd('galat',e.reason?.message||e.reason));
 // Data tersimpan yang bentuknya salah (rusak, atau dari versi lain) dianggap tidak ada, supaya app tetap terbuka
@@ -1967,7 +1967,8 @@ const pzScale=(r,b,k)=>{const s=b*r;return s>k?Math.min(k+.15,k+(s-k)*.3):s<1?Ma
 function ytCcOn(){try{const t=YP?.getOption?.('captions','track');return !!(t&&t.languageCode)}catch(x){return false}}
 function ytZoomVars(){const b=$('vbox'),w=b.offsetWidth,h=b.offsetHeight,p=$('player');p.style.setProperty('--ytz',ytFill(w,h).toFixed(3));p.style.setProperty('--yto',ytOrg(w,h,ytCcOn())+'%')}
 addEventListener('resize',()=>{const p=$('player');if(p.classList.contains('ytm')&&p.classList.contains('zoom'))setTimeout(ytZoomVars,80)});
-function setZoom(on){ytZoomVars();$('player').classList.toggle('zoom',on);const z=$('pzi');z.textContent=on?'Zoom untuk mengisi layar':'Ukuran asli';z.classList.add('on');clearTimeout(z._t);z._t=setTimeout(()=>z.classList.remove('on'),1300)}
+// 24 Des Iyos: "APUS aja notifikasi itu": cubit layar tidak lagi memunculkan tulisan pemberitahuan zoom
+function setZoom(on){ytZoomVars();$('player').classList.toggle('zoom',on)}
 $('vbox').addEventListener('touchstart',e=>{const p=$('player');if(e.touches.length===2&&p.classList.contains('land')&&!p.classList.contains('locked')){pz={d:tdist(e.touches)||1,done:false,r:1};pinchAt=Date.now();
 const el=p.classList.contains('ytm')&&$('ytbox').querySelector('.ytin');if(el){ytZoomVars();const b=$('vbox'),on=p.classList.contains('zoom'),k=ytFill(b.offsetWidth,b.offsetHeight);Object.assign(pz,{el,on,k,b:on?k:1})}}},{passive:true});
 $('vbox').addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const r=tdist(e.touches)/pz.d;
