@@ -97,7 +97,7 @@ object Nv {
             f.addView(t, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
             val s = SubtitleView(a)
             f.addView(s, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
-            tv = t; subs = s
+            tv = t; subs = s; filterK = ""
             box = f
         }
         (b.parent as? FrameLayout)?.removeView(b)
@@ -373,14 +373,20 @@ object Nv {
         val r = root ?: return
         val w = Web.view
         val show = vis && player != null
-        if (show) {
-            r.setBackgroundColor(bg)
-            w?.setBackgroundColor(Color.TRANSPARENT)
-        } else {
-            w?.setBackgroundColor(0xFF0F0C14.toInt())
-            r.setBackgroundColor(0xFF0F0C14.toInt())
+        // warna latar diubah hanya kalau berubah: tiap panggilan membuat WebView menyusun ulang lapisannya
+        val k = (if (show) 1L shl 32 else 0L) or (bg.toLong() and 0xFFFFFFFFL) or (System.identityHashCode(w).toLong() shl 33)
+        if (k != bgK) {
+            bgK = k
+            if (show) {
+                r.setBackgroundColor(bg)
+                w?.setBackgroundColor(Color.TRANSPARENT)
+            } else {
+                w?.setBackgroundColor(0xFF0F0C14.toInt())
+                r.setBackgroundColor(0xFF0F0C14.toInt())
+            }
         }
-        b.visibility = if (show) View.VISIBLE else View.GONE
+        val vv = if (show) View.VISIBLE else View.GONE
+        if (b.visibility != vv) b.visibility = vv
         if (!show) return
         val lp = b.layoutParams as FrameLayout.LayoutParams
         val bw: Int; val bh: Int
@@ -407,12 +413,19 @@ object Nv {
     }
 
     /** Filter warna yang sama dengan pemutar web (vivid selalu aktif, kecerahan dari geser kiri): brightness/saturate/contrast. */
+    private var filterK = ""
+    private var bgK = 0L
+
     private fun filter(css: String) {
         val t = tv ?: return
         fun num(k: String): Float? = Regex("$k\\(([\\d.]+)\\)").find(css)?.groupValues?.get(1)?.toFloatOrNull()
         val br = num("brightness") ?: 1f
         val sa = num("saturate") ?: 1f
         val co = num("contrast") ?: 1f
+        // lapisan GPU hanya dibuat ulang kalau nilainya berubah (gaya <video> berubah sering)
+        val k = "$br|$sa|$co"
+        if (k == filterK) return
+        filterK = k
         if (br == 1f && sa == 1f && co == 1f) { t.setLayerType(View.LAYER_TYPE_NONE, null); return }
         val m = ColorMatrix()
         m.setSaturation(sa)
