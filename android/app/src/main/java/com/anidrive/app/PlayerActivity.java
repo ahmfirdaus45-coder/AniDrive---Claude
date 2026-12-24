@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -45,7 +46,9 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.SubtitleView;
 import androidx.mediarouter.app.MediaRouteButton;
 
 import com.google.android.gms.cast.MediaInfo;
@@ -70,6 +73,7 @@ import java.util.List;
 @UnstableApi
 public class PlayerActivity extends AppCompatActivity {
     static volatile boolean open;
+    private static PlayerActivity self;
     private ExoPlayer player;
     private PlayerView pv;
     private TextView title, msg;
@@ -86,6 +90,21 @@ public class PlayerActivity extends AppCompatActivity {
     private JSONObject item;
     /** Subtitel terpisah gagal dimuat: dicoba sekali lagi tanpa subtitel itu supaya videonya tetap jalan. */
     private boolean noSubs;
+    /** Penanda intro/rekap/outro, dan jenis yang sudah dilewati di episode ini. */
+    private JSONObject skip;
+    private int skipUsed;
+    private SkipMarks.Hit hit;
+    private long hitAt;
+    private TextView skipBtn, hud;
+    private LinearLayout subBox;
+    private boolean ctl = true;
+    private float rate0 = 1;
+    /** Gaya subtitel, pilihannya sama dengan pemutar web: sz s/m/l/xl, bg sh/semi/blk, pos n/up, cl w/y/c/g. */
+    private JSONObject sst = new JSONObject();
+    private final Runnable hudOff = () -> hud.setVisibility(View.GONE);
+    private final Runnable watch = new Runnable() {
+        @Override public void run() { skipTick(); h.postDelayed(this, 500); }
+    };
     private final SessionManagerListener<CastSession> castL = new SessionManagerListener<CastSession>() {
         @Override public void onSessionStarted(CastSession s, String id) { castStart(s); }
         @Override public void onSessionResumed(CastSession s, boolean b) { castStart(s); }
@@ -108,6 +127,7 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         open = true;
+        self = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28)
             getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -164,6 +184,7 @@ public class PlayerActivity extends AppCompatActivity {
         });
         load(getIntent().getStringExtra("item"));
         h.postDelayed(tick, 5000);
+        h.postDelayed(watch, 1000);
     }
 
     private void load(String json) {
@@ -179,6 +200,11 @@ public class PlayerActivity extends AppCompatActivity {
             noSubs = false;
             hdr = false;
             look = m.optInt("look", 0);
+            skip = m.optJSONObject("skip");
+            skipUsed = 0;
+            hit = null;
+            skipBtn.setVisibility(View.GONE);
+            if (m.optJSONObject("sst") != null) sst = m.optJSONObject("sst");
             dress();
             TrackSelectionParameters.Builder tp = player.getTrackSelectionParameters().buildUpon();
             if (m.optBoolean("subs", true))
@@ -232,6 +258,7 @@ public class PlayerActivity extends AppCompatActivity {
             root.addView(n, 0, new FrameLayout.LayoutParams(-1, -1));
             pv = n;
         }
+        subLook();
         View v = pv.getVideoSurfaceView();
         if (!(v instanceof TextureView)) return;
         float s = look > 1 ? 1.6f : 1.4f, c = look > 1 ? 1.18f : 1.12f, t = (0.5f - 0.5f * c) * 255f;
@@ -243,14 +270,153 @@ public class PlayerActivity extends AppCompatActivity {
         v.setLayerType(View.LAYER_TYPE_HARDWARE, p);
     }
 
+    private final Touch.Host host = new Touch.Host() {
+        @Override public void tap() {
+            if (subBox != null && subBox.getVisibility() == View.VISIBLE) { subBox.setVisibility(View.GONE); return; }
+            pv.performClick();
+        }
+        @Override public void doubleTap(int side) {
+            if (side == 0) { if (player.isPlaying()) player.pause(); else player.play(); return; }
+            if (side < 0) player.seekBack(); else player.seekForward();
+            say(side < 0 ? "−10 detik" : "+10 detik");
+        }
+        @Override public void hold(boolean on) {
+            if (player == null) return;
+            if (on) { rate0 = player.getPlaybackParameters().speed; player.setPlaybackSpeed(2); say("2x"); }
+            else player.setPlaybackSpeed(rate0);
+        }
+        @Override public void hud(String t) { say(t); }
+    };
+
+    private void say(String t) {
+        hud.setText(t);
+        hud.setVisibility(View.VISIBLE);
+        h.removeCallbacks(hudOff);
+        h.postDelayed(hudOff, 800);
+    }
+
+    /** Data AniSkip datang sesudah video mulai (diambil halaman dari internet). */
+    static void skipMarks(String ep, JSONObject m) {
+        PlayerActivity a = self;
+        if (a != null && m != null && ep.equals(a.ep)) a.skip = m;
+    }
+
+    private boolean pip() { return Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode(); }
+
+    /** Tombol lewati: 8 detik pertama sejak bagiannya mulai, sesudah itu hanya bersama kontrol pemutar. */
+    private void skipTick() {
+        if (player == null) return;
+        long d = player.getDuration();
+        SkipMarks.Hit n = d == C.TIME_UNSET || castSes != null || pip() ? null : SkipMarks.at(skip, player.getCurrentPosition() / 1000.0, d / 1000.0, skipUsed);
+        if (n != null && (hit == null || hit.kind != n.kind)) hitAt = System.currentTimeMillis();
+        hit = n;
+        boolean on = n != null && (ctl || System.currentTimeMillis() - hitAt < 8000);
+        if (on) skipBtn.setText(n.label);
+        skipBtn.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    private void skipGo() {
+        SkipMarks.Hit n = hit;
+        if (n == null || player == null) return;
+        skipUsed |= n.kind;
+        hit = null;
+        skipBtn.setVisibility(View.GONE);
+        long d = player.getDuration(), to = (long) (n.to * 1000);
+        if (n.kind == SkipMarks.ED && to >= d - 3000) {
+            // outro sampai ujung video: anggap selesai, langsung ke episode berikutnya
+            if (ended) return;
+            ended = true;
+            player.pause();
+            save(true);
+            next();
+            return;
+        }
+        player.seekTo(Math.min(d - 1000, to));
+    }
+
+    private void subLook() {
+        SubtitleView v = pv == null ? null : pv.getSubtitleView();
+        if (v == null) return;
+        String sz = sst.optString("sz", "m"), bg = sst.optString("bg", "sh"), cl = sst.optString("cl", "w");
+        int fg = "y".equals(cl) ? 0xFFFFE14D : "c".equals(cl) ? 0xFF7FE7FF : "g".equals(cl) ? 0xFFA6FF8F : Color.WHITE;
+        int back = "blk".equals(bg) ? Color.BLACK : "semi".equals(bg) ? 0x8C000000 : Color.TRANSPARENT;
+        v.setStyle(new CaptionStyleCompat(fg, back, Color.TRANSPARENT,
+                back == Color.TRANSPARENT ? CaptionStyleCompat.EDGE_TYPE_OUTLINE : CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK, null));
+        // warna putih = biarkan warna bawaan file (tanda, judul lagu); warna lain dipaksakan ke semua baris
+        v.setApplyEmbeddedStyles("w".equals(cl));
+        v.setApplyEmbeddedFontSizes(false);
+        v.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * ("s".equals(sz) ? .8f : "l".equals(sz) ? 1.25f : "xl".equals(sz) ? 1.55f : 1));
+        v.setBottomPaddingFraction("up".equals(sst.optString("pos")) ? .18f : .08f);
+    }
+
+    /** Panel kecil di kanan: ukuran, posisi, latar, warna. Langsung terlihat, disimpan, dan dipakai juga di pemutar web. */
+    private void subPanel() {
+        if (subBox.getVisibility() == View.VISIBLE) { subBox.setVisibility(View.GONE); return; }
+        drawSub();
+        subBox.setVisibility(View.VISIBLE);
+        pv.hideController();
+    }
+
+    private void drawSub() {
+        subBox.removeAllViews();
+        TextView t = new TextView(this);
+        t.setText("Gaya subtitel");
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        subBox.addView(t);
+        subRow("sz", "m", "s", "Kecil", "m", "Sedang", "l", "Besar", "xl", "Ekstra");
+        subRow("pos", "n", "n", "Bawah", "up", "Lebih atas");
+        subRow("bg", "sh", "sh", "Bayangan", "semi", "Tipis", "blk", "Hitam");
+        subRow("cl", "w", "w", "Putih", "y", "Kuning", "c", "Biru", "g", "Hijau");
+    }
+
+    private void subRow(String key, String def, String... o) {
+        LinearLayout r = new LinearLayout(this);
+        for (int i = 0; i < o.length; i += 2) {
+            final String v = o[i];
+            boolean on = v.equals(sst.optString(key, def));
+            TextView c = new TextView(this);
+            c.setText(o[i + 1]);
+            c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            c.setGravity(Gravity.CENTER);
+            c.setMinHeight(dp(40));
+            c.setPadding(dp(13), 0, dp(13), 0);
+            c.setTextColor(on ? Color.BLACK : Color.WHITE);
+            c.setBackground(pill(on ? Color.WHITE : 0x33FFFFFF));
+            c.setSelected(on);
+            c.setOnClickListener(x -> {
+                try { sst.put(key, v); } catch (Exception ignored) {}
+                subLook();
+                Web.call("sst", sst.toString());
+                drawSub();
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.rightMargin = dp(8);
+            r.addView(c, p);
+        }
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.topMargin = dp(10);
+        subBox.addView(r, p);
+    }
+
+    private GradientDrawable pill(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(24));
+        return g;
+    }
+
     private PlayerView makePv(boolean tex) {
         PlayerView v = (PlayerView) getLayoutInflater().inflate(tex ? R.layout.pv_texture : R.layout.pv_surface, root, false);
         v.setShowSubtitleButton(true);
         v.setShowNextButton(false);
         v.setShowPreviousButton(false);
         v.setKeepScreenOn(true);
+        v.setOnTouchListener(new Touch(this, host));
         v.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) vis -> {
+            ctl = vis == View.VISIBLE;
             if (bar != null) bar.setVisibility(vis);
+            if (skipBtn != null) skipTick();
             if (vis != View.VISIBLE) immersive();
         });
         return v;
@@ -326,6 +492,16 @@ public class PlayerActivity extends AppCompatActivity {
         shot.setPadding(dp(12), 0, dp(12), 0);
         shot.setContentDescription("Tangkap layar adegan");
         shot.setOnClickListener(v -> shot());
+        TextView aa = new TextView(this);
+        aa.setText("Aa");
+        aa.setTextColor(Color.WHITE);
+        aa.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        aa.setGravity(Gravity.CENTER);
+        aa.setMinWidth(dp(44));
+        aa.setMinHeight(dp(44));
+        aa.setContentDescription("Gaya subtitel");
+        aa.setOnClickListener(v -> subPanel());
+        bar.addView(aa);
         bar.addView(shot);
         try {
             cast = CastContext.getSharedInstance(this);
@@ -337,6 +513,39 @@ public class PlayerActivity extends AppCompatActivity {
             cast = null; // HP tanpa Layanan Google Play: cast tidak tersedia
         }
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        skipBtn = new TextView(this);
+        skipBtn.setTextColor(Color.BLACK);
+        skipBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        skipBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        skipBtn.setGravity(Gravity.CENTER);
+        skipBtn.setMinHeight(dp(48));
+        skipBtn.setPadding(dp(22), 0, dp(22), 0);
+        skipBtn.setBackground(pill(Color.WHITE));
+        skipBtn.setVisibility(View.GONE);
+        skipBtn.setOnClickListener(v -> skipGo());
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        sp.setMargins(0, 0, dp(32), dp(104));
+        root.addView(skipBtn, sp);
+        hud = new TextView(this);
+        hud.setTextColor(Color.WHITE);
+        hud.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        hud.setPadding(dp(20), dp(10), dp(20), dp(10));
+        hud.setBackground(pill(0xB3000000));
+        hud.setVisibility(View.GONE);
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        hp.topMargin = dp(64);
+        root.addView(hud, hp);
+        subBox = new LinearLayout(this);
+        subBox.setOrientation(LinearLayout.VERTICAL);
+        subBox.setPadding(dp(20), dp(16), dp(12), dp(18));
+        GradientDrawable sb = pill(0xE61A1720);
+        sb.setCornerRadius(dp(20));
+        subBox.setBackground(sb);
+        subBox.setClickable(true);
+        subBox.setVisibility(View.GONE);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        bp.setMargins(dp(12), dp(16), dp(16), 0);
+        root.addView(subBox, bp);
         errBox = new LinearLayout(this);
         errBox.setOrientation(LinearLayout.VERTICAL);
         errBox.setGravity(Gravity.CENTER);
@@ -473,6 +682,8 @@ public class PlayerActivity extends AppCompatActivity {
         super.onPictureInPictureModeChanged(pip, c);
         pv.setUseController(!pip);
         bar.setVisibility(pip ? View.GONE : View.VISIBLE);
+        if (pip) { hud.setVisibility(View.GONE); subBox.setVisibility(View.GONE); }
+        skipTick();
     }
 
     @Override
@@ -494,7 +705,8 @@ public class PlayerActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        h.removeCallbacks(tick);
+        h.removeCallbacksAndMessages(null);
+        if (self == this) self = null;
         save(true);
         if (cast != null) {
             cast.getSessionManager().removeSessionManagerListener(castL, CastSession.class);
