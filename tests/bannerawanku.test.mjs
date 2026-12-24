@@ -39,12 +39,12 @@ test('folder Banner di dalam AniDrive didahulukan; folder di sampah diabaikan; t
   assert.equal(bannerOf(buildIndex([msg({ id: 'ad2', k: 'd', n: 'AniDrive', p: 'root' })]), 'ad2'), null);
 });
 
-test('halaman memakai banner Awanku sebelum banner Google, worker baru ?v=19', () => {
+test('halaman memakai banner Awanku sebelum banner Google, worker baru ?v=20', () => {
   const h = html();
   assert.match(h, /if\(aw&&!bnF&&AWK\?\.bn\?\.length\)BN=AWK\.bn\.slice\(\);else if\(bnF\|\|!aw\|\|token\)BN=/);
   assert.match(h, /if\(x\.banner\)\{awBn=x\.banner\.f;/);
   assert.match(h, /if\(isAwk\(\)&&awBn\)known\.add\('awk_'\+awBn\)/);
-  assert.match(h, /new Worker\('\/tg-worker\.js\?v=19'\)/);
+  assert.match(h, /new Worker\('\/tg-worker\.js\?v=20'\)/);
   assert.match(read('tgsrc/worker.js'), /return \{ root: \{ id: root\.id, n: root\.meta\.n \}, items: list, pts: p, n, data, banner \}/);
   assert.match(read('tg-worker.js'), /banner/);
 });

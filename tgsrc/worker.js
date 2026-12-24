@@ -407,13 +407,16 @@ async function readRange({ g, start, end }) {
 }
 /**
  * Pemanasan sebelum tombol putar ditekan (halaman judul dibuka): data file, sambungan ke server file, 1 MB pertama, dan
- * ujung file (daftar posisi MKV/MP4) disiapkan, jadi pemutar tidak mulai dari nol. Maks. 2 MB; galat diabaikan.
+ * ujung file (daftar posisi MKV/MP4) disiapkan, jadi pemutar tidak mulai dari nol. Maks. 3 potongan; galat diabaikan.
  */
 async function warm({ g }) {
   const parts = await ensureDocs(g);
   const z = parts[parts.length - 1];
-  await chunk(parts[0].msgId, 0);
-  if (parts.length > 1 || z.size > CHUNK) await chunk(z.msgId, (z.size - 1) - ((z.size - 1) % CHUNK));
+  const end = (z.size - 1) - ((z.size - 1) % CHUNK), jobs = [chunk(parts[0].msgId, 0)];
+  if (parts.length > 1 || z.size > CHUNK) jobs.push(chunk(z.msgId, end));
+  // Potongan terakhir cuma sisa kecil: daftar isi MP4 (sampai ~1 MB) mulai di potongan sebelumnya, jadi itu disiapkan juga
+  if (z.size - end < CHUNK / 2 && end >= CHUNK * (parts.length > 1 ? 1 : 2)) jobs.push(chunk(z.msgId, end - CHUNK));
+  await Promise.all(jobs);
   return true;
 }
 async function thumb({ g, tm }) {
