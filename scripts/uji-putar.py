@@ -100,6 +100,10 @@ def js(x):
             return r.get('result', {}).get('value')
 
 
+ver = int(re.search(r'Chrome/(\d+)', js('navigator.userAgent') or 'Chrome/0')[1])
+if ver < 80:
+    print(f'DILEWATI putar: WebView {ver} di HP virtual ini terlalu lama untuk AniDrive (minimal 80)')
+    sys.exit(0)
 js('window.__b=[];window.__putus=false;0')
 b = base64.b64encode(open('/tmp/uji.mp4', 'rb').read()).decode()
 for i in range(0, len(b), 400000):
