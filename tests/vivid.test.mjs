@@ -42,3 +42,14 @@ test('batas frame terbuang 8%', () => {
 test('filter dipasang tiap episode mulai diputar', () => {
   assert.match(src, /curS=s;curE=e;brSet\(bright\);/);
 });
+
+test('elemen video hanya disembunyikan saat memutar YouTube', () => {
+  // 24 Des: potongan ".player.ytm" di depan #vid hilang, jadi semua video tak kelihatan (cuma cahaya ambient dan suara)
+  const css = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  let n = 0;
+  for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/display:none|visibility:hidden/.test(body)) continue;
+    for (const one of sel.split(',')) if (/#vid\s*$|\.vbox (>\s*)?video\s*$/.test(one)) { n++; assert.match(one, /\.player\.ytm /, one); }
+  }
+  assert.ok(n > 0);
+});
