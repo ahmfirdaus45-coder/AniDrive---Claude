@@ -258,6 +258,7 @@ def hijau(im):
 # pemutar aplikasi tadi sempat jadi jendela kecil (tugas sendiri): halaman AniDrive dibawa ke depan dulu
 sh(f'am start -n {P}/.MainActivity'); tunggu(lambda: ev('document.visibilityState') == 'visible', 15)
 cek(ev('document.visibilityState') == 'visible', 'ExoPlayer utama: halaman di depan', str(ev('document.visibilityState')))
+ev('ambOn=false;0')  # cahaya ambient diuji terpisah di akhir
 try:
     ev("play('awk_ujimp4',0);0")
     ok = tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>2'), 40)
@@ -285,6 +286,8 @@ try:
     cek(tunggu(lambda: ev("!nvA&&nvBad.has('awk_ujibad')"), 30), 'ExoPlayer gagal -> otomatis pemutar web', str(ev('[nvA,curE&&curE.id]')))
     ev('closeP();0'); time.sleep(2)
     cek(sh(f'pidof {P}').strip() == pid, 'ExoPlayer utama: aplikasi tetap hidup')
+    ev("ambOn=true;play('awk_ujimp4',3);0"); tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>4'), 30); time.sleep(4)
+    cek(ev('!!nvAmbImg') and sh(f'pidof {P}').strip() == pid, 'ExoPlayer utama: cahaya ambient dari gambar video', str(ev('[!!nvAmbImg,V.currentTime]')))
     # jendela kecil paling akhir: emulator tanpa GPU kadang ikut mati saat kembali dari jendela kecil (galat ColorBuffer emulator)
     ev("play('awk_ujimp4',5);0"); tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>6'), 30)
     print('   sebelum jendela kecil:', ev('JSON.stringify({nvA,s:NVS.s,p:NVS.p,t:V.currentTime})'))

@@ -2,6 +2,7 @@ package com.anidrive.app
 
 import android.app.PictureInPictureParams
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -231,6 +232,7 @@ object Nv {
         player?.clearMediaItems()
         playing = false
         ep = ""
+        ambLast = null
         if (hide) { vis = false; layout() }
     }
 
@@ -430,15 +432,23 @@ object Nv {
     }
 
     /** 32x18 piksel gambar saat ini untuk mode ambient halaman (RGBA, dibalas biner). */
+    private var ambBmp: Bitmap? = null
+    private var ambAt = 0L
+    private var ambLast: ByteArray? = null
+
+    /** Cahaya ambient: gambar video 32x18, diambil paling sering tiap 0,9 detik (membaca piksel dari GPU itu mahal). */
     private fun amb(id: Int) {
+        val now = SystemClock.elapsedRealtime()
+        ambLast?.let { if (now - ambAt < 900) { Web.reply(id, 1, 0.0, it); return } }
         val t = tv
-        val bmp = if (t != null && vw > 0) t.getBitmap(32, 18) else null
-        if (bmp == null) { Web.reply(id, 2, 404.0, "kosong".toByteArray()); return }
+        if (t == null || vw <= 0 || !t.isAvailable) { Web.reply(id, 2, 404.0, "kosong".toByteArray()); return }
+        val bmp = ambBmp ?: Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888).also { ambBmp = it }
+        try { t.getBitmap(bmp) } catch (e: Exception) { Web.reply(id, 2, 500.0, "gagal".toByteArray()); return }
         val px = IntArray(32 * 18)
         bmp.getPixels(px, 0, 32, 0, 0, 32, 18)
-        bmp.recycle()
         val out = ByteBuffer.allocate(px.size * 4)
         for (c in px) out.put((c shr 16 and 255).toByte()).put((c shr 8 and 255).toByte()).put((c and 255).toByte()).put(255.toByte())
+        ambAt = now; ambLast = out.array()
         Web.reply(id, 1, 0.0, out.array())
     }
 
