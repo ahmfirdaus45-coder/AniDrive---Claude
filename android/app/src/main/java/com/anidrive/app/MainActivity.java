@@ -41,6 +41,8 @@ public class MainActivity extends Activity {
         setContentView(root);
         boolean fresh = Web.view == null;
         root.addView(Web.attach(this, urlFrom(getIntent(), fresh)), new FrameLayout.LayoutParams(-1, -1));
+        // 3.0: ExoPlayer digambar di bawah halaman (tampilan pemutar tetap halaman)
+        try { Nv.attach(this, root); } catch (Throwable e) { android.util.Log.e("AniNv", "pemutar tak terpasang", e); }
         CheckJob.schedule(getApplicationContext());
         buildCover();
         if (fresh) waiting(); else cover.setVisibility(View.GONE);
@@ -145,7 +147,10 @@ public class MainActivity extends Activity {
             show("Tampilan AniDrive berhenti berulang kali.\nTutup aplikasi lain dulu, lalu coba lagi.");
             return;
         }
+        // halaman dimuat ulang: pemutar di bawahnya tak punya tombol lagi, dihentikan
+        Nv.stop(true);
         root.addView(Web.attach(this, Web.HOME), 0, new FrameLayout.LayoutParams(-1, -1));
+        Nv.below();
         waiting();
     }
 
@@ -253,10 +258,24 @@ public class MainActivity extends Activity {
         if (req == Chrome.PICK) Chrome.onPicked(code, data);
     }
 
+    /** Tombol Home saat video ExoPlayer diputar: lanjut di jendela kecil (Android 12+ masuk sendiri). */
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (android.os.Build.VERSION.SDK_INT >= 26 && android.os.Build.VERSION.SDK_INT < 31) Nv.enterPip();
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean on, android.content.res.Configuration c) {
+        super.onPictureInPictureModeChanged(on, c);
+        Nv.onPip(on);
+    }
+
     @Override
     protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
         if (net != null) try { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(net); } catch (Exception ignored) {}
+        Nv.detach(this);
         Web.detach(this);
         super.onDestroy();
     }

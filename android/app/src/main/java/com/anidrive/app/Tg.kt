@@ -96,6 +96,7 @@ object Tg {
         // sudah pernah tersambung: mesin dinyalakan bersama aplikasi, tidak menunggu halaman
         // pustaka mesinnya ~15 MB: dimuat di utas latar, layar pembuka tidak ikut menunggu
         if (p.getBoolean("on", true) && p.getBoolean("authed", false) && p.getInt("apiId", 0) > 0) scope.launch { start() }
+        else if (BuildConfig.UJI) selfTest()
     }
 
     @JvmStatic fun isReady() = ready
@@ -162,7 +163,8 @@ object Tg {
         if (src == null) return null
         // ?dl=1&n=... (tombol Download) boleh, gambar kecil (?th=1) lewat jalur lama
         val q = src.indexOf('?')
-        if (q >= 0 && Regex("[?&]th=").containsMatchIn(src.substring(q))) return null
+        // mkv=1: aliran untuk pemutar ExoPlayer di bawah halaman, lewat halaman supaya subtitel bawaan MKV ikut terbaca
+        if (q >= 0 && Regex("[?&](th|mkv)=").containsMatchIn(src.substring(q))) return null
         val path = if (q >= 0) src.substring(0, q) else src
         val i = path.indexOf("/drive/awk_")
         return if (i < 0) null else path.substring(i + 7).takeIf { Regex("awk_[\\w-]+").matches(it) }

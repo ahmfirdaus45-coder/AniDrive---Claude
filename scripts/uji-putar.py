@@ -109,7 +109,9 @@ if ver < 80:
 def muat():
     """Halaman dari repo ini dipasang di alamat yang sama (situs yang tayang bisa masih versi lama)."""
     global n
-    isi = base64.b64encode(open('index.html', 'rb').read()).decode()
+    # __ev: uji ExoPlayer utama membaca keadaan di dalam blok skrip utama
+    h = open('index.html', encoding='utf-8').read().replace('<script>\n{\n', '<script>\n{\nwindow.__ev=s=>eval(s);\n', 1)
+    isi = base64.b64encode(h.encode()).decode()
 
     def kirim(m, **p):
         global n
@@ -211,5 +213,77 @@ main_(at=55); time.sleep(14); foto('habis')
 cek(sh(f'pidof {P}').strip() == pid, 'video habis, aplikasi tetap hidup')
 sh('input keyevent KEYCODE_BACK'); time.sleep(2)
 cek(sh(f'pidof {P}').strip() == pid and pemutar() == 0, 'kembali menutup pemutar', f'{pemutar()} pemutar')
+
+# 8. 3.0: ExoPlayer sebagai pemutar utama di bawah tampilan pemutar halaman (MP4, SRT, MKV + ASS libass, cadangan)
+def ev(x):
+    return js('__ev(%s)' % json.dumps(x))
+
+
+subprocess.run('ffmpeg -v error -y -f lavfi -i color=c=0x203060:s=640x360:r=24 -f lavfi -i sine=f=330 -t 40 -c:v libx264 -preset veryfast '
+               '-pix_fmt yuv420p -g 48 -c:a aac -b:a 64k /tmp/biru.mp4', shell=True, check=True)
+open('/tmp/uji.ass', 'w').write(
+    '[Script Info]\nScriptType: v4.00+\nPlayResX: 640\nPlayResY: 360\n\n[V4+ Styles]\n'
+    'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, '
+    'ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
+    'Style: Default,Arial,64,&H0000FF00,&H0000FF00,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,2,0,8,10,10,20,1\n\n[Events]\n'
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+    'Dialogue: 0,0:00:00.00,0:00:40.00,Default,,0,0,0,,HIJAU ATAS\n')
+subprocess.run('ffmpeg -v error -y -i /tmp/biru.mp4 -i /tmp/uji.ass -map 0 -map 1 -c copy -c:s ass /tmp/uji.mkv', shell=True, check=True)
+srt2 = ('1\r\n0:00:00,5 --> 0:00:39,2\r\n{\\an8}Atas SRT\r\n\r\n2\r\n00:00:00,500 --> 00:00:39,000\r\nBawah SRT\r\n\r\n').encode('utf-16')
+js('window.__f={};0')
+for k, f in (('awk_ujimp4', '/tmp/uji.mp4'), ('awk_ujimkv', '/tmp/uji.mkv')):
+    b = base64.b64encode(open(f, 'rb').read()).decode()
+    js(f'__f[{json.dumps(k)}]=[];0')
+    for i in range(0, len(b), 400000):
+        js(f'__f[{json.dumps(k)}].push({json.dumps(b[i:i + 400000])});0')
+FAKE = r"""(()=>{const bin=s=>{s=atob(s);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const D={};for(const k in __f)D[k]=bin(__f[k].join(''));D.awk_ujisrt=bin(SRT);D.awk_ujibad=new Uint8Array(300000).map((x,i)=>(i*7919)&255);
+const F=window.fetch;window.fetch=function(a,o){const p=String(a?.url||a),m0=/\/drive\/(awk_uji\w+)/.exec(p),d=m0&&D[m0[1]];if(!d)return F.apply(this,arguments);
+const h=new Headers(o?.headers||a?.headers||{}),m=/bytes=(\d+)-(\d*)/.exec(h.get('Range')||'bytes=0-'),x=+m[1],y=m[2]?Math.min(+m[2],d.length-1):d.length-1;
+if(x>=d.length)return Promise.resolve(new Response(null,{status:416}));
+return Promise.resolve(new Response(d.slice(x,y+1),{status:206,headers:{'Content-Range':`bytes ${x}-${y}/${d.length}`,'Content-Length':String(y-x+1)}}))};return 1})()"""
+js(FAKE.replace('SRT', json.dumps(base64.b64encode(srt2).decode())))
+ev("AWM.awk_ujimp4={m:'video/mp4'};AWM.awk_ujimkv={m:'video/x-matroska'};S.push({id:'ujinv',title:'Uji ExoPlayer',cat:'Anime',cats:['Anime'],eps:["
+   "{id:'awk_ujimp4',name:'Episode 1',subs:[{id:'awk_ujisrt',fmt:'srt',label:'Indonesia'}]},{id:'awk_ujimkv',name:'Episode 2',fn:'Episode 2.mkv'},"
+   "{id:'awk_ujibad',name:'Episode 3'}]});0")
+
+
+def hijau(im):
+    if im is None:
+        return 0
+    w, h = im.size
+    return sum(1 for p in im.resize((w // 4, h // 4)).getdata() if p[1] > 170 and p[0] < 110 and p[2] < 110)
+
+
+try:
+    ev("play('awk_ujimp4',0);0")
+    ok = tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>2'), 40)
+    a = ev('V.currentTime'); time.sleep(4); z = ev('V.currentTime')
+    cek(ok and z - a > 2.5, 'ExoPlayer utama: MP4 jalan', f'{a} -> {z} dtk, nvA={ev("nvA")}')
+    im = foto('nv-mp4')
+    cek(ramai(im) > 8, 'ExoPlayer utama: gambar tampil di bawah halaman', f'{ramai(im)} warna')
+    q = ev("$('vcue').innerHTML") or ''
+    cek('Atas SRT' in q and 'Bawah SRT' in q and q.index('class="tp"') < q.index('Atas SRT') < q.index('Bawah SRT'),
+        'ExoPlayer utama: SRT UTF-16 (jam 1 digit, milidetik pendek, {\\an8} di atas)', q[:160])
+    ev('V.pause();0'); time.sleep(2); a = ev('V.currentTime'); time.sleep(2)
+    cek(ev('V.paused') and abs(ev('V.currentTime') - a) < .4, 'ExoPlayer utama: jeda dari tombol halaman')
+    ev('V.currentTime=30;V.play();0')
+    cek(tunggu(lambda: 30 < ev('V.currentTime') < 37 and not ev('V.seeking'), 15), 'ExoPlayer utama: geser waktu', str(ev('V.currentTime')))
+    sh('input keyevent KEYCODE_HOME'); time.sleep(4)
+    pip = 'pinned' in sh('dumpsys activity activities').lower(); a = ev('V.currentTime'); time.sleep(2); foto('nv-pip')
+    cek(pip and ev('V.currentTime') > a, 'ExoPlayer utama: jendela kecil tetap memutar', f'pip={pip}')
+    sh(f'am start -n {P}/.MainActivity'); time.sleep(3)
+    ev("play('awk_ujimkv',0);0")
+    ok = tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>1.5'), 40)
+    ev("MK.meta={tr:[{n:3,t:'ass',lang:'und'}]};MK.tr=3;MK.trOn=0;MK.key='';0"); time.sleep(5)
+    so = ev('nvSubOk'); im = foto('nv-ass'); hj = hijau(im)
+    cek(ok and so is True and hj > 30, 'ExoPlayer utama: MKV + ASS digambar libass (warna & posisi asli)',
+        f'subOk={so}, piksel hijau {hj}, asub={ev("$(String.fromCharCode(97,115,117,98)).childNodes.length")}')
+    ev("play('awk_ujibad',0);0")
+    cek(tunggu(lambda: ev("!nvA&&nvBad.has('awk_ujibad')"), 30), 'ExoPlayer gagal -> otomatis pemutar web', str(ev('[nvA,curE&&curE.id]')))
+    ev('closeP();0'); time.sleep(2)
+    cek(sh(f'pidof {P}').strip() == pid, 'ExoPlayer utama: aplikasi tetap hidup')
+except Exception as e:
+    cek(False, 'ExoPlayer utama: langkah uji', str(e)[:300])
 print('galat putar:', gagal)
 sys.exit(1 if gagal else 0)

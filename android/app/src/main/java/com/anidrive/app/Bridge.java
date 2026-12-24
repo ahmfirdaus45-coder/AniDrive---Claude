@@ -35,6 +35,7 @@ final class Bridge {
                 case "orient": orient(m.optString("m")); break;
                 case "shot": Shot.saveB64(m.optString("b64"), m.optString("name")); break;
                 case "tg": tg(m); break;
+                case "nv": Nv.INSTANCE.cmd(m); break;
                 case "tgr": {
                     org.json.JSONArray g = m.optJSONArray("g");
                     long[] a = new long[g == null ? 0 : g.length()];

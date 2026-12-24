@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {html, read} from './_util.mjs';
 const h = html();
-const glue = h.slice(h.indexOf('// ---- 3.0: mesin Telegram asli'), h.indexOf('window.__aniNat={'));
+const glue = h.slice(h.indexOf('// ---- 3.0: mesin Telegram asli'), h.indexOf('// ---- 3.0: ExoPlayer sebagai pemutar utama'));
 const flush = () => new Promise(r => setTimeout(r, 5));
 
 function env(over = {}) {

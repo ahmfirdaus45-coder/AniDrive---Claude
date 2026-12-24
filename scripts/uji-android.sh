@@ -34,7 +34,7 @@ adb shell input swipe 500 350 500 800 400; sleep 0.3; foto 7-kecerahan
 sleep 25; cek 8-pemutar-galat
 adb shell input keyevent KEYCODE_BACK; sleep 3; cek 9-kembali
 # 3b. video sungguhan
-T=520 timeout 520 python3 scripts/uji-putar.py || bad=1
+T=760 timeout 760 python3 scripts/uji-putar.py || bad=1
 buka; sleep 3; A=$(pid)
 # 4. ditinggal lalu dibuka lagi, layar diputar, sentuhan acak
 for i in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 1; buka; sleep 1; done; cek 10-bolak-balik
