@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Dipakai oleh .github/workflows/uji-android.yml. Gagal = aplikasi mati sendiri di salah satu langkah.
+set -u
+P=com.anidrive.app; O=hasil-uji; mkdir -p $O; bad=0
+adb root >/dev/null; adb wait-for-device; sleep 3
+adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk || exit 1
+foto(){ adb exec-out screencap -p > "$O/$1.png"; }
+pid(){ adb shell pidof $P | tr -d '\r'; }
+cek(){ local n; n=$(pid); if [ -n "$n" ] && [ "$n" = "${A:-$n}" ]; then echo "LOLOS $1 (pid $n)"; else echo "GAGAL $1 (pid '${A:-}' -> '$n')"; bad=1; fi; foto "$1"; A=$(pid); }
+buka(){ adb shell am start -n $P/.MainActivity >/dev/null; }
+adb logcat -c
+# 1. dibuka pertama kali tanpa internet: harus ada layar AniDrive sendiri, lalu pulih saat internet kembali
+adb shell svc wifi disable; adb shell svc data disable; sleep 4
+buka; sleep 12; A=$(pid); cek 1-tanpa-internet
+adb shell svc wifi enable; adb shell svc data enable; sleep 30; cek 2-internet-kembali
+# 2. mesin tampilan dimatikan paksa (seperti saat memori HP habis)
+for i in 1 2; do
+  R=$(adb shell "ps -A -o PID,NAME | grep -i 'webview.*sandboxed\|sandboxed_process'" | awk '{print $1}' | tr -d '\r')
+  echo "mesin tampilan: ${R:-tidak ketemu}"; [ -z "$R" ] && bad=1
+  for r in $R; do adb shell kill -9 "$r"; done; sleep 20; cek "3-mesin-mati-$i"
+done
+# 3. pemutar aplikasi dengan alamat yang tidak ada: menyambung lagi lalu menampilkan galat, tidak mati
+adb shell "am start -n $P/.PlayerActivity --es item '{\"t\":\"play\",\"src\":\"https://layarku-ani-drive.vercel.app/tidak-ada.mp4\",\"title\":\"Uji\",\"ep\":\"uji\",\"look\":1,\"hdr\":true}'" >/dev/null
+sleep 6; cek 4-pemutar
+W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); echo "layar $W"
+adb shell input tap 1100 500; sleep 1; foto 5-kontrol
+adb shell input swipe 1700 800 1700 350 400; sleep 0.3; foto 6-volume
+adb shell input swipe 500 350 500 800 400; sleep 0.3; foto 7-kecerahan
+sleep 25; cek 8-pemutar-galat
+adb shell input keyevent KEYCODE_BACK; sleep 3; cek 9-kembali
+# 4. ditinggal lalu dibuka lagi, layar diputar, sentuhan acak
+for i in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 1; buka; sleep 1; done; cek 10-bolak-balik
+adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 5 --throttle 60 -s 7 2500 > $O/monkey.txt 2>&1; tail -3 $O/monkey.txt
+grep -q "CRASH\|NOT RESPONDING\|aborted" $O/monkey.txt && { echo "GAGAL sentuhan acak"; bad=1; }
+buka; sleep 3; A=$(pid); cek 11-sesudah-acak
+adb logcat -d -v time > $O/logcat.txt
+grep -n "FATAL EXCEPTION\|ANR in $P\|Fatal signal" -A12 $O/logcat.txt | grep -v "^--$" | head -60 | tee $O/galat.txt
+grep -q "FATAL EXCEPTION\|ANR in $P" $O/galat.txt && bad=1
+echo "hasil: $bad"; exit $bad
