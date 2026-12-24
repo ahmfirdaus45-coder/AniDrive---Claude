@@ -34,8 +34,8 @@ test('tFit: tombol hanya muncul kalau judul terpotong', () => {
 
 test('sampul folder gagal dimuat -> sampul AniList (bukan untuk ASMR)', () => {
   const src = /const posterFb=[^\n]*/.exec(html)[0];
-  const f = new Function('isAsmr', 'alOf', src + '\nreturn posterFb;');
-  const fb = f((s) => !!s.aud, (s) => ({ p: 'https://s4.anilist.co/x.jpg' }));
+  const f = new Function('isAsmr', 'alOf', 'alCv', src + '\nreturn posterFb;');
+  const fb = f((s) => !!s.aud, (s) => ({ p: 'https://s4.anilist.co/x.jpg' }), () => '');
   assert.equal(fb({ cover: 'awk_1' }), 'https://s4.anilist.co/x.jpg');
   assert.equal(fb({ cover: 'awk_1', aud: 1 }), '');
   assert.equal(fb({}), '');

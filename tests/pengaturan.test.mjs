@@ -78,10 +78,13 @@ test('akun utama tetap membuka halaman pengaturan dan tombol kembali kembali ke 
   assert.match(fnSrc('closeModal'), /topNav\(\)\?\.t==='prefs'&&NS\[NS\.length-2\]\?\.t==='modal'\)history\.go\(-2\)/);
 });
 
-test('keluar akun tetap sama persis (alur login tidak diubah)', () => {
-  const f = fnSrc('logout');
-  for (const k of ["google.accounts.oauth2.revoke(token", "localStorage.removeItem('lk2_tok')", "localStorage.removeItem('lk2_signed')", "localStorage.removeItem('lk2_cache')", "localStorage.removeItem('lk2_hint')", "showScr('login')"])
-    assert.ok(f.includes(k), k);
+test('keluar akun: ditanya dulu, riwayat dikirim, sesi Telegram dicabut, semua kunci login dibuang', () => {
+  const f = html().slice(html().indexOf('async function logout(){')).split('\n// Muat ulang paksa')[0];
+  assert.match(f, /^async function logout\(\)\{if\(!confirm\(/);
+  assert.ok(f.indexOf('syncPush()') < f.indexOf("tgCall('logout')"));
+  assert.ok(f.includes('google.accounts.oauth2.revoke(token'));
+  for (const k of ['lk2_tgs', 'lk2_tgc', 'lk2_tok', 'lk2_signed', 'lk2_cache', 'lk2_hint', 'lk2_tglog']) assert.ok(f.includes(`'${k}'`), k);
+  assert.doesNotMatch(f, /'lk2_(prog|list|off)'/);
   assert.match(fnSrc('openAcct'), /\$\('logout'\)\.onclick=logout/);
   assert.match(fnSrc('openPrefs'), /\$\('pglogout'\)\.onclick=logout/);
 });

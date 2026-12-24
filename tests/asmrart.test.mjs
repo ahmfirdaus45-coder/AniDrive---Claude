@@ -80,7 +80,7 @@ test('mp3: sampul depan dari ID3 APIC (v2.3, v2.4) dan PIC (v2.2)', async () => 
 
 test('sampul bawaan dipakai di kartu, detail, pemutar dan layar kunci; disajikan service worker dari cache', async () => {
   const h = html();
-  assert.match(h, /posterSrc=\(s,w\)=>s\.cover\?thumbOr\(s\.cover,w===1\?1000:500\):artOf\(s\)\|\|/, 'cover.jpg tetap didahulukan, lalu sampul bawaan');
+  assert.match(h, /posterSrc=\(s,w\)=>alCv\(s\)\|\|\(s\.cover\?thumbOr\(s\.cover,w===1\?1000:500\):artOf\(s\)\|\|/, 'AniList (bukan ASMR), cover.jpg, lalu sampul bawaan');
   assert.match(h, /aPic=\(s,e\)=>\(e&&artUrl\(e\.id\)\)\|\|posterSrc\(s\)/, 'pemutar pakai sampul trek yang diputar');
   assert.match(h, /function setMeta\(\)\{[^}]*const p=aPic\(AS,AE\)/, 'layar kunci pakai sampul trek');
   assert.match(h, /setTimeout\(artAll,3000\)/);
