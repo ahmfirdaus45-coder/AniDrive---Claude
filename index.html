@@ -1967,7 +1967,8 @@ const pzScale=(r,b,k)=>{const s=b*r;return s>k?Math.min(k+.15,k+(s-k)*.3):s<1?Ma
 function ytCcOn(){try{const t=YP?.getOption?.('captions','track');return !!(t&&t.languageCode)}catch(x){return false}}
 function ytZoomVars(){const b=$('vbox'),w=b.offsetWidth,h=b.offsetHeight,p=$('player');p.style.setProperty('--ytz',ytFill(w,h).toFixed(3));p.style.setProperty('--yto',ytOrg(w,h,ytCcOn())+'%')}
 addEventListener('resize',()=>{const p=$('player');if(p.classList.contains('ytm')&&p.classList.contains('zoom'))setTimeout(ytZoomVars,80)});
-function setZoom(on){ytZoomVars();$('player').classList.toggle('zoom',on);const z=$('pzi');z.textContent=on?'Zoom untuk mengisi layar':'Ukuran asli';z.classList.add('on');clearTimeout(z._t);z._t=setTimeout(()=>z.classList.remove('on'),1300)}
+// 24 Des Iyos: "APUS aja notifikasi itu": cubit layar tidak lagi memunculkan tulisan pemberitahuan zoom
+function setZoom(on){ytZoomVars();$('player').classList.toggle('zoom',on)}
 $('vbox').addEventListener('touchstart',e=>{const p=$('player');if(e.touches.length===2&&p.classList.contains('land')&&!p.classList.contains('locked')){pz={d:tdist(e.touches)||1,done:false,r:1};pinchAt=Date.now();
 const el=p.classList.contains('ytm')&&$('ytbox').querySelector('.ytin');if(el){ytZoomVars();const b=$('vbox'),on=p.classList.contains('zoom'),k=ytFill(b.offsetWidth,b.offsetHeight);Object.assign(pz,{el,on,k,b:on?k:1})}}},{passive:true});
 $('vbox').addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const r=tdist(e.touches)/pz.d;
