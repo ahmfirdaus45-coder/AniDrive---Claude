@@ -1170,8 +1170,26 @@ const phTag=(s,sm)=>`<span class="ph${sm?' sm':''}" style="--h:${hue(s.title)}">
 let saver=ld('lk2_saver',false);const svSrc=u=>saver&&u?String(u).replace(/=w640$/,'=w320'):u;
 // Gambar yang sudah pernah tampil langsung muncul lagi tanpa kilau/fade saat beranda atau daftar digambar ulang.
 // ph: gambar kecil yang sudah ada di cache, dipakai sebagai latar selama gambar besarnya dimuat.
-const IMGOK=new Set();function imgOk(im){im.classList.add('ok');const u=im.getAttribute('src');if(u&&IMGOK.size<3000)IMGOK.add(u)}window.imgOk=imgOk;
-const imgTag=(src,alt,cls,fb,ph)=>{if(!src)return'';const u=svSrc(src),k=[cls,IMGOK.has(u)?'ok':''].filter(Boolean).join(' '),p=ph&&ph!==src?svSrc(ph):'';return `<img src="${esc(u)}" alt="${esc(alt||'')}" loading="lazy" decoding="async" ${k?`class="${k}"`:''} ${fb&&fb!==src?`data-fb="${esc(fb)}"`:''}${p?` style="background:url('${esc(p)}') center/cover no-repeat"`:''} onload="imgOk(this)" onerror="imgErr(this)">`};
+const IMGOK=new Set();function imgOk(im){im.classList.add('ok');const u=im.getAttribute('src');if(u&&!u.startsWith('data:')&&IMGOK.size<3000)IMGOK.add(u);if(im.matches(BAR_SEL))barFix(im)}window.imgOk=imgOk;
+// Sampul ASMR penuh bingkai (Iyos 23 Des 22.16 WIB: "yg ga penuh ginian nih di perbesar aja sampe penuh bingkai"). Bingkainya sudah
+// object-fit:cover, tapi banyak sampul ASMR (gambar dari dalam video/audio, thumbnail video) membawa pita hitam DI DALAM gambarnya,
+// jadi cover saja tidak menghilangkannya. Pita hitam di tepi gambar dideteksi lewat kanvas kecil, lalu gambar dipotong ke isinya
+// (sekali per gambar, disimpan di BARC) dan baru diperbesar penuh bingkai oleh object-fit:cover.
+const BAR_SEL='img.acf,.art.aud>img:not(.blur),.mart img,.mpart img,.ac img,.pkm.aud img';
+const BARC=new Map();
+function barBox(px,w,h){const dark=i=>.299*px[i]+.587*px[i+1]+.114*px[i+2]<28;
+const row=y=>{let n=0;for(let x=0;x<w;x++)if(dark((y*w+x)*4))n++;return n>=w*.96},col=x=>{let n=0;for(let y=0;y<h;y++)if(dark((y*w+x)*4))n++;return n>=h*.96};
+let t=0,b=0,l=0,r=0;while(t<h/2&&row(t))t++;while(b<h/2&&row(h-1-b))b++;while(l<w/2&&col(l))l++;while(r<w/2&&col(w-1-r))r++;
+if(t+b<h*.04&&l+r<w*.04)return null;if(h-t-b<h*.3||w-l-r<w*.3)return null;
+const p=v=>v?v+1:0;return{x:p(l)/w,y:p(t)/h,w:(w-p(l)-p(r))/w,h:(h-p(t)-p(b))/h}}
+function barCrop(im){const W=im.naturalWidth,H=im.naturalHeight;if(!W||!H)return'';const sw=Math.min(96,W),sh=Math.max(1,Math.round(H*sw/W));const c=document.createElement('canvas');c.width=sw;c.height=sh;
+const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,sw,sh);const bx=barBox(x.getImageData(0,0,sw,sh).data,sw,sh);if(!bx)return'';
+const X=Math.round(bx.x*W),Y=Math.round(bx.y*H),CW=Math.round(bx.w*W),CH=Math.round(bx.h*H),k=Math.min(1,1000/Math.max(CW,CH)),o=document.createElement('canvas');o.width=Math.max(1,Math.round(CW*k));o.height=Math.max(1,Math.round(CH*k));
+o.getContext('2d').drawImage(im,X,Y,CW,CH,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.9)}
+function barFix(im){const u=im.getAttribute('src');if(!u||u.startsWith('data:')||im.dataset.bf===u)return;im.dataset.bf=u;
+if(BARC.has(u)){const v=BARC.get(u);if(v)im.src=v;return}
+setTimeout(()=>{let v='';try{v=barCrop(im)}catch(e){}if(BARC.size>300)BARC.delete(BARC.keys().next().value);BARC.set(u,v);if(v&&im.getAttribute('src')===u)im.src=v},0)}
+const imgTag=(src,alt,cls,fb,ph)=>{if(!src)return'';const u0=svSrc(src),u=cls==='acf'&&BARC.get(u0)||u0,k=[cls,IMGOK.has(u)?'ok':''].filter(Boolean).join(' '),p=ph&&ph!==src?svSrc(ph):'';return `<img src="${esc(u)}" alt="${esc(alt||'')}" loading="lazy" decoding="async" ${k?`class="${k}"`:''} ${fb&&fb!==src?`data-fb="${esc(fb)}"`:''}${p?` style="background:url('${esc(p)}') center/cover no-repeat"`:''} onload="imgOk(this)" onerror="imgErr(this)">`};
 // Gambar yang gagal dimuat disembunyikan (data-bad) supaya ikon gambar rusak bawaan browser tidak tampil di sorotan/promo
 // selagi dicoba ulang. Saat internet putus, percobaan tidak dihabiskan: gambar dimuat ulang sendiri begitu internet kembali.
 // data-keep: gambar tetap di tempatnya (tersembunyi) setelah semua percobaan gagal, mis. slide banner yang dihitung per urutan.
