@@ -24,7 +24,7 @@ test('OP/ED tidak memakai id/kelas yang sudah dipakai tombol tema (thm)', () => 
 
 test('trailer: tanpa suara, tanpa kontrol YouTube, dan dimatikan saat hemat kuota / gerak dikurangi', () => {
   const u = line(/const trlUrl=[^\n]*/);
-  const trlUrl = new Function(u + '\nreturn trlUrl;')();
+  const trlUrl = new Function('location', u + '\nreturn trlUrl;')({ origin: 'https://x.test' });
   const x = trlUrl('abcdefghijk');
   assert.match(x, /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?/);
   assert.match(x, /[?&]mute=1/);
