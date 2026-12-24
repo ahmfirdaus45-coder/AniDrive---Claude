@@ -255,6 +255,9 @@ def hijau(im):
     return sum(1 for p in im.resize((w // 4, h // 4)).getdata() if p[1] > 170 and p[0] < 110 and p[2] < 110)
 
 
+# pemutar aplikasi tadi sempat jadi jendela kecil (tugas sendiri): halaman AniDrive dibawa ke depan dulu
+sh(f'am start -n {P}/.MainActivity'); tunggu(lambda: ev('document.visibilityState') == 'visible', 15)
+cek(ev('document.visibilityState') == 'visible', 'ExoPlayer utama: halaman di depan', str(ev('document.visibilityState')))
 try:
     ev("play('awk_ujimp4',0);0")
     ok = tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>2'), 40)
