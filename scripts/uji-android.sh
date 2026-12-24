@@ -2,9 +2,11 @@
 # Dipakai oleh .github/workflows/uji-android.yml. Gagal = aplikasi mati sendiri di salah satu langkah.
 set -u
 P=com.anidrive.app; O=hasil-uji; mkdir -p $O; bad=0
+# satu perintah yang macet tidak boleh menggantung seluruh uji
+adb(){ timeout -k 5 "${T:-45}" "$(type -P adb)" "$@"; local r=$?; [ $r -ge 124 ] && echo "(adb macet: $*)" | cut -c1-120 >&2; return $r; }
 adb root >/dev/null; adb wait-for-device; sleep 3
-adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk || exit 1
-foto(){ adb exec-out screencap -p > "$O/$1.png"; }
+T=180 adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk || exit 1
+foto(){ echo "$(date +%T) $1"; adb exec-out screencap -p > "$O/$1.png"; }
 pid(){ adb shell pidof $P | tr -d '\r'; }
 cek(){ local n; n=$(pid); if [ -n "$n" ] && [ "$n" = "${A:-$n}" ]; then echo "LOLOS $1 (pid $n)"; else echo "GAGAL $1 (pid '${A:-}' -> '$n')"; bad=1; fi; foto "$1"; A=$(pid); }
 buka(){ adb shell am start -n $P/.MainActivity >/dev/null; }
@@ -32,7 +34,7 @@ sleep 25; cek 8-pemutar-galat
 adb shell input keyevent KEYCODE_BACK; sleep 3; cek 9-kembali
 # 4. ditinggal lalu dibuka lagi, layar diputar, sentuhan acak
 for i in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 1; buka; sleep 1; done; cek 10-bolak-balik
-adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 5 --throttle 60 -s 7 2500 > $O/monkey.txt 2>&1; tail -3 $O/monkey.txt
+T=300 adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 5 --throttle 60 -s 7 2500 > $O/monkey.txt 2>&1; tail -3 $O/monkey.txt
 grep -q "CRASH\|NOT RESPONDING\|aborted" $O/monkey.txt && { echo "GAGAL sentuhan acak"; bad=1; }
 buka; sleep 3; A=$(pid); cek 11-sesudah-acak
 adb logcat -d -v time > $O/logcat.txt
