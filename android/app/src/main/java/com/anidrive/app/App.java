@@ -31,7 +31,7 @@ public class App extends Application {
             if (old != null) old.uncaughtException(t, e);
         });
         // mesin Telegram asli dinyalakan bersama aplikasi (kalau sudah pernah tersambung)
-        try { Tg.init(this); } catch (Throwable e) { note(this, "Mesin Telegram gagal mulai: " + e); }
+        try { Tg.init(this); } catch (Throwable e) { Log.e("AniTg", "mesin gagal mulai", e); note(this, "Mesin Telegram gagal mulai: " + e); }
     }
 
     private static File file(Context c) { return new File(c.getFilesDir(), "catatan-mati.txt"); }

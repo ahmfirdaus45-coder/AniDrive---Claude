@@ -32,3 +32,5 @@ jobs:
             sleep 45
             adb logcat -d -v time | grep -iE "AniTg|tdl|tdjson|FATAL|AndroidRuntime|UnsatisfiedLink|DEBUG   :" | head -120
             adb shell pidof com.anidrive.app || echo "APLIKASI MATI"
+            adb root; sleep 3; adb shell cat /data/data/com.anidrive.app/files/catatan-mati.txt || true
+            P=$(adb shell pidof com.anidrive.app | tr -d '\r'); adb logcat -d -v brief --pid=$P | grep -v "chromium\|cr_" | head -150
