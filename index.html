@@ -2379,7 +2379,7 @@ $('sheet').innerHTML=`<div class="pg" id="pgw"><div class="pgh"><button class="b
 <nav class="pgm" aria-label="Kelompok pengaturan">${pgHome()}</nav>
 ${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, video tidak dimuat duluan',saver)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggir layar ikut warna adegan',ambOn)}${pgTg('pgsr',PI.film,'Resolusi super','Garis dan tulisan lebih tajam, juga untuk 4K. Baterai lebih boros',srWant)}${pgTg('pgviv',PI.glow,'Warna ekstra kuat','Lebih pekat dan kontras dari bawaan, warna kulit bisa agak oranye',vivX)}${pgTg('pghdr',PI.sun,'Efek HDR',(NATV?.code||0)>=13?'Di pemutar aplikasi jadi HDR asli kalau layarnya mendukung, di sini efeknya saja':'Detail di bagian gelap dan terang lebih kelihatan, baterai sedikit lebih boros',hdrWant)}`)}
 ${grp('sub','Subtitel',`${pgTg('pgsub',PI.cc,'Subtitel otomatis','Nyala kalau episode punya subtitel',subOn)}<div class="pgsst" id="pgsst">${subStyleHtml()}<div class="sprev" aria-hidden="true"><span>Contoh subtitel seperti ini</span></div></div>`)}
-${grp('dl','Unduhan',`<div id="pgdls" aria-live="polite">${dlsHtml()}</div>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Tidak pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi',ct&&wifiOnly,!ct)}
+${grp('dl','Unduhan',`<div id="pgdls" aria-live="polite">${dlsHtml()}</div>${natDlHtml()}${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Tidak pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi',ct&&wifiOnly,!ct)}
 <button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus semua unduhan</b><small id="offinfo">${nOff?`${nOff} file · ${mb(dlB)}`:'Belum ada unduhan'}</small></span></button><div class="pgsto" id="pgsto"></div>`)}
 ${grp('look','Tampilan',`${pgTg('pgthm',PI.sun,'Mode terang','',ld('lk2_theme','dark')==='light')}${pgTg('pgtrl',PI.film,'Trailer otomatis','Diputar di halaman judul sesudah 5 detik',trlOn)}${pgTg('pgalcov',PI.film,'Utamakan sampul AniList','Kalau mati: gambar di folder dulu, AniList untuk yang tidak punya',alCov)}${pgTg('tgsafe',PI.shield,'Mode aman','Sembunyikan ASMR, Hentai, dan Sex',safe)}${pgTg('tgdup',PI.copy,'Sembunyikan video ganda',dupMsg(),hideDup)}`)}
 ${grp('al','AniList',alSyncHtml())}
@@ -3082,11 +3082,11 @@ if(l.every(e=>offl[e.id])){const tot=l.reduce((t,e)=>t+(offl[e.id]||0),0);tanya(
 dqAdd(s,l)}
 const sdlRun=s=>dqAdd(s,sdlEps(s));
 // daftar unduhan di Pengaturan > Unduhan: yang sedang berjalan/antre + judul yang tersimpan offline
-function dlsHtml(){const act=(dcur?[dcur]:[]).concat(DQ),by={};for(const id of Object.keys(offl)){const r=epById(id);if(!r)continue;const k=r[0].id;(by[k]=by[k]||{s:r[0],n:0,b:0}).n++;by[k].b+=offl[id]||0}
+function dlsHtml(){const SD=ld('lk2_sd',{}),act=(dcur?[dcur]:[]).concat(DQ),by={};for(const id of Object.keys(offl)){const r=epById(id);if(!r)continue;const k=r[0].id;(by[k]=by[k]||{s:r[0],n:0,b:0,a:0}).n++;by[k].b+=offl[id]||0;if(SD[id])by[k].a++}
 const sv2=Object.values(by);if(!act.length&&!sv2.length)return '<p class="pnote">Belum ada unduhan. Ketuk ikon unduh di samping episode untuk menyimpannya.</p>';
 const wq={};for(const x of DQ)(wq[x.sid]=wq[x.sid]||{t:x.title,n:0}).n++;const t=dcur?(dcur.tot||+dcur.e.size||0):0,f=dcur&&t?dcur.got/t:0;
 return `${dcur?`<div class="pr dlr"><span class="dlri">${ring(f,!t)}</span><span class="tx"><b>${esc(dcur.title||'')}</b><small>${esc(epLb(dcur.e))} · ${t?Math.floor(f*100)+'% · '+fmtB(dcur.got)+' dari '+fmtB(t):fmtB(dcur.got)}</small></span><button class="b pgout" data-dlx="${esc(dcur.e.id)}">Batal</button></div>`:''}${Object.entries(wq).map(([sid,o])=>`<div class="pr dlr"><span class="dlri">${ring(0,1)}</span><span class="tx"><b>${esc(o.t||'')}</b><small>${o.n} episode menunggu</small></span><button class="b pgout" data-dlq="${esc(sid)}">Batal</button></div>`).join('')}
-${sv2.map(o=>`<div class="pr dlr"><span class="dlri ok">${DLOK}</span><span class="tx"><b>${esc(o.s.title)}</b><small>${o.n} episode · ${fmtB(o.b)}</small></span><button class="b pgout" data-dlrm="${esc(o.s.id)}">Hapus</button></div>`).join('')}`}
+${sv2.map(o=>`<div class="pr dlr"><span class="dlri ok">${DLOK}</span><span class="tx"><b>${esc(o.s.title)}</b><small>${o.n} episode · ${fmtB(o.b)}${o.a?` · ${o.a<o.n?o.a+' ':''}otomatis`:''}</small></span><button class="b pgout" data-dlrm="${esc(o.s.id)}">Hapus</button></div>`).join('')}`}
 function dlsPaint(){const w=$('pgdls');if(!w)return;clearTimeout(dqT);dqT=setTimeout(()=>{if(!$('pgdls'))return;$('pgdls').innerHTML=dlsHtml();const n=Object.keys(offl).length,b=Object.values(offl).reduce((a,c)=>a+c,0);if($('offinfo'))$('offinfo').textContent=n?`${n} file · ${mb(b)}`:'Belum ada unduhan';if($('offclr'))$('offclr').disabled=!n},60)}
 // ---------- trailer otomatis di sorotan & pratinjau tekan lama (Iyos 23 Des: "Semuanya") ----------
 // Trailer YouTube dari AniList (media.trailer), tanpa suara, tanpa kontrol YouTube (Iyos 17 Des: kontrol YouTube jangan diaktifkan).
@@ -3438,11 +3438,11 @@ if(natOn()){
 // audio (ASMR) tetap diputar saat AniDrive di latar: aplikasi menahan prosesnya selama audio jalan
 const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?.name||'audio'):''});
 A.addEventListener('playing',()=>au(true));A.addEventListener('pause',()=>au(false));A.addEventListener('ended',()=>au(false))}
+function natDlHtml(){return natOn()?`${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh sendiri, dihapus sesudah ditonton',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}`:''}
 function natPrefsHtml(){return natOn()?`${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
-${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh otomatis',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}
 <div class="pr pri">${PI.phone}<span class="tx"><b>Versi aplikasi ${esc(NATV?.name||'?')}</b><small id="natupd" aria-live="polite">Cek versi terbaru dari GitHub</small></span><button class="b pgout" id="natupdb">Cek update</button></div>`:''}
 function natPrefsBind(){if(!natOn()||!$('natupdb'))return;
-$('pgsd').onclick=()=>{natSdOn=!natSdOn;sv('lk2_sdon',natSdOn);pgSet('pgsd',natSdOn);toast(natSdOn?'Unduhan Pintar nyala':'Unduhan Pintar mati, unduhan otomatis dihapus');natSmartSoon()};
+$('pgsdw').style.display=natSdOn?'':'none';$('pgsd').onclick=()=>{natSdOn=!natSdOn;sv('lk2_sdon',natSdOn);if(!natSdOn&&natSdNow){natSdNow.stop=true;natSdNow.rd?.cancel().catch(()=>{})}pgSet('pgsd',natSdOn);$('pgsdw').style.display=natSdOn?'':'none';toast(natSdOn?'Unduhan Pintar nyala':'Unduhan Pintar mati, unduhan otomatis dihapus');natSmartSoon()};
 $('pgsdw').onclick=()=>{natSdWifi=!natSdWifi;sv('lk2_sdwifi',natSdWifi);pgSet('pgsdw',natSdWifi);toast(natSdWifi?'Unduhan Pintar hanya lewat Wi-Fi':'Unduhan Pintar boleh pakai data seluler')};
 $('pgnatpl').onclick=()=>{natAlways=!natAlways;sv('lk2_natpl',natAlways);pgSet('pgnatpl',natAlways);toast(natAlways?'Semua video pakai pemutar asli':'Pemutar asli hanya untuk file yang nggak didukung')};
 let mode='cek';const say=t=>{const el=$('natupd');if(el)el.textContent=t},btn=$('natupdb');
@@ -3462,10 +3462,12 @@ let natContLast='';
 function natContPush(){if(!natOn())return;const c=contPick(prog,epById)[0];if(!c)return;const[s,e]=c,p=prog[e.id],pct=p&&p.d&&!p.done?Math.round(p.t/p.d*100):0;
 const o={t:'cont',ep:e.id,title:s.title,sub:s.eps.length>1?e.name:(p&&p.d?`Sisa ${Math.max(1,Math.round((p.d-p.t)/60))} menit`:'Film'),pct},k=JSON.stringify(o);if(k===natContLast)return;natContLast=k;natPost(o)}
 // Unduhan Pintar: episode berikutnya dari tontonan teratas diunduh untuk offline, episode unduhan otomatis yang sudah ditonton dihapus
-let natSdOn=ld('lk2_sdon',true),natSdWifi=ld('lk2_sdwifi',true),natSdBusy=false,natSdT=0;
+// 24 Des 17.53 WIB Iyos: "saya ga ngerasa unduh… dihapus muncul lagi yang lain". Mati kecuali dinyalakan sendiri;
+// yang sempat terunduh otomatis dihapus oleh natSmart begitu aplikasi dibuka
+let natSdOn=ld('lk2_sdon',false),natSdWifi=ld('lk2_sdwifi',true),natSdBusy=false,natSdT=0;
 function natSmartSoon(){if(!natOn())return;clearTimeout(natSdT);natSdT=setTimeout(natSmart,4000)}
 async function natSmart(){if(!natOn()||natSdBusy||natBgMode)return;const SD=ld('lk2_sd',{}),rm=Object.keys(SD).filter(id=>prog[id]?.done||!natSdOn);
-if(rm.length){await dlRemove(rm.filter(id=>offl[id]),true).catch(()=>{});rm.forEach(id=>delete SD[id]);sv('lk2_sd',SD)}
+if(rm.length){await dlRemove(rm.filter(id=>offl[id]),true).catch(()=>{});rm.forEach(id=>delete SD[id]);sv('lk2_sd',SD);dlsPaint()}
 if(!natSdOn||saver||(natSdWifi&&cellNow())||natCur||$('player').classList.contains('on'))return;
 const no=ld('lk2_sdno',{}),want=contPick(prog,epById).slice(0,2).map(([s,e])=>e).filter(e=>!e.yt&&!e.aud&&!offl[e.id]&&!no[e.id]&&!dqState(e.id));if(!want.length)return;const e=want[0];
 natSdBusy=true;const job=natSdNow={id:e.id,rd:null,stop:false,got:0,tot:+e.size||0};epdlPaint(e.id);let got=0;const nm=e.name||'episode';try{sendTok();const c=await caches.open('ad-offline');const r=await fetch('/drive/'+e.id);if(!r.ok)throw new Error(r.status);const tot=+r.headers.get('Content-Length')||0;
