@@ -798,6 +798,8 @@ html.light :is(.act,.pr:not(.dlr))>svg:first-child{color:oklch(from var(--ic,#ff
 .vsr,.vcue{display:none;position:absolute;inset:0;pointer-events:none}.vbox.sr .vsr{display:block;width:100%;height:100%;object-fit:contain}.vbox.sr video::-webkit-media-text-track-container{opacity:0}
 .vbox.sr .vcue{display:block}.vcue div{position:absolute;left:5%;right:5%;bottom:5%;text-align:center;line-height:1.32}.vcue div.tp{bottom:auto;top:5%}.vcue span{font-family:Outfit,system-ui,sans-serif;font-weight:600;font-size:clamp(16px,4vw,32px);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000c;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 *{-webkit-tap-highlight-color:transparent}
+/* di aplikasi: tekan lama tidak memilih teks tombol atau menyeret gambar seperti halaman web */
+html.nat body{-webkit-user-select:none;user-select:none}html.nat :is(input,textarea,.syn,.csyn,#ail,.pnote,[contenteditable]){-webkit-user-select:text;user-select:text}html.nat :is(img,a){-webkit-user-drag:none;-webkit-touch-callout:none}
 .card.tp{--tpl:clamp(36px,10vw,58px)}.card.tp :is(.cap,.sm){left:calc(var(--tpl) + 8px)}
 body.scrolled header{padding-bottom:16px;margin-bottom:-8px;background:linear-gradient(180deg,#05080af5 0,#05080ae6 58%,#05080a00 100%)}
 .kp::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000000d9 0,#000000a6 46%,#00000026 82%,#0000);pointer-events:none}
@@ -2315,7 +2317,7 @@ return['Laporan bug AniDrive · '+new Date().toLocaleString('id-ID'),pgDev().rep
 e?`Terakhir diputar: ${curS?.title||''} · ${epLb(e)}${e.yt?' (YouTube)':''}\nVideo: ${V.videoWidth||0}x${V.videoHeight||0} · ${(c?.k||[]).join('+')||'codec belum dicek'} · detik ${Math.round(V.currentTime||0)} · siap ${V.readyState}${V.error?' · error '+V.error.code:''}${q?.totalVideoFrames?` · gambar terbuang ${q.droppedVideoFrames}/${q.totalVideoFrames}`:''}${subCur?' · subtitel file':MK?.tr>=0?' · subtitel MKV':''}`:'',
 `Gambar: warna ${['asli','kuat','ekstra'][picLv()]}${vivOff&&vivOff===e?' (dimatikan, tersendat)':''} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on)}`,
 `Lain: ${navigator.onLine===false?'offline':'online'} · ${S.length} judul · ${Object.keys(offl).length} unduhan · tema ${ld('lk2_theme','dark')==='light'?'terang':'gelap'} · Telegram ${TG.ok?'tersambung':'belum'}`,
-'Catatan terakhir:\n'+(LG.length?LG.slice(-15).map(x=>`${x.w} ${x.k}: ${x.t}${x.n>1?' (x'+x.n+')':''}`).join('\n'):'tidak ada galat')].filter(Boolean).join('\n')}
+'Catatan terakhir:\n'+(LG.length?LG.slice(-15).map(x=>`${x.w} ${x.k}: ${x.t}${x.n>1?' (x'+x.n+')':''}`).join('\n'):'tidak ada galat'),natCrash?'Aplikasi pernah berhenti:\n'+natCrash:''].filter(Boolean).join('\n')}
 async function bugReport(){const t=bugText();try{await navigator.clipboard.writeText(t);toast('Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.')}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.':'Laporan tidak bisa disalin di perangkat ini')}}
 function pgDev(){const ua=uaInfo(navigator.userAgent),d=devicePixelRatio||1,dm=navigator.deviceMemory,hc=navigator.hardwareConcurrency;
 return[`AniDrive versi ${esc(BUILD)} · ${pgApp()?'aplikasi terpasang':'browser'}`,`Browser: ${esc(ua.br)}`,`Sistem: ${esc(pgHi?.os||ua.os)}`,pgHi?.model?`Model: ${esc(pgHi.model)}`:'',`Layar: ${Math.round(screen.width*d)} × ${Math.round(screen.height*d)} px${matchMedia('(dynamic-range: high)').matches?' · HDR':''}`,
@@ -3379,9 +3381,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('aip').classList.
 // Pemutar asli (ExoPlayer + FFmpeg) dipakai untuk file yang codec-nya tidak didukung browser (misalnya audio DTS),
 // thumbnail dibuat oleh aplikasi (tetap jalan walau AniDrive ditutup), dan update APK dicek dari GitHub.
 // Data video untuk aplikasi diambil lewat fetch biasa ke /drive/... (service worker yang sama), jadi jalur putar tidak berubah.
+if(window.AniNative)document.documentElement.classList.add('nat');
 // <native-glue>
 function natOn(){return !!window.AniNative}
 const NATV=(()=>{const m=/AniDriveApp\/([\d.]+) \((\d+)\)/.exec(navigator.userAgent);return m?{name:m[1],code:+m[2]}:null})();
+// catatan dari aplikasi kalau pernah berhenti sendiri (APK 2.7+), hanya untuk "Laporkan bug"
+let natCrash='';if(natOn()&&(NATV?.code||0)>=14)setTimeout(()=>natAsk({t:'crash'},o=>{natCrash=String(o?.text||'').slice(0,2500)}),4000);
+// getar kecil saat pindah tab atau menekan sakelar, seperti aplikasi asli
+if(natOn()&&(NATV?.code||0)>=14)document.addEventListener('click',e=>{if(e.target.closest('.tabs button,[role=switch],.pgseg button,.pgchp button,.cbtn'))natPost({t:'hap'})},{passive:true,capture:true});
 function natPost(o){try{window.AniNative.postMessage(JSON.stringify(o));return true}catch(e){return false}}
 let natCbN=0,natCur=null,natAlways=!!ld('lk2_natpl',false);const natCbs=new Map(),NP=new Map();
 function natAsk(o,on,multi){const id=++natCbN;natCbs.set(id,{on,multi});natPost({...o,cb:id});return id}

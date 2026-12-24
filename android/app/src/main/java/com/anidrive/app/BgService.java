@@ -27,6 +27,35 @@ public class BgService extends Service {
     private static final Map<String, String> JOBS = new LinkedHashMap<>();
     private static BgService me;
     private PowerManager.WakeLock wl;
+    /** startForeground sudah dipanggil; sebelum itu layanan tidak boleh dihentikan (Android menganggapnya galat). */
+    private boolean fg;
+    private int type = -1;
+
+    /** Mesin tampilan mati: semua kerja yang dijalankannya ikut hilang. */
+    static void drop() {
+        synchronized (BgService.class) { JOBS.clear(); }
+        BgService s = me;
+        if (s != null && s.fg) { me = null; s.stopForeground(true); s.stopSelf(); }
+    }
+
+    /** Audio dan cast = pemutar media (tanpa batas 6 jam sehari dari Android 15), sisanya = sinkron data. */
+    private static synchronized int want() {
+        return JOBS.containsKey("au") || JOBS.containsKey("cast") ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC;
+    }
+
+    private void front() {
+        try {
+            int t = want();
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NID, build(), t);
+            else startForeground(NID, build());
+            fg = true;
+            type = t;
+        } catch (Exception e) {
+            // jatah latar habis / dilarang Android: kerja lanjut selama aplikasinya masih terbuka
+            Log.w(Web.TAG, "layanan latar ditolak", e);
+            stopSelf();
+        }
+    }
 
     static synchronized boolean busy() { return !JOBS.isEmpty(); }
 
@@ -50,7 +79,7 @@ public class BgService extends Service {
                     Log.w(Web.TAG, "layanan latar tidak bisa dimulai", e);
                 }
             }
-        } else if (me != null) {
+        } else if (me != null && me.fg) {
             BgService s = me;
             me = null;
             s.stopForeground(true);
@@ -78,9 +107,7 @@ public class BgService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         me = this;
-        Notification n = build();
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        else startForeground(NID, n);
+        front();
         if (!busy()) { me = null; stopForeground(true); stopSelf(); }
         return START_NOT_STICKY;
     }
@@ -103,6 +130,7 @@ public class BgService extends Service {
     }
 
     void show() {
+        if (fg && type != want()) { front(); return; }
         getSystemService(NotificationManager.class).notify(NID, build());
     }
 
