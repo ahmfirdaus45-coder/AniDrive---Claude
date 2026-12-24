@@ -6,8 +6,8 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const pick = (re) => { const m = re.exec(html); assert.ok(m, 'tidak ketemu ' + re); return m[0]; };
 const src = [/const SSDIR=[^\n]*/, /function ssPlan\(names\)\{[^\n]*\n[^\n]*/, /async function withSeasons\(k,ch\)\{[\s\S]*?(?=\nconst mkSeriesF)/].map(pick).join('\n');
-const env = new Function('EXS', 'seOf', 'isMedF', 'SUBEXT', src + '\nreturn {ssPlan,withSeasons};')(
-  99,
+const env = new Function('seMark', 'VIDEXT', 'EXS', 'seOf', 'isMedF', 'SUBEXT', src + '\nreturn {ssPlan,withSeasons};')(
+  () => ({}), /\.mkv$/i, 99,
   (n) => { const m = n.match(/\bS(\d{1,2})\s*[._ -]?\s*E(\d{1,3})\b/i); return m ? { ss: +m[1], n: +m[2] } : {}; },
   (x) => x.mimeType.startsWith('video/'),
   /\.(srt|vtt|ass|ssa)\s*$/i,

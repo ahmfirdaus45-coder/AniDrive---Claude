@@ -35,6 +35,6 @@ test('berkas kosong tidak error', () => {
 
 test('subtitel dan info .txt memakai txtDec', () => {
   const h = html();
-  assert.match(h, /async function loadSub[^\n]*txtDec\(await r\.arrayBuffer\(\)\)/);
+  assert.match(h, /async function loadSub[^\n]*txtDec\(await offSub\(x\.id\)\|\|await\(await api\([^\n]*?\)\)\.arrayBuffer\(\)\)/);
   assert.match(h, /async function loadInfo[^\n]*txtDec\(await r\.arrayBuffer\(\)\)/);
 });

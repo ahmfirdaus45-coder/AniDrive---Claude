@@ -75,7 +75,7 @@ test('akun utama tetap membuka halaman pengaturan dan tombol kembali kembali ke 
   assert.match(h, /\$\('av'\)\.onclick=openAcct;/);
   assert.match(fnSrc('undo'), /if\(e\.t==='prefs'\)\{if\(\$\('modal'\)\.classList\.contains\('on'\)\)openAcct\(\);return\}/);
   // tutup (Esc) dari halaman pengaturan menutup akun juga, tidak meninggalkan riwayat yang menggantung
-  assert.match(fnSrc('closeModal'), /topNav\(\)\?\.t==='prefs'&&NS\[NS\.length-2\]\?\.t==='modal'\)history\.go\(-2\)/);
+  assert.match(fnSrc('closeModal'), /\(prefs\|pick\)\$\/\.test\(topNav\(\)\?\.t\)&&NS\[NS\.length-2\]\?\.t==='modal'\)history\.go\(-2\)/);
 });
 
 test('keluar akun: ditanya dulu, riwayat dikirim, sesi Telegram dicabut, semua kunci login dibuang', () => {

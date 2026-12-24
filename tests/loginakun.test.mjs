@@ -25,8 +25,8 @@ test('file cadangan tidak memuat kunci login, dan memulihkan cadangan lama tidak
 });
 
 test('sampul: AniList dulu, cover.jpg jadi cadangan, bisa dimatikan', () => {
-  const mk = on => new Function('alCov', 'isAsmr', 'tmCat', 'alOf', 'thumbOr', 'artOf', `const alCv=${/const alCv=(.*);$/m.exec(h)[1]};const posterSrc=${/^const posterSrc=(.*);$/m.exec(h)[1]};const posterFb=${/const posterFb=(.*);$/m.exec(h)[1]};return{posterSrc,posterFb}`)(
-    on, s => !!s.aud, () => false, s => s.al, (c, w) => `t:${c}:${w}`, () => '');
+  const mk = on => new Function('ld2F', 'alCov', 'isAsmr', 'tmCat', 'alOf', 'thumbOr', 'artOf', `const alCv=${/const alCv=(.*);$/m.exec(h)[1]};const posterSrc=${/^const posterSrc=(.*);$/m.exec(h)[1]};const posterFb=${/const posterFb=(.*);$/m.exec(h)[1]};return{posterSrc,posterFb}`)(
+    {}, on, s => !!s.aud, () => false, s => s.al, (c, w) => `t:${c}:${w}`, () => '');
   const s = { cover: 'C', al: { p: 'https://al/x.jpg' }, eps: [] };
   assert.equal(mk(true).posterSrc(s), 'https://al/x.jpg'); assert.equal(mk(true).posterFb(s), 't:C:500');
   assert.equal(mk(false).posterSrc(s), 't:C:500'); assert.equal(mk(false).posterFb(s), 'https://al/x.jpg');

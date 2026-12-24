@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './_util.mjs';
 
-const { loneEp, epNum, seOf } = load(['VIDEXT', 'AUDEXT', 'SUBEXT', 'seOf', 'epNum', 'loneEp']);
+const { loneEp, epNum, seOf } = load(['VIDEXT', 'AUDEXT', 'SUBEXT', 'SEN', 'SEO', 'SEW', 'SER', 'SEP', 'SEF', 'SEV', 'seOf', 'epNum', 'seMark', 'loneEp']);
 const eps = names => names.map((nm, i) => ({ id: 'v' + i, name: nm, n: epNum(nm), ...seOf(nm) }));
 
 test('S01E05 masuk ke episode 5, bukan episode 1', () => {
