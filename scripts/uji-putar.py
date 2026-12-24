@@ -294,7 +294,10 @@ try:
     ev('closeP();0'); time.sleep(2)
     cek(sh(f'pidof {P}').strip() == pid, 'ExoPlayer utama: aplikasi tetap hidup')
     print('   langkah: cahaya ambient', flush=True)
-    ev("ambOn=true;play('awk_ujimp4',3);0"); tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>4'), 30); time.sleep(4)
+    # HP virtual mematikan animasi (prefers-reduced-motion), jadi ambient tidak menyala sendiri: diminta langsung
+    ev("ambOn=true;play('awk_ujimp4',3);0"); tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>4'), 30)
+    for _ in range(3):
+        ev('nvAmbAsk();0'); time.sleep(1.2)
     cek(ev('!!nvAmbImg') and sh(f'pidof {P}').strip() == pid, 'ExoPlayer utama: cahaya ambient dari gambar video', str(ev('[!!nvAmbImg,V.currentTime]')))
     print('   langkah: jendela kecil', flush=True)
     # jendela kecil paling akhir: emulator tanpa GPU kadang ikut mati saat kembali dari jendela kecil (galat ColorBuffer emulator)
