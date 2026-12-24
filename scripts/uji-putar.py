@@ -270,6 +270,8 @@ try:
     ok = tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>2'), 40)
     a = ev('V.currentTime'); time.sleep(4); z = ev('V.currentTime')
     cek(ok and z - a > 2.5, 'ExoPlayer utama: MP4 jalan', f'{a} -> {z} dtk, nvA={ev("nvA")}')
+    print('   ambient langsung (awal):', ev("new Promise(r=>{const id=++ntrN;NTR.set(id,{t:0,res:x=>r('ok '+x.buf.byteLength),rej:e=>r('tolak '+e.message+' '+e.status)});natPost({t:'nv',k:'amb',id});setTimeout(()=>r('tidak dijawab, tgcan='+natTgCan()),3000)})"),
+          adb('logcat', '-d', '-s', 'AniNv:W', 'AniDrive:W')[-600:], flush=True)
     im = foto('nv-mp4')
     cek(ramai(im) > 8, 'ExoPlayer utama: gambar tampil di bawah halaman', f'{ramai(im)} warna')
     q = ev("$('vcue').innerHTML") or ''
