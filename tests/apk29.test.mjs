@@ -4,7 +4,7 @@ import {html, read, extractConst} from './_util.mjs';
 const h = html();
 
 test('potongan video dikirim sebagai byte langsung, base64 hanya cadangan', () => {
-  const src = h.slice(h.indexOf('function natSend('), h.indexOf('async function natPump('));
+  const src = h.slice(h.indexOf('let natBinNo'), h.indexOf('async function natPump('));
   const out = [], post = [];
   const f = new Function('window', 'natPost', 'natB64', src + ';return natSend')({AniNative: {postMessage: m => out.push(m)}}, m => post.push(m), () => 'B64');
   f(258, new Uint8Array([9, 8, 7]), 1);
@@ -14,6 +14,8 @@ test('potongan video dikirim sebagai byte langsung, base64 hanya cadangan', () =
   const g = new Function('window', 'natPost', 'natB64', src + ';return natSend')({AniNative: {postMessage: () => { throw new Error('x'); }}}, m => post.push(m), () => 'B64');
   g(4, new Uint8Array([1]), 1);
   assert.equal(post[1].id, 4);
+  g(5, new Uint8Array([1]), 1);
+  assert.equal(post[2].id, 5);
 });
 
 test('aplikasi: utas UI tidak membongkar base64, layar cepat, R8 nyala', () => {

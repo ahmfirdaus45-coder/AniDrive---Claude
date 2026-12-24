@@ -3521,8 +3521,10 @@ function natSkipSoon(s,e){if((NATV?.code||0)<12)return;askLoad(s,e).then(()=>{if
 function natSubs(e){const L=(e.subs||[]).slice(0,8),iu=L.findIndex(x=>isIdLab(x.label)||/indo/i.test(x.label));return L.map((x,i)=>({src:location.origin+'/drive/'+x.id,fmt:x.fmt,label:x.label||'Subtitel',lang:i===iu?'id':'und',def:!!subOn&&i===(iu<0?0:iu)}))}
 function natPlay(s,e,at){const p=prog[e.id],t=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;thStop?.();sendTok();if(AE&&!A.paused)A.pause();natCur={s,e};natPost({t:'play',...natItem(s,e,t)});natSkipSoon(s,e)}
 function natSwitch(e,at){const s=curS,t=at!=null?at:(V.currentTime>1?V.currentTime:null);closePlayer(()=>natPlay(s,e,t))}
-// bin: aplikasi 2.9+ dengan WebView 113+ menerima byte langsung (4 byte nomor aliran + isi). Tanpa itu dikirim sebagai base64.
-function natSend(id,c,bin){if(bin)try{const u=new Uint8Array(c.length+4);new DataView(u.buffer).setUint32(0,id,true);u.set(c,4);window.AniNative.postMessage(u.buffer);return}catch(e){}natPost({t:'pd',id,d:natB64(c)})}
+// bin: aplikasi 2.9+ dengan WebView baru menerima byte langsung (4 byte nomor aliran + isi). WebView yang menolaknya (mis. 113)
+// sekali saja ketahuan, sesudah itu langsung base64.
+let natBinNo=0;
+function natSend(id,c,bin){if(bin&&!natBinNo)try{const u=new Uint8Array(c.length+4);new DataView(u.buffer).setUint32(0,id,true);u.set(c,4);window.AniNative.postMessage(u.buffer);return}catch(e){natBinNo=1}natPost({t:'pd',id,d:natB64(c)})}
 async function natPump(id,src,a,b,w,bin){const p={want:w||6,wake:null,ac:new AbortController()};NP.set(id,p);let pos=a,head=false,total=-1;
 const alive=()=>NP.get(id)===p,wait=()=>new Promise(r=>{p.wake=()=>{p.wake=null;r()}});
 try{for(;;){const last=b>=0?b:(total>=0?total-1:-1);if(last>=0&&pos>last)break;
