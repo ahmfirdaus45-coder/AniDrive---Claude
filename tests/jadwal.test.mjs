@@ -24,7 +24,7 @@ test('dikelompokkan per hari WIB & judul koleksi ditandai', () => {
 
 test('tombol Jadwal tayang di Akun, AniList tanpa judul dewasa', () => {
   const h = html();
-  assert.match(h, /id="tojadwal"/);
+  assert.match(h, /tile\('tojadwal',/);
   assert.match(h, /\$\('tojadwal'\)\.onclick=openJadwal/);
   assert.match(h, /if\(m\.isAdult\)continue;/);
 });
