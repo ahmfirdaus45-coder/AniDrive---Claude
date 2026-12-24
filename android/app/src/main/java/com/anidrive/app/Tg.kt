@@ -102,6 +102,33 @@ object Tg {
 
     /** Build uji (HP virtual di CI): pastikan pustaka mesin termuat dan menjawab sesudah dirampingkan R8. Tanpa akun. */
     private fun selfTest() = scope.launch {
+        val f = java.io.File(app.filesDir, "uji-tg.txt")
+        fun n(t: String) { Log.w(TAG, "uji mesin Telegram: $t"); try { f.appendText(t + "\n") } catch (ignored: Throwable) {} }
+        try {
+            f.delete()
+            n("mulai")
+            val c = TdlClient.create()
+            n("klien dibuat")
+            val st = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                c.authorizationStateUpdates.collect { u -> n("status " + u.authorizationState.javaClass.simpleName) }
+            }
+            n("verbositas " + withTimeoutOrNull(15_000) { c.setLogVerbosityLevel(1) })
+            n("awal " + withTimeoutOrNull(15_000) { c.getAuthorizationState() })
+            val dir = java.io.File(app.cacheDir, "td-uji").apply { mkdirs() }
+            n("parameter " + withTimeoutOrNull(15_000) {
+                c.setTdlibParameters(false, dir.path, dir.path, ByteArray(0), false, false, false, false, 1, "uji", "id", "uji", "uji", "uji")
+            })
+            val r = withTimeoutOrNull(15_000) { c.getAuthorizationState() }
+            n("AuthorizationState: " + ((r as? TdlResult.Success)?.result?.javaClass?.simpleName ?: "tanpa jawaban $r"))
+            st.cancel()
+            c.close()
+        } catch (e: Throwable) { n("gagal " + Log.getStackTraceString(e)) }
+    }
+
+    @JvmStatic fun isReady() = ready
+
+    /** Build uji (HP virtual di CI): pastikan pustaka mesin termuat dan menjawab sesudah dirampingkan R8. Tanpa akun. */
+    private fun selfTest() = scope.launch {
         try {
             Log.i(TAG, "uji mesin Telegram: mulai")
             val c = TdlClient.create()

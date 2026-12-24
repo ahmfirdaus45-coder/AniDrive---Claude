@@ -5,3 +5,6 @@
 -keep class com.anidrive.app.CastOptions { *; }
 -keep class androidx.media3.decoder.ffmpeg.** { *; }
 -dontwarn org.checkerframework.**
+
+# konfigurasi R8 gabungan (untuk diperiksa di CI)
+-printconfiguration build/outputs/r8-gabungan.txt
