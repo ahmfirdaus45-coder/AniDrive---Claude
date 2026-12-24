@@ -18,6 +18,8 @@ import dev.g000sha256.tdl.dto.AuthorizationStateWaitOtherDeviceConfirmation
 import dev.g000sha256.tdl.dto.AuthorizationStateWaitPassword
 import dev.g000sha256.tdl.dto.AuthorizationStateWaitPhoneNumber
 import dev.g000sha256.tdl.dto.AuthorizationStateWaitTdlibParameters
+import dev.g000sha256.tdl.dto.ChatList
+import dev.g000sha256.tdl.dto.ChatListArchive
 import dev.g000sha256.tdl.dto.ChatListMain
 import dev.g000sha256.tdl.dto.File
 import dev.g000sha256.tdl.dto.FileType
@@ -31,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -145,9 +148,13 @@ object Tg {
     @JvmStatic fun mimeOf(src: String?): String? = idOf(src)?.let { map[it]?.second }?.takeIf { it.isNotEmpty() }
 
     private fun idOf(src: String?): String? {
-        if (src == null || src.contains('?')) return null
-        val i = src.indexOf("/drive/awk_")
-        return if (i < 0) null else src.substring(i + 7)
+        if (src == null) return null
+        // ?dl=1&n=... (tombol Download) boleh, gambar kecil (?th=1) lewat jalur lama
+        val q = src.indexOf('?')
+        if (q >= 0 && Regex("[?&]th=").containsMatchIn(src.substring(q))) return null
+        val path = if (q >= 0) src.substring(0, q) else src
+        val i = path.indexOf("/drive/awk_")
+        return if (i < 0) null else path.substring(i + 7).takeIf { Regex("awk_[\\w-]+").matches(it) }
     }
 
     @JvmStatic fun fail(src: String?) { idOf(src)?.let { bad[it] = SystemClock.elapsedRealtime() } }
@@ -172,9 +179,12 @@ object Tg {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             c.fileUpdates.collect { u -> latest[u.file.id] = u.file; upd.tryEmit(u.file.id) }
         }
+        // status login diproses berurutan di coroutine sendiri: pengumpul pembaruan tidak pernah ikut menunggu jawaban TDLib
+        val q = Channel<AuthorizationState>(Channel.UNLIMITED)
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            c.authorizationStateUpdates.collect { u -> onAuth(c, u.authorizationState) }
+            c.authorizationStateUpdates.collect { u -> q.trySend(u.authorizationState) }
         }
+        scope.launch { for (s in q) try { onAuth(c, s) } catch (e: Throwable) { Log.w(TAG, "status login", e) } }
         scope.launch {
             try { c.setLogVerbosityLevel(1) } catch (ignored: Throwable) {}
             val r = c.getAuthorizationState()
@@ -277,10 +287,13 @@ object Tg {
         c.getSupergroup(sg)
         c.createSupergroupChat(sg, false)
         if (c.getChat(cid) is TdlResult.Success) { chatId = cid; return true }
-        for (i in 0 until 40) {
-            val r = c.loadChats(ChatListMain(), 100)
-            if (c.getChat(cid) is TdlResult.Success) { chatId = cid; return true }
-            if (r is TdlResult.Failure) break
+        // daftar chat dimuat sampai channel-nya ketemu (juga di Arsip)
+        for (list in listOf<ChatList>(ChatListMain(), ChatListArchive())) {
+            for (i in 0 until 40) {
+                val r = c.loadChats(list, 100)
+                if (c.getChat(cid) is TdlResult.Success) { chatId = cid; return true }
+                if (r is TdlResult.Failure) break
+            }
         }
         return false
     }
