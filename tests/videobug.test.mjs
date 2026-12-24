@@ -13,3 +13,7 @@ test('nama film dengan dua judul / "The Movie" dicoba dengan beberapa kata kunci
 test('tahun di halaman judul bukan tahun filenya diunggah', () => { assert.doesNotMatch(h, /yr=al\?\.y\|\|\(s\.added/); });
 test('tanpa kilatan biru, tulisan banner tidak berkedip saat digeser', () => { assert.match(h, /\*\{-webkit-tap-highlight-color:transparent\}/); assert.doesNotMatch(h, /\.fs\.cur \.fin>\*\{animation/); });
 test('label Baru hanya untuk 12 judul terakhir', () => { assert.match(h, /sort\(\(a,b\)=>b-a\)\[11\]/); });
+test('batas bawah gambar judul ditutup, tidak ada garis kelap-kelip saat zoom', () => {
+  assert.match(h, /\.sheet>\.art\+\.in::before\{[^}]*top:-3px;height:4px;background:var\(--bg\)/);
+  assert.match(h, /html \.sheet>\.art::after[^{]*\{bottom:-4px/);
+});
