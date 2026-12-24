@@ -125,30 +125,6 @@ object Tg {
         } catch (e: Throwable) { n("gagal " + Log.getStackTraceString(e)) }
     }
 
-    @JvmStatic fun isReady() = ready
-
-    /** Build uji (HP virtual di CI): pastikan pustaka mesin termuat dan menjawab sesudah dirampingkan R8. Tanpa akun. */
-    private fun selfTest() = scope.launch {
-        try {
-            Log.i(TAG, "uji mesin Telegram: mulai")
-            val c = TdlClient.create()
-            Log.i(TAG, "uji mesin Telegram: klien dibuat")
-            val st = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                c.authorizationStateUpdates.collect { u -> Log.i(TAG, "uji mesin Telegram: status " + u.authorizationState.javaClass.simpleName) }
-            }
-            Log.i(TAG, "uji mesin Telegram: verbositas " + withTimeoutOrNull(15_000) { c.setLogVerbosityLevel(1) })
-            Log.i(TAG, "uji mesin Telegram: awal " + withTimeoutOrNull(15_000) { c.getAuthorizationState() })
-            val dir = java.io.File(app.cacheDir, "td-uji").apply { mkdirs() }
-            Log.i(TAG, "uji mesin Telegram: parameter " + withTimeoutOrNull(15_000) {
-                c.setTdlibParameters(false, dir.path, dir.path, ByteArray(0), false, false, false, false, 1, "uji", "id", "uji", "uji", "uji")
-            })
-            val r = withTimeoutOrNull(15_000) { c.getAuthorizationState() }
-            Log.i(TAG, "uji mesin Telegram: " + ((r as? TdlResult.Success)?.result?.javaClass?.simpleName ?: "tanpa jawaban $r"))
-            st.cancel()
-            c.close()
-        } catch (e: Throwable) { Log.e(TAG, "uji mesin Telegram gagal", e) }
-    }
-
     /** Halaman: pengaturan API Awanku Drive, channel, dan izin pengguna (sakelar "Mesin Telegram asli"). */
     @JvmStatic fun configure(apiId: Int, apiHash: String, ch: String, on: Boolean) {
         if (!::app.isInitialized) return
