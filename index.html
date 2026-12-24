@@ -235,7 +235,28 @@ html.light .sbar{background:#e9e6ecf7}html.light .sbar>svg{stroke:#5f5866}html.l
 <!-- animasi pembuka: sekali tiap app dibuka, di atas beranda yang tetap dimuat di belakangnya; ketuk untuk melewati -->
 <div id="intro" aria-hidden="true"><div class="in-l"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56"/></svg><img src="/ad-192.png" alt="" width="104" height="104"></div><div class="in-t"><span>A</span><span>n</span><span>i</span><b><span>D</span><span>r</span><span>i</span><span>v</span><span>e</span></b></div></div>
 <script>(function(){const o=document.getElementById('intro'),off=()=>{o.remove()};try{if(sessionStorage.getItem('lk2_intro')||matchMedia('(prefers-reduced-motion:reduce)').matches)return off();sessionStorage.setItem('lk2_intro','1')}catch(e){return off()}
-o.classList.add('on');o.addEventListener('pointerdown',off);o.addEventListener('animationend',e=>{if(e.target===o)off()});setTimeout(off,2200)})()</script>
+o.classList.add('on');const snd=inSnd();o.addEventListener('pointerdown',()=>{snd&&snd(1);off()});o.addEventListener('animationend',e=>{if(e.target===o)off()});setTimeout(off,2200)
+// Suara pembuka khas AniDrive (orisinal, dibuat langsung dengan Web Audio, tanpa file): "tik" saat logo muncul, desir naik saat
+// cincin berputar, lalu akor hangat + denting tinggi saat logo bersinar. Browser biasa sering memblokir suara sebelum layar disentuh;
+// kalau diblokir, intro tetap jalan tanpa suara. Di aplikasi asli (WebView tanpa syarat ketukan) suaranya selalu bunyi.
+function inSnd(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;const c=new AC();let M=null,go=false;
+const fade=q=>{if(!M)return;const t=c.currentTime;M.gain.cancelScheduledValues(t);M.gain.setValueAtTime(M.gain.value,t);M.gain.linearRampToValueAtTime(0,t+(q?.15:.6))},
+end=()=>setTimeout(()=>{try{c.close()}catch(x){}},3000),
+run=()=>{if(go)return;go=true;const t0=c.currentTime+.03,cp=c.createDynamicsCompressor();M=c.createGain();M.gain.value=.35;M.connect(cp);cp.connect(c.destination);
+const env=(g,t,a,pk,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
+const tone=(type,f,t,a,pk,d,dest,f2)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+.09);env(g,t,a,pk,d);o.connect(g);g.connect(dest||M);o.start(t);o.stop(t+a+d+.05)};
+tone('sine',1400,t0,.005,.3,.17,M,520);
+const nb=c.createBuffer(1,c.sampleRate*.8|0,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+const ns=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();ns.buffer=nb;bp.type='bandpass';bp.Q.value=5;bp.frequency.setValueAtTime(400,t0+.12);bp.frequency.exponentialRampToValueAtTime(3200,t0+.85);
+ng.gain.setValueAtTime(0,t0+.12);ng.gain.linearRampToValueAtTime(.07,t0+.6);ng.gain.linearRampToValueAtTime(0,t0+.88);ns.connect(bp);bp.connect(ng);ng.connect(M);ns.start(t0+.12);ns.stop(t0+.92);
+const tb=t0+.55,lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=.7;lp.frequency.setValueAtTime(700,tb);lp.frequency.exponentialRampToValueAtTime(4200,tb+.35);lp.frequency.exponentialRampToValueAtTime(1200,tb+1.6);lp.connect(M);
+[146.83,220,293.66,369.99,659.25].forEach((f,i)=>{tone('triangle',f,tb+i*.012,.04,.075,1.5,lp);tone('sine',f*1.0035,tb+i*.012,.05,.05,1.5,lp)});
+tone('sine',73.42,tb,.02,.28,.95);
+[1318.5,1760,2637].forEach((f,i)=>tone('sine',f,tb+.07+i*.07,.006,.045,.4));
+end()};
+if(c.state==='running')run();else{c.resume().then(()=>{if(c.state==='running')run()}).catch(()=>{});setTimeout(()=>{if(!go){go=true;try{c.close()}catch(x){}}},300)}
+return q=>fade(q)}catch(e){return null}}
+})()</script>
 <style>#intro{display:none}#intro.on{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#0F0C14;animation:inOut .32s ease-in 1.15s forwards;will-change:opacity,transform}
 .in-l{position:relative;width:120px;height:120px;display:grid;place-items:center}.in-l::before{content:"";position:absolute;inset:-46px;border-radius:50%;background:radial-gradient(#ff5a4e73,#ff5a4e00 65%);opacity:0;animation:inGlow .9s ease-out .55s both}.in-l img{border-radius:50%;animation:inPop .5s cubic-bezier(.2,1.3,.4,1) both}.in-l svg{position:absolute;inset:0;transform:rotate(-90deg)}.in-l circle{fill:none;stroke:#ff5a4e;stroke-width:3;stroke-linecap:round;stroke-dasharray:352;stroke-dashoffset:352;animation:inRing .75s cubic-bezier(.5,0,.2,1) .12s forwards}
 .in-t{font:800 34px/1 Outfit,system-ui,sans-serif;letter-spacing:-.5px;color:#fff;display:flex}.in-t b{color:#ff5a4e;font-weight:800;display:flex}.in-t span{animation:inUp .4s cubic-bezier(.2,.8,.2,1) both}
@@ -539,7 +560,7 @@ html.light .tabs{background:#fffffff5;border-color:#0000001a;box-shadow:0 10px 3
 html.light body.clipon .tabs{background:#0b1d21d9;border-color:#ffffff1f}html.light body.clipon .tabs button{color:#b9b4c0}html.light body.clipon .tabs button.on{color:#fff;background:#ffffff17}
 .ytbox{display:none;position:absolute;inset:0;background:#000;z-index:2;overflow:hidden}.ytin{position:absolute;inset:0;transform-origin:50% var(--yto,50%);transition:transform .28s cubic-bezier(.2,.8,.2,1),transform-origin .28s}.ytin.pinch{transition:none}.player.ytm.zoom .ytin{transform:scale(var(--ytz,1.25))}
 .ytin iframe,.ytin>div{position:absolute;left:0;top:0;width:3840px!important;height:2160px!important;transform-origin:0 0;border:0;display:block}
-.player.ytm .ytbox{display:block}.player.ytm #vid,.player.ytm .skipi,.player.ytm .nxc,.player.ytm #pclip,.player.ytm #psub,.player.ytm #ppip{display:none!important}
+.player.ytm .ytbox{display:block}.player.ytm #ytbox iframe{filter:saturate(1.15) contrast(1.04)}#vid,.player.ytm .skipi,.player.ytm .nxc,.player.ytm #pclip,.player.ytm #psub,.player.ytm #ppip{display:none!important}
 .player.ytm .pdim{z-index:3;pointer-events:none}.player.ytm .buf{z-index:3}.player.ytm .ov{z-index:4}.player.ytm .msg{z-index:5}
 .player.ytm .ov.hide{clip-path:polygon(0 0,100% 0,100% 60%,55% 60%,55% 100%,0 100%)}
 .player.ytm .msg a{color:var(--acc);font-weight:700;display:inline-block;margin-top:10px}
@@ -1130,7 +1151,7 @@ const m=t.match(/^\s*judul\s*:\s*(.+)$/im);if(m){if(!renamed(s.id,s.fn)){s.title
 t=t.replace(/^\s*(?:e|ep|eps|episode|trek|track)\s*\.?\s*(\d+)\s*[:.\-–]\s*(.+)$/gim,(all,n,ti)=>{const ep=s.eps.find(e=>e.n===+n)||s.eps[+n-1];if(ep){if(!renamed('e:'+ep.id,ep.name)){ep.name=ti.trim().slice(0,140);s._tt=1}return ''}return all}).replace(/\n{3,}/g,'\n\n').trim();s.infoText=t.slice(0,1200)}catch(e){}}
 
 // ---------- sync riwayat & Daftarku ke Google Drive (folder data aplikasi, tersembunyi) ----------
-const SYNC_NAME='anidrive-state.json',UP='https://www.googleapis.com/upload/drive/v3/files';let rates=ld('lk2_rate',{}),ratesAt=ld('lk2_rateAt',0),myc=ld('lk2_myc',[]),mycAt=ld('lk2_mycAt',0),syncId=null,syncOk=false,syncT=0,syncAt=0,listAt=ld('lk2_listAt',0),feat=ld('lk2_feat',[]),featAt=ld('lk2_featAt',0);
+const SYNC_NAME='anidrive-state.json',UP='https://www.googleapis.com/upload/drive/v3/files';let rates=ld('lk2_rate',{}),ratesAt=ld('lk2_rateAt',0),myc=ld('lk2_myc',[]),mycAt=ld('lk2_mycAt',0),syncId=null,syncOk=false,syncT=0,syncAt=0,pushAt=0,listAt=ld('lk2_listAt',0),feat=ld('lk2_feat',[]),featAt=ld('lk2_featAt',0);
 const auth=()=>({Authorization:'Bearer '+token});
 // Riwayat tonton digabung per episode: yang lebih baru menang. 'ha' = waktu kartu disembunyikan/dimunculkan lagi dari Lanjutkan Menonton;
 // dihitung terpisah dari 'at' (urutan tonton tetap sama) supaya sembunyikan & urungkan ikut ke HP/PC lain dan tidak tertimpa oleh salinan lama.
@@ -1150,15 +1171,20 @@ if((d.rateAt||0)>ratesAt){rates=d.rate||{};ratesAt=d.rateAt;ch=true}else if(rate
 if((d.clipsAt||0)>mycAt){myc=d.clips||[];mycAt=d.clipsAt;ch=true}else if(mycAt>(d.clipsAt||0))need=true;
 {const r=noteMerge(NOTES,d.notes||{});if(r.ch){ch=true;sv('lk2_notes',NOTES)}if(r.need)need=true}
 sv('lk2_rate',rates);sv('lk2_rateAt',ratesAt);sv('lk2_myc',myc);sv('lk2_mycAt',mycAt);
-sv('lk2_prog',prog);sv('lk2_list',list);sv('lk2_listAt',listAt);sv('lk2_feat',feat);sv('lk2_featAt',featAt);if(need)syncPush();if(ch&&!$('app').hidden&&!$('player').classList.contains('on')){renderHome();if(curView==='list')renderList()}}
+sv('lk2_prog',prog);sv('lk2_list',list);sv('lk2_listAt',listAt);sv('lk2_feat',feat);sv('lk2_featAt',featAt);if(need)syncPush();if(ch&&!$('app').hidden&&!$('player').classList.contains('on')){renderHome();if(curView==='list')renderList();if($('modal').classList.contains('on')&&sheetKind==='series'&&curSid)redraw()}}
 let awkPushP=Promise.resolve();
-async function syncPush(keep){if(!syncOk||!(token||isAwk()))return;clearTimeout(syncT);syncT=0;const body=JSON.stringify({v:1,prog,list,listAt,feat,featAt,rate:rates,rateAt:ratesAt,clips:myc,clipsAt:mycAt,notes:NOTES,t:Date.now()});
+async function syncPush(keep){if(!syncOk||!(token||isAwk()))return;clearTimeout(syncT);syncT=0;pushAt=Date.now();const body=JSON.stringify({v:1,prog,list,listAt,feat,featAt,rate:rates,rateAt:ratesAt,clips:myc,clipsAt:mycAt,notes:NOTES,t:Date.now()});
 // Awanku: satu unggahan sekaligus (unggahan pertama membuat file; dua sekaligus bisa membuat file kembar)
 if(isAwk()){awkPushP=awkPushP.then(async()=>{try{const D=ld('lk2_awdata',{}),r=await tgCall('statePut',{text:body,f:D.f||'',st:D.st||null,root:awRoot||''});sv('lk2_awdata',{...ld('lk2_awdata',{}),f:r.f,st:r.st})}catch(e){}});return awkPushP}
 try{if(syncId){const r=await fetch(`${UP}/${syncId}?uploadType=media`,{method:'PATCH',keepalive:!!keep&&body.length<60000,headers:{...auth(),'Content-Type':'application/json'},body});if(r.status===404){syncId=null;return syncPush()}}
 else{const b='ad'+Date.now(),mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:SYNC_NAME,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
 const r=await fetch(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{...auth(),'Content-Type':'multipart/related; boundary='+b},body:mp});if(r.ok)syncId=(await r.json()).id}}catch(e){}}
-function syncSoon(){if(!syncOk)return;clearTimeout(syncT);syncT=setTimeout(()=>syncPush(),8000)}
+// buka halaman judul: ambil riwayat terbaru dari HP/PC lain (paling sering tiap 1 menit), supaya garis progres episode selalu terkini
+const syncPeek=()=>{if(syncCan()&&!$('app').hidden&&Date.now()-syncAt>60000)syncLoad()};
+// Dulu tiap simpan progres (4 dtk sekali saat menonton) menunda kiriman lagi, jadi selama video jalan riwayat baru terkirim
+// saat dijeda/ditutup. Sekarang paling lambat 1 menit sekali (kiriman pertama 8 dtk), supaya HP/PC lain cepat melihat progresnya.
+const syncWait=(now,last)=>Math.max(8000,60000-(now-last));
+function syncSoon(){if(!syncOk||syncT)return;syncT=setTimeout(()=>syncPush(),syncWait(Date.now(),pushAt))}
 // Sumber Awanku: riwayat disimpan lewat Telegram, jadi tidak butuh login Google (bisa saja sudah kedaluwarsa atau tidak pernah dipakai)
 const syncCan=()=>isAwk()?tgOn():!!token,syncWhere=()=>isAwk()?' · riwayat tersimpan di Awanku Drive':' · riwayat tersimpan di Drive';
 function updSync(){const e=$('sync');if(e)e.dataset.s=syncOk?syncWhere():'';renderSyncNote()}
@@ -1360,7 +1386,7 @@ const heroL=(u,w)=>w&&!saver&&!MOB.matches&&/=w640$/.test(u||'')?u.replace(/=w64
 try{caches.delete('ad-awkedge')}catch(e){}
 // dfr: isi halaman judul muncul berurutan hanya saat judul baru dibuka (bukan saat digambar ulang)
 let dfrT=0,rpOpen='',amOpen='';
-async function openSeries(id,np){setTimeout(()=>thumbQueueFor(id),5000);const s=S.find(x=>x.id===id);if(!s)return;setTimeout(()=>{if(curSid===id&&$('modal').classList.contains('on'))awkWarm(nextEp(s))},250);const on=$('modal').classList.contains('on');if(id!==curSid||!on){dtab='eps';synOpen=''}const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,al=alOf(s),yr=al?.y||(s.added?new Date(s.added).getFullYear():''),r=rates[s.id],part=p&&!p.done&&p.t>15,hero=s.banner?thumbOr(s.banner,1600):(s.wide||!posterSrc(s)?nx.thumb||'':''),po=posterSrc(s,1),sm=posterSrc(s);
+async function openSeries(id,np){setTimeout(()=>thumbQueueFor(id),5000);if(!np)setTimeout(syncPeek,600);const s=S.find(x=>x.id===id);if(!s)return;setTimeout(()=>{if(curSid===id&&$('modal').classList.contains('on'))awkWarm(nextEp(s))},250);const on=$('modal').classList.contains('on');if(id!==curSid||!on){dtab='eps';synOpen=''}const prev=on&&sheetKind==='series'?curSid:null;curSid=id;sheetKind='series';const draw=()=>{const nx=nextEp(s),inL=list.includes(s.id),one=s.eps.length===1,p=prog[nx.id],d=nx.dur||p?.d||0,al=alOf(s),yr=al?.y||(s.added?new Date(s.added).getFullYear():''),r=rates[s.id],part=p&&!p.done&&p.t>15,hero=s.banner?thumbOr(s.banner,1600):(s.wide||!posterSrc(s)?nx.thumb||'':''),po=posterSrc(s,1),sm=posterSrc(s);
 const sim=S.filter(x=>x.id!==s.id&&x.cat===s.cat).sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(b.added||'').localeCompare(a.added||'')).slice(0,18);
 dtrPark();{const sh=$('sheet');if(sh.dataset.sid!==id||!sh.querySelector('.art')||!$('modal').classList.contains('on')){sh.dataset.sid=id;sh.classList.add('dfr');clearTimeout(dfrT);dfrT=setTimeout(()=>sh.classList.remove('dfr'),900)}}
 $('sheet').innerHTML=`<div class="dtop"><button class="dbk" data-close aria-label="Kembali">${BACK}</button><span class="dtt" aria-hidden="true">${esc(s.title)}</span></div><div class="art wd${hero||s.wide||!po?'':' tall'}${isAsmr(s)?' aud':''}">${!hero&&!po?`<span class="ph" style="--h:${hue(s.title)}"></span>`:hero?`${imgTag(hero,'','blur')}${imgTag(heroL(hero,s.wide),'','',heroL(hero,s.wide)!==hero?hero:po)}`:s.wide?`${imgTag(sm||po,'','blur')}${imgTag(po,'','','',sm)}`:`${imgTag(sm||po,'','blur')}${imgTag(po,'','',hero||posterFb(s),sm)}`}</div>
@@ -1509,7 +1535,7 @@ new MutationObserver(()=>{if(lyTop!==$('modal'))return;lyName();const a=document
 
 // ---------- player ----------
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
-function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(natWant(e)){if($('player').classList.contains('on'))closePlayer(()=>natPlay(s,e,at));else natPlay(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;sendTok();
+function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(natWant(e)){if($('player').classList.contains('on'))closePlayer(()=>natPlay(s,e,at));else natPlay(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;brSet(bright);sendTok();
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(e.name)}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
@@ -1716,7 +1742,7 @@ function vsSet(m){vsClear();if(m==='eot'){vsEOT=true;$('nxc').classList.remove('
 function vsFire(){vsClear();if(!$('player').classList.contains('on'))return;if(ytOn()){try{YP.pauseVideo()}catch(x){}ytSave()}else{V.pause();saveProg(1)}wake();toast('Timer tidur selesai, video dijeda')}
 function speedPanel(){const m=curS&&intro[curS.id],vl=vsLab(vsEnd,vsEOT,Date.now()),one=!curS||curS.eps.length<2;panel(ph('Kecepatan')+[.5,.75,1,1.25,1.5,2].map(r=>`<button class="opt${r===rate?' on':''}" data-rate="${r}">${r===1?'Normal (1.0x)':r.toFixed(2).replace(/0$/,'')+'x'}</button>`).join('')+`<h4 style="margin-top:18px">Timer tidur</h4><p class="pnote">${vl?`Aktif: video dijeda ${vsEOT?(one?'di akhir video ini':'di akhir episode ini'):vl+' lagi'}.`:'Video dijeda otomatis, episode berikutnya tidak diputar.'}</p>`+[15,30,45,60].map(x=>`<button class="opt" data-vs="${x}">${x} menit</button>`).join('')+`<button class="opt${vsEOT?' on':''}" data-vs="eot">${one?'Akhir video ini':'Akhir episode ini'}</button>${vl?'<button class="opt" data-vs="0">Matikan timer</button>':''}`+(curS&&!curS.wide&&curS.eps.length>1?`<h4 style="margin-top:18px">Intro judul ini</h4><p class="pnote">${m?`Intro ${fmt(m.s)} – ${fmt(m.e)}. Tombol Lewati Intro muncul di semua episode.`:'Belum ditandai. Putar sampai intro mulai/selesai, lalu tandai.'}</p><button class="opt" data-intro="s">Intro mulai di sini (${fmt(V.currentTime||0)})</button><button class="opt" data-intro="e">Intro selesai di sini (${fmt(V.currentTime||0)})</button>${m?'<button class="opt" data-intro="x">Hapus tanda intro</button>':''}`:''))}
 $('ppanel').addEventListener('click',e=>{const b=e.target.closest('[data-intro]');if(!b||!curS)return;e.stopPropagation();const t=Math.round(V.currentTime||0),m=intro[curS.id]||{s:0,e:0},k=b.dataset.intro;if(k==='x'){delete intro[curS.id];toast('Tanda intro dihapus')}else{m[k]=t;if(k==='e'&&(!m.s||m.s>=t))m.s=Math.max(0,t-90);if(k==='s'&&m.e&&m.e<=t)m.e=t+90;if(!m.e)m.e=t+90;intro[curS.id]=m;toast(k==='s'?'Awal intro ditandai':'Akhir intro ditandai')}sv('lk2_intro',intro);skipDone=false;speedPanel()},true);
-function epsPanel(){const s=curS;panel(ph(esc(s.title))+`${ssHead(s)}<ul class="eps">${epsIn(s).map(x=>{const p=prog[x.id],d=x.dur||p?.d||0;return `<li><button class="ep${x===curE?' cur':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||posterSrc(s),'','',posterSrc(s))}</span><span><b>${esc(x.name)}</b><small>${x===curE?'Sedang diputar':d?fmt(d):''}${x!==curE&&p?.done?' \u00b7 \u2713':''}</small></span></button></li>`}).join('')}</ul>`)}
+function epsPanel(){const s=curS;panel(ph(esc(s.title))+`${ssHead(s)}<ul class="eps">${epsIn(s).map(x=>{const p=prog[x.id],d=x.dur||p?.d||0;const pct=p&&d?Math.min(100,p.t/d*100):0;return `<li><button class="ep${x===curE?' cur':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||posterSrc(s),'','',posterSrc(s))}${pct>1||p?.done?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${esc(x.name)}</b><small>${x===curE?'Sedang diputar':d?fmt(d):''}${x!==curE&&p?.done?' \u00b7 \u2713':''}</small></span></button></li>`}).join('')}</ul>`)}
 // pilihan subtitel bawaan MKV di panel Audio & Subtitel
 const mkHas=()=>!!(MK&&curE&&MK.id===curE.id&&MK.meta?.tr.length);
 function mkOpts(){if(!mkHas())return '';return MK.meta.tr.map(t=>t.t==='img'?`<p class="pnote">Bawaan: ${esc(mkLab(t))} (subtitel gambar, belum bisa ditampilkan)</p>`:`<button class="opt${MK.tr===t.n&&!MK.trOn?' on':''}" data-msub="${t.n}">Bawaan: ${esc(mkLab(t))}</button>`+(mkIsId(t)?'':`<button class="opt${MK.tr===t.n&&MK.trOn?' on':''}" data-msubtr="${t.n}">Bawaan: ${esc(mkLab(t))} → Indonesia (terjemahan otomatis)</button>`)).join('')}
@@ -1896,7 +1922,15 @@ $('pspeed').onclick=speedPanel;$('peps').onclick=epsPanel;$('psub').onclick=subP
 $('pnext').onclick=()=>{const nx=epNext(curS,curE);if(nx){saveProg(1);play(nx.id)}};
 // Satu nilai kecerahan untuk slider kiri dan geser vertikal (dulu terpisah: slider pakai filter, geser pakai lapisan gelap).
 // YouTube (iframe) tak kena filter video, jadi di sana hanya bisa diredupkan lewat #pdim.
-let bright=1;const brSet=b=>{b=Math.max(.3,Math.min(1.5,b));bright=b;const n=Math.round(b*100),yt=ytOn();$('pbr').value=n;V.style.filter=!yt&&n!==100?`brightness(${b})`:'';$('pdim').style.opacity=yt&&b<1?(1-b).toFixed(2):''};
+// Warna lebih hidup (vivid), selalu aktif tanpa pengaturan: saturasi & kontras naik sedikit (warna kulit dan bagian gelap tetap aman).
+// Kalau perangkat mulai kehilangan banyak frame (mis. video 4K di HP lemah), filter dimatikan untuk video itu supaya tetap lancar.
+const vivBad=r=>r>.08;const VIVID='saturate(1.18) contrast(1.05)';let vivOff=null;
+const vivF=(e,b)=>[e&&vivOff!==e?VIVID:'',b!==1?`brightness(${b})`:''].filter(Boolean).join(' ');
+let bright=1;const brSet=b=>{b=Math.max(.3,Math.min(1.5,b));bright=b;const n=Math.round(b*100),yt=ytOn();$('pbr').value=n;V.style.filter=yt?'':vivF(curE,n===100?1:b);$('pdim').style.opacity=yt&&b<1?(1-b).toFixed(2):''};
+// cek kelancaran tiap 5 detik saat video web diputar: >8% frame terbuang dalam 10 detik terakhir -> matikan vivid untuk episode ini
+{let q0=null;setInterval(()=>{if(!curE||curE.yt||V.paused||vivOff===curE||!$('player').classList.contains('on')){q0=null;return}const q=V.getVideoPlaybackQuality?.();if(!q)return;
+if(q0&&q0.e===curE&&q.totalVideoFrames-q0.t>=100){const dr=(q.droppedVideoFrames-q0.d)/(q.totalVideoFrames-q0.t);if(vivBad(dr)){vivOff=curE;brSet(bright)}}
+if(!q0||q0.e!==curE||q.totalVideoFrames-q0.t>=300)q0={e:curE,t:q.totalVideoFrames,d:q.droppedVideoFrames}},5000)}
 $('pbr').oninput=e=>{brSet(e.target.value/100);wake()};
 $('ppanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
 if(b.hasAttribute('data-pclose'))return closePanel();
@@ -2129,7 +2163,16 @@ async function jkFetch(q){try{const r=await fetch('https://api.jikan.moe/v4/anim
 async function ktFetch(q){for(const h of ['https://kitsu.app','https://kitsu.io']){try{const r=await fetch(h+'/api/edge/anime?page[limit]=8&fields[anime]=titles,canonicalTitle,abbreviatedTitles,posterImage,synopsis,averageRating,startDate&filter[text]='+encodeURIComponent(q.slice(0,90)),{headers:{Accept:'application/vnd.api+json'}});if(!r.ok)continue;const j=await r.json();
 return(j.data||[]).map(d=>{const a=d.attributes||{},T=a.titles||{};return{id:'kt'+d.id,title:{romaji:T.en_jp||a.canonicalTitle,english:T.en||T.en_us||'',native:T.ja_jp||''},synonyms:[a.canonicalTitle,...Object.values(T),...(a.abbreviatedTitles||[])].filter(Boolean),coverImage:{extraLarge:a.posterImage?.large||a.posterImage?.original||a.posterImage?.medium||''},description:a.synopsis||'',genres:[],averageScore:Math.round(+a.averageRating||0),seasonYear:+String(a.startDate||'').slice(0,4)||0}})}catch(e){}}return[]}
 // cari cover di Kitsu lalu Jikan (MyAnimeList); hanya hasil yang punya gambar yang dipakai
-async function altFind(qs,tried){for(const q of qs){const c=alClean(q);if(c.q.length<2)continue;for(const[k,f,w]of[['k',ktFetch,400],['j',jkFetch,1200]]){if(tried?.has(k+c.q))continue;tried?.add(k+c.q);const m=alPick(await f(c.q),c.q,c.y);await alWait(w);if(m&&m.coverImage.extraLarge)return m}}return null}
+// Gambar MyAnimeList buram (kecil), jadi hasil Jikan yang punya ID MAL ditukar ke data AniList-nya (coverImage extraLarge, jernih).
+async function altFind(qs,tried){for(const q of qs){const c=alClean(q);if(c.q.length<2)continue;for(const[k,f,w]of[['k',ktFetch,400],['j',jkFetch,1200]]){if(tried?.has(k+c.q))continue;tried?.add(k+c.q);const m=alPick(await f(c.q),c.q,c.y);await alWait(w);if(m&&k==='j'&&m.idMal){const a=(await alByMal([m.idMal]).catch(()=>null))?.get(+m.idMal);if(a?.coverImage?.extraLarge||a?.coverImage?.large)return a}if(m&&m.coverImage.extraLarge)return m}}return null}
+// cari data AniList lewat ID MyAnimeList (50 sekali minta); hasil: Map idMal -> media AniList
+async function alByMal(ids){const out=new Map();ids=[...new Set(ids.map(Number).filter(n=>n>0))];for(let i=0;i<ids.length;i+=50){const body=JSON.stringify({query:'query($i:[Int]){Page(perPage:50){media(idMal_in:$i,type:ANIME){'+AL_F+'}}}',variables:{i:ids.slice(i,i+50)}});let j=null;
+for(let k=0;k<3;k++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body});if(r.status===429){await alWait((+r.headers.get('Retry-After')||61)*1000);continue}if(!r.ok)break;j=await r.json().catch(()=>null);break}
+if(!j?.data)break;for(const m of j.data.Page?.media||[])if(m.idMal)out.set(+m.idMal,m);if(i+50<ids.length)await alWait(2100)}return out}
+const malPic=p=>/^https:\/\/([\w-]+\.)*myanimelist\.net\//.test(p||'');
+// cover lama yang masih dari MyAnimeList diganti cover AniList (sekali per judul; yang tidak ada di AniList ditandai supaya tidak dicari terus)
+async function alHiRes(){const old=Object.values(AL).filter(x=>x.m&&x.m.mal&&!x.m.hr&&malPic(x.m.p));if(!old.length)return 0;const by=await alByMal(old.map(x=>x.m.mal));let n=0;
+for(const x of old){const m=by.get(+x.m.mal),nm=m&&alMeta(m);if(nm?.p){x.m={...nm,t:x.m.t||nm.t,d:x.m.d||nm.d};n++}else x.m={...x.m,hr:1}}sv('lk2_al',AL);return n}
 const ytVar=t=>{const b=t.replace(/\b(HD\s*)?remaster(ed)?\b/ig,'').replace(/\s*[-–:]\s*sub\s*indo.*$/i,'').replace(/\s{2,}/g,' ').trim();return[...new Set([t,b,b.replace(/\s*\b(?:season|s)\s*\d+\b.*$/i,'').replace(/\s*\b(?:part|cour)\s*\d+\s*$/i,'').trim()])].filter(x=>x.length>=3)};
 async function ytFind(s,skip,alt){const base=[...new Set([...s.alq.filter(q=>!CJK.test(q)),...s.alq.filter(q=>CJK.test(q))].flatMap(ytVar))];const tried=new Set([...(skip?['a'+skip]:[]),...(alt||[])]);const tryAL=async q=>{const c=alClean(q);if(tried.has('a'+c.q))return null;tried.add('a'+c.q);const m=alPick(await alFetch(c.q),c.q,c.y);await alWait(2100);return m};
 for(const q of base){const m=await tryAL(q);if(m)return m}
@@ -2155,6 +2198,7 @@ if(!j?.data)break;const by=new Map((j.data.Page?.media||[]).map(m=>[m.id,m]));fo
 const alDone=s=>{const x=AL[s.id];return!!x&&x.n===alName(s)&&(!!x.m||(Date.now()-x.t<(s.yt?2:14)*864e5&&(!s.alq||x.v===5)))};
 async function alRunAll(){if(alRun){alAgain=true;return}if(!SA.length||!navigator.onLine)return;alRun=true;alAgain=false;let got=0;try{const ids=new Set(SA.map(s=>s.id));Object.keys(AL).forEach(k=>{if(!ids.has(k))delete AL[k]});
 try{got+=await alUpgrade()}catch(e){}
+try{got+=await alHiRes()}catch(e){}
 const todo=S.filter(s=>!alSkip(s)&&!alDone(s)).sort((a,b)=>(b.yt||0)-(a.yt||0)),pre=new Map();
 // tahap cepat: cover portrait judul YouTube, lima judul per permintaan
 const yq=todo.filter(s=>s.yt&&s.alq?.length);for(let i=0;i<yq.length;i+=5){const g=yq.slice(i,i+5),cs=g.map(s=>alClean(ytQ0(s)));let r=null;try{r=await alBatch(cs.map(c=>c.q))}catch(e){}if(!r)break;let n=0;
@@ -2561,11 +2605,11 @@ if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classLi
 $('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()}}
 // ---------- jadwal tayang 7 hari ke depan (AniList airingSchedules), jam dalam WIB ----------
 // Disimpan 3 jam di 'lk2_jadwal'. Judul yang ada di koleksi (dicocokkan lewat ID MyAnimeList hasil AniList) diberi tanda dan bisa diketuk.
-const JD_Q='query($p:Int,$a:Int,$b:Int){Page(page:$p,perPage:50){pageInfo{hasNextPage}airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){airingAt episode media{id idMal isAdult format episodes title{romaji english} coverImage{medium}}}}}';
+const JD_Q='query($p:Int,$a:Int,$b:Int){Page(page:$p,perPage:50){pageInfo{hasNextPage}airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){airingAt episode media{id idMal isAdult format episodes title{romaji english} coverImage{large medium}}}}}';
 async function jdFetch(now=Date.now()){const a=Math.floor(now/1000)-3600,b=a+7*86400+3600,out=[];
 for(let p=1;p<=6;p++){let j=null;for(let k=0;k<3;k++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:JD_Q,variables:{p,a,b}})});
 if(r.status===429){await alWait(Math.min(30,+r.headers.get('Retry-After')||10)*1000);continue}if(!r.ok)throw new Error('AniList '+r.status);j=await r.json();break}
-const pg=j?.data?.Page;if(!pg)break;for(const x of pg.airingSchedules||[]){const m=x.media||{};if(m.isAdult)continue;out.push({t:+x.airingAt*1000,e:+x.episode||0,id:+m.id||0,mal:+m.idMal||0,f:String(m.format||''),n:+m.episodes||0,tt:String(m.title?.english||m.title?.romaji||''),c:/^https:\/\//.test(m.coverImage?.medium||'')?m.coverImage.medium:''})}if(!pg.pageInfo?.hasNextPage)break}
+const pg=j?.data?.Page;if(!pg)break;for(const x of pg.airingSchedules||[]){const m=x.media||{};if(m.isAdult)continue;out.push({t:+x.airingAt*1000,e:+x.episode||0,id:+m.id||0,mal:+m.idMal||0,f:String(m.format||''),n:+m.episodes||0,tt:String(m.title?.english||m.title?.romaji||''),c:(c=>/^https:\/\//.test(c)?c:'')(m.coverImage?.large||m.coverImage?.medium||'')})}if(!pg.pageInfo?.hasNextPage)break}
 return out}
 // kelompokkan per hari WIB, urut jam; mine = Map idMal -> judul di koleksi
 function jdGroup(items,mine,now=Date.now()){const day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),today=day(now),tmr=day(now+864e5),g=new Map();

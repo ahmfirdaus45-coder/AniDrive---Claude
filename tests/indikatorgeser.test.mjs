@@ -11,7 +11,7 @@ function setup({ land = true, ovHidden = false, yt = false, touch = false } = {}
   const V = { style: {} };
   let woke = 0;
   globalThis.matchMedia = q => ({ matches: q.includes('hover: none') ? touch : false });
-  const code = 'let bright=1;' + extractConst(src, 'brSet') + extractConst(src, 'brSlider') + extractConst(src, 'gInd') +
+  const code = 'let bright=1,curE=null,vivOff=null;' + extractConst(src, 'VIVID') + extractConst(src, 'vivF') + extractConst(src, 'brSet') + extractConst(src, 'brSlider') + extractConst(src, 'gInd') +
     ';return{brSet,gInd,get bright(){return bright}}';
   const f = new Function('$', 'V', 'ytOn', 'wake', 'SUNI', 'VOLI', 'setTimeout', 'clearTimeout', code)(
     el, V, () => yt, () => woke++, 'S', 'V', () => 0, () => {});
