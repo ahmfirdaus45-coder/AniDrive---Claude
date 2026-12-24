@@ -796,8 +796,10 @@ html.light :is(.pg,.sheet) .sw{border-color:#b5acb8}html.light .bk{background:#f
 html.light :is(.act,.pr:not(.dlr))>svg:first-child{color:oklch(from var(--ic,#ff5a4e) .56 c h);background:color-mix(in oklab,var(--ic,#ff5a4e) 15%,#fff)}
 .jdb{display:grid;place-items:center;width:44px;height:44px;min-height:0;margin-top:25px;border-radius:50%;color:var(--mute)}.jdb svg{width:23px!important;height:23px!important;fill:none}.jdb.on{color:#fff;background:var(--btn,var(--acc))}.jdb.on svg{fill:currentColor!important;animation:bellR .6s ease-out}
 .pkf{display:grid;grid-template-columns:1fr auto;gap:10px;margin:14px 0 10px}.pkf .acin{margin:0}.pkf .b{margin:0;min-height:46px;padding:0 20px;border-radius:12px;justify-content:center}.pko:has(>:only-child){grid-template-columns:1fr}.pko .b{margin:0;justify-content:center;font-size:14px}.pkr{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px;padding:18px 0 calc(112px + var(--sb))}.pkr .pnote{grid-column:1/-1}.pkr button{min-height:0;padding:0;text-align:left;animation:upIn .4s cubic-bezier(.16,1,.3,1) both}.pkr img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:#ffffff14;display:block}.pkr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:7px;font-size:13.5px;line-height:1.3}.pkr small{font-size:12px;color:var(--mute)}@media (prefers-reduced-motion:reduce){.jdb.on svg,.pkr button{animation:none}}
+.vsr,.vcue{display:none;position:absolute;inset:0;pointer-events:none}.vbox.sr .vsr{display:block;width:100%;height:100%;object-fit:contain}.vbox.sr video::-webkit-media-text-track-container{opacity:0}
+.vbox.sr .vcue{display:block}.vcue div{position:absolute;left:5%;right:5%;bottom:5%;text-align:center;line-height:1.32}.vcue div.tp{bottom:auto;top:5%}.vcue span{font-family:Outfit,system-ui,sans-serif;font-weight:600;font-size:clamp(16px,4vw,32px);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000c;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 </style>
-<div class="player" id="player"><canvas id="amb2" class="amb2" width="32" height="18" aria-hidden="true"></canvas><div class="vbox" id="vbox"><canvas id="amb" class="amb" width="32" height="18" aria-hidden="true"></canvas><video id="vid" playsinline preload="metadata"></video><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small id="bufs">Video mulai otomatis begitu buffer awal siap</small></div>
+<div class="player" id="player"><canvas id="amb2" class="amb2" width="32" height="18" aria-hidden="true"></canvas><div class="vbox" id="vbox"><canvas id="amb" class="amb" width="32" height="18" aria-hidden="true"></canvas><video id="vid" playsinline preload="metadata"></video><canvas id="vsr" class="vsr" aria-hidden="true"></canvas><div class="vcue" id="vcue"></div><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small id="bufs">Video mulai otomatis begitu buffer awal siap</small></div>
 <div class="msg" id="pmsg"></div><div class="cdn" id="pcdn"></div>
 <div class="ov" id="ov">
 <div class="ptop"><button class="ic" id="pclose" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="tt" id="ptt"></div><div class="prate" id="prate"></div><button class="ic" id="pmore" aria-label="Lainnya" aria-haspopup="menu" aria-expanded="false" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button><button class="ic" id="plock" aria-label="Kunci layar"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0z"/></svg></button></div>
@@ -1932,7 +1934,7 @@ function applySubSt(){let st=$('cuest');if(!st){st=document.createElement('style
 const land=$('player').classList.contains('land'),ctl=$('player').classList.contains('on')&&!$('ov').classList.contains('hide');
 // angkat semua subtitel dari tepi bawah; lebih tinggi lagi saat kontrol tampil agar tidak tertutup bar pemutaran
 const up=ctl?(land?22:30):subSt.pos==='up'?14:7;
-st.textContent=`.vbox video::cue{font-size:${SZ[subSt.sz]||SZ.m};color:${SCL[subSt.cl]||'#fff'};background:${BG[subSt.bg]||'transparent'};${subSt.bg==='sh'?'':'text-shadow:none;'}}.vbox video::-webkit-media-text-track-container{transform:translateY(-${up}%);transition:transform .2s}`;
+st.textContent=`.vbox video::cue{font-size:${SZ[subSt.sz]||SZ.m};color:${SCL[subSt.cl]||'#fff'};background:${BG[subSt.bg]||'transparent'};${subSt.bg==='sh'?'':'text-shadow:none;'}}.vbox video::-webkit-media-text-track-container{transform:translateY(-${up}%);transition:transform .2s}.vcue div:not(.tp){bottom:${up}%}.vcue span{font-size:${SZ[subSt.sz]||SZ.m};color:${SCL[subSt.cl]||'#fff'};background:${BG[subSt.bg]||'transparent'};${subSt.bg==='sh'?'':'text-shadow:none;'}}`;
 for(const t of V.textTracks)if(t.cues)for(const c of t.cues){try{if(c._top||(c.snapToLines===false&&c.line<50)){c._top=1;c.snapToLines=false;c.line=Math.min(40,(land?5:4)+up);c.lineAlign='start'}else if(c.line!=='auto'){c.snapToLines=true;c.line='auto'}c.size=90}catch(e){}}}
 // pratinjau di Pengaturan: ukuran/warna/latar yang sama dengan di pemutar
 const sPrev=()=>'<div class="sprev" aria-hidden="true"><span>Contoh subtitel seperti ini</span></div>';
@@ -2096,10 +2098,10 @@ $('pnext').onclick=()=>{const nx=epNext(curS,curE);if(nx){saveProg(1);play(nx.id
 // Kalau perangkat mulai kehilangan banyak frame (mis. video 4K di HP lemah), filter dimatikan untuk video itu supaya tetap lancar.
 const vivBad=r=>r>.08;const VIVID='saturate(1.18) contrast(1.05)';let vivOff=null;
 const vivF=(e,b)=>[e&&vivOff!==e?VIVID:'',b!==1?`brightness(${b})`:''].filter(Boolean).join(' ');
-let bright=1;const brSet=b=>{b=Math.max(.3,Math.min(1.5,b));bright=b;const n=Math.round(b*100),yt=ytOn();$('pbr').value=n;V.style.filter=yt?'':vivF(curE,n===100?1:b);$('pdim').style.opacity=yt&&b<1?(1-b).toFixed(2):''};
+let bright=1;const brSet=b=>{b=Math.max(.3,Math.min(1.5,b));bright=b;const n=Math.round(b*100),yt=ytOn();$('pbr').value=n;V.style.filter=$('vsr').style.filter=yt?'':vivF(curE,n===100?1:b);$('pdim').style.opacity=yt&&b<1?(1-b).toFixed(2):''};
 // cek kelancaran tiap 5 detik saat video web diputar: >8% frame terbuang dalam 10 detik terakhir -> matikan vivid untuk episode ini
 {let q0=null;setInterval(()=>{if(!curE||curE.yt||V.paused||vivOff===curE||!$('player').classList.contains('on')){q0=null;return}const q=V.getVideoPlaybackQuality?.();if(!q)return;
-if(q0&&q0.e===curE&&q.totalVideoFrames-q0.t>=100){const dr=(q.droppedVideoFrames-q0.d)/(q.totalVideoFrames-q0.t);if(vivBad(dr)){vivOff=curE;brSet(bright)}}
+if(q0&&q0.e===curE&&q.totalVideoFrames-q0.t>=100){const dr=(q.droppedVideoFrames-q0.d)/(q.totalVideoFrames-q0.t);if(vivBad(dr)){if(SR.on)srOff(curE);else{vivOff=curE;brSet(bright)}}}
 if(!q0||q0.e!==curE||q.totalVideoFrames-q0.t>=300)q0={e:curE,t:q.totalVideoFrames,d:q.droppedVideoFrames}},5000)}
 $('pbr').oninput=e=>{brSet(e.target.value/100);wake()};
 $('ppanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
@@ -2264,7 +2266,7 @@ function openPrefs(){sheetKind='prefs';accSet('');const nt='Notification'in wind
 const grp=(k,t,body)=>`<section class="pgs" data-pgs="${k}" aria-label="${t}">${body}</section>`;
 $('sheet').innerHTML=`<div class="pg" id="pgw"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2 id="pgtt">Pengaturan</h2></div>
 <nav class="pgm" aria-label="Kelompok pengaturan">${PG_GRP.filter(g=>g[0]!=='app'||natOn()).map(([k,ic,t,sub])=>`<button class="pr pgo" data-pgsec="${k}">${PI[ic]}<span class="tx"><b>${t}</b><small>${sub}</small></span>${PI.chev}</button>`).join('')}</nav>
-${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, video tidak dimuat duluan',saver)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggir layar ikut warna adegan',ambOn)}`)}
+${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, video tidak dimuat duluan',saver)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggir layar ikut warna adegan',ambOn)}${pgTg('pgsr',PI.film,'Resolusi super','Gambar 480p sampai 1080p lebih tajam di layar HP, baterai sedikit lebih boros',srWant)}`)}
 ${grp('sub','Subtitel',`${pgTg('pgsub',PI.cc,'Subtitel otomatis','Nyala kalau episode punya subtitel',subOn)}<div class="pgsst" id="pgsst">${subStyleHtml()}<div class="sprev" aria-hidden="true"><span>Contoh subtitel seperti ini</span></div></div>`)}
 ${grp('dl','Unduhan',`<div id="pgdls" aria-live="polite">${dlsHtml()}</div>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Tidak pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi',ct&&wifiOnly,!ct)}
 <button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus semua unduhan</b><small id="offinfo">${nOff?`${nOff} file · ${mb(dlB)}`:'Belum ada unduhan'}</small></span></button><div class="pgsto" id="pgsto"></div>`)}
@@ -2285,7 +2287,7 @@ if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classLi
 $('pgback').onclick=()=>{if(pgSecOpen){if(topNav()?.t==='pgsec')history.back();else pgSec('');return}if(topNav()?.t==='prefs')history.back();else openAcct()};alSyncWire();$('pgw').querySelector('.pgm').onclick=e=>{const b=e.target.closest('[data-pgsec]');if(b){navPush({t:'pgsec'});pgSec(b.dataset.pgsec)}};$('pgdls').onclick=pgDlsClick;
 $('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);pgSet('tgsaver',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
 $('pgsst').onclick=e=>{const b=e.target.closest('[data-sst]');if(!b)return;const[k,v]=b.dataset.sst.split(':');subSt[k]=v;sv('lk2_subst',subSt);applySubSt();const y=$('sheet').scrollTop;$('pgsst').innerHTML=subStyleHtml()+sPrev();sPrevSet();$('sheet').scrollTop=y;$('pgsst').querySelector(`[data-sst="${k}:${v}"]`)?.focus()};sPrevSet();
-$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlStop();if(!trlOn)dtrStop('away')};
+$('pgsr').onclick=()=>{srWant=!srWant;sv('lk2_sr',srWant);pgSet('pgsr',srWant);srBadE=null;srSync()};$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlStop();if(!trlOn)dtrStop('away')};
 $('pgsub').onclick=()=>{subOn=subOn?0:1;sv('lk2_sub',subOn);pgSet('pgsub',subOn);toast(subOn?'Subtitel otomatis nyala':'Subtitel tidak dinyalakan otomatis')};
 $('pgalcov').onclick=()=>{alCov=!alCov;sv('lk2_alcov',alCov);pgSet('pgalcov',alCov);renderHome();if(curView!=='home'&&curView!=='clip')showRaw(curView)};$('pgthm').onclick=()=>{$('thm').click();pgSet('pgthm',ld('lk2_theme','dark')==='light')};
 $('tgsafe').onclick=()=>{setSafe(!safe);pgSet('tgsafe',safe)};
@@ -3051,6 +3053,61 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDe
 // ---------- mode ambient di pemutar (ala YouTube) ----------
 // Gambar video diperkecil ke kanvas 32x18 tiap 300 ms, lalu diburamkan di belakang video: pinggiran layar ikut warna adegannya.
 // Ringan (hanya 576 piksel), berhenti saat dijeda/pemutar ditutup, tidak untuk YouTube. Bisa dimatikan di Pengaturan.
+// ---------- resolusi super: video diperbesar mengikuti arah garis lalu dipertajam di GPU (WebGL2), digambar di kanvas di atas video ----------
+// Video aslinya tetap jalan di bawah kanvas; kalau ada yang gagal (GPU, gambar tidak cocok, tersendat) kanvas disembunyikan saja,
+// jadi yang terlihat kembali video biasa. Tidak dipakai kalau videonya sudah setajam layar (mis. 4K).
+let srWant=ld('lk2_sr',false),srBadE=null;const SR={on:0,gl:null,h:0,n:0,cue:null,last:0,t0:0,c0:0};
+const srSize=(vw,vh,bw,bh,cover)=>{if(!vw||!vh||!bw||!bh)return null;const k=(cover?Math.max:Math.min)(bw/vw,bh/vh);const z=Math.min(k,2560/vw,1600/vh,3);return z>1.04?[Math.round(vw*z),Math.round(vh*z)]:null};
+const SRV='#version 300 es\nin vec2 p;out vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0,1);}';
+// 1) perbesar: bobot Lanczos memanjang sepanjang garis, hasil dijepit ke warna sekitarnya supaya tidak ada bayangan ganda
+const SRU=`#version 300 es
+precision highp float;uniform sampler2D t;uniform vec2 s;in vec2 u;out vec4 o;
+float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float w(float x){x=min(x,4.);float a=.4*x-1.,b=.25*x-1.;return (1.5625*a*a-.5625)*b*b;}
+void main(){vec2 q=u*s-.5,f=fract(q);ivec2 i=ivec2(floor(q)),m=ivec2(s)-1;vec3 c[16];float l[16];
+for(int y=0;y<4;y++)for(int x=0;x<4;x++){int k=y*4+x;c[k]=texelFetch(t,clamp(i+ivec2(x-1,y-1),ivec2(0),m),0).rgb;l[k]=L(c[k]);}
+vec3 g=vec3(0);float e=0.;for(int y=1;y<3;y++)for(int x=1;x<3;x++){int k=y*4+x;float b=(x==1?1.-f.x:f.x)*(y==1?1.-f.y:f.y);vec2 d=vec2(l[k+1]-l[k-1],l[k+4]-l[k-4]);g+=vec3(d.x*d.x,d.y*d.y,d.x*d.y)*b;e+=b*(abs(d.x)+abs(d.y));}
+float D=g.x-g.y,n=sqrt(D*D+4.*g.z*g.z),th=.5*atan(2.*g.z,D+1e-7);vec2 d=vec2(cos(th),sin(th));float a=clamp(e*2.2,0.,1.)*n/(g.x+g.y+1e-5);
+vec3 r=vec3(0);float W=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 v=vec2(x-1,y-1)-f;vec2 z=vec2(dot(v,d)*(1.+a*.25),dot(v,vec2(-d.y,d.x))*(1.-a*.45));float h=w(dot(z,z));r+=c[y*4+x]*h;W+=h;}
+r/=W;vec3 lo=min(min(c[5],c[6]),min(c[9],c[10])),hi=max(max(c[5],c[6]),max(c[9],c[10]));o=vec4(clamp(r,lo,hi),1);}`;
+// 2) pertajam: makin rata daerahnya makin kecil, jadi bintik kompresi di bidang polos tidak ikut menonjol
+const SRS=`#version 300 es
+precision highp float;uniform sampler2D t;uniform vec2 s;in vec2 u;out vec4 o;
+void main(){ivec2 i=ivec2(u*s),m=ivec2(s)-1;
+#define P(x,y) texelFetch(t,clamp(i+ivec2(x,y),ivec2(0),m),0).rgb
+vec3 e=P(0,0),b=P(0,-1),d=P(-1,0),f=P(1,0),h=P(0,1);vec3 lo=min(e,min(min(b,d),min(f,h))),hi=max(e,max(max(b,d),max(f,h)));
+vec3 k=sqrt(clamp(min(lo,1.-hi)/max(hi,.001),0.,1.));vec3 r3=hi-lo;float r=max(r3.r,max(r3.g,r3.b));
+vec3 w=-k*.1*smoothstep(.015,.07,r);o=vec4(clamp((e+(b+d+f+h)*w)/(1.+4.*w),0.,1.),1);}`;
+function srInit(){if(SR.gl)return SR.gl;const cv=$('vsr'),gl=cv.getContext('webgl2',{alpha:true,antialias:false,depth:false,powerPreference:'high-performance'});if(!gl)return null;
+const mk=fs=>{const p=gl.createProgram();for(const[ty,src]of[[gl.VERTEX_SHADER,SRV],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(ty);gl.shaderSource(h,src);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('link');return{p,s:gl.getUniformLocation(p,'s')}};
+const tx=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t};
+SR.up=mk(SRU);SR.sh=mk(SRS);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+SR.a=tx();SR.b=tx();SR.fb=gl.createFramebuffer();SR.w=0;SR.hh=0;return SR.gl=gl}
+function srDraw(sz){const gl=SR.gl,cv=$('vsr'),vw=V.videoWidth,vh=V.videoHeight;gl.bindTexture(gl.TEXTURE_2D,SR.a);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,V);
+if(SR.w!==sz[0]||SR.hh!==sz[1]){SR.w=cv.width=sz[0];SR.hh=cv.height=sz[1];gl.bindTexture(gl.TEXTURE_2D,SR.b);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,sz[0],sz[1],0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,SR.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,SR.b,0)}
+gl.viewport(0,0,sz[0],sz[1]);gl.bindFramebuffer(gl.FRAMEBUFFER,SR.fb);gl.useProgram(SR.up.p);gl.uniform2f(SR.up.s,vw,vh);gl.bindTexture(gl.TEXTURE_2D,SR.a);gl.drawArrays(gl.TRIANGLES,0,3);
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(SR.sh.p);gl.uniform2f(SR.sh.s,sz[0],sz[1]);gl.bindTexture(gl.TEXTURE_2D,SR.b);gl.drawArrays(gl.TRIANGLES,0,3)}
+// hasil kanvas harus mirip videonya; ada GPU yang memberi gambar hitam dari video tanpa melaporkan galat
+const srNear=(a,b)=>{let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);return d/(a.length*.75)<28};
+function srSame(){const px=el=>{const c=document.createElement('canvas');c.width=16;c.height=9;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(el,0,0,16,9);return x.getImageData(0,0,16,9).data};return srNear(px(V),px($('vsr')))}
+const srCan=()=>srWant&&curE&&!curE.yt&&srBadE!==curE&&!!V.requestVideoFrameCallback&&$('player').classList.contains('on')&&!$('player').classList.contains('ytm')&&V.readyState>=2;
+const srBox=()=>{const r=devicePixelRatio||1,b=$('vbox'),ft=getComputedStyle(V).objectFit,c=$('vsr');if(c.style.objectFit!==ft)c.style.objectFit=ft;return srSize(V.videoWidth,V.videoHeight,b.clientWidth*r,b.clientHeight*r,ft==='cover')};
+function srHide(){SR.on=0;$('vbox').classList.remove('sr');$('vcue').textContent='';SR.last='';clearInterval(SR.cue);SR.cue=null}
+function srOff(e){srBadE=e;srHide()}
+// subtitel dari file (.srt/.vtt) digambar browser di dalam video, jadi tertutup kanvas: teksnya disalin ke lapisan di atasnya
+function srCue(){let L=[];for(const t of V.textTracks)if(t.mode==='showing')for(const c of t.activeCues||[])L.push([c.text,!!c._top||typeof c.line==='number'&&(c.snapToLines?c.line>=0&&c.line<4:c.line<40)]);const k=JSON.stringify(L);if(k===SR.last)return;SR.last=k;
+const st=t=>esc(t).replace(/&lt;(\/?)([ibu])(?:\.[\w.-]*)?&gt;/gi,'<$1$2>').replace(/&lt;[^&]*&gt;/g,'').replace(/&amp;(amp|lt|gt|nbsp|lrm|rlm);/g,'&$1;').replace(/\n/g,'<br>');
+$('vcue').innerHTML=[1,0].map(top=>`<div${top?' class="tp"':''}>${L.filter(x=>!!x[1]===!!top).map(x=>`<span>${st(x[0])}</span>`).join('<br>')}</div>`).join('')}
+function srFrame(now,m){SR.h=0;if(!srCan()){srHide();return}const sz=srBox();if(!sz){srHide();srArm();return}
+try{srDraw(sz);SR.n++;if(!SR.on||SR.n%240===0){if(SR.gl.getError()||SR.gl.isContextLost())throw new Error('gl');if(!srSame()){if(!SR.on&&(SR.miss=(SR.miss||0)+1)<4){srArm();return}throw new Error('beda')}SR.miss=0}}catch(e){console.warn('resolusi super',e);srOff(curE);return}
+if(!SR.on){SR.on=1;$('vbox').classList.add('sr');SR.t0=m.presentedFrames;SR.c0=0;SR.cue=setInterval(srCue,120);srCue()}
+// lebih dari 1 dari 4 gambar terlewat: HP tidak kuat, kembali ke video biasa untuk episode ini
+SR.c0++;if(SR.c0>=120){const all=m.presentedFrames-SR.t0;if(all>SR.c0*1.34&&!V.paused){srOff(curE);return}SR.t0=m.presentedFrames;SR.c0=0}srArm()}
+function srArm(){if(!SR.h&&srCan())SR.h=V.requestVideoFrameCallback(srFrame)}
+function srSync(){if(!srCan()){srHide();return}try{if(!srInit())return srOff(curE)}catch(e){console.warn('resolusi super',e);return srOff(curE)}srArm()}
+$('vsr').addEventListener('webglcontextlost',e=>{e.preventDefault();SR.gl=null;srOff(curE)});
+['loadeddata','playing','seeked'].forEach(t=>V.addEventListener(t,srSync));['emptied','error'].forEach(t=>V.addEventListener(t,srHide));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){SR.c0=0;SR.t0=0;srHide();srSync()}});
 let ambOn=ld('lk2_amb',true),ambI=0,ambBad=false;const AMB=$('amb'),ambX=AMB.getContext('2d',{alpha:false}),amb2X=$('amb2').getContext('2d',{alpha:false});
 // HP tegak: cahaya kedua di belakang video, merembes ke bawah layar pemutar (seperti YouTube)
 function ambDraw(){try{if(V.readyState>=2&&V.videoWidth){ambX.drawImage(V,0,0,32,18);if(!$('player').classList.contains('land'))amb2X.drawImage(AMB,0,0);return true}}catch(e){ambBad=true;ambStop()}return false}
