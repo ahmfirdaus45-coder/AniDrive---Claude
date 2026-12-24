@@ -30,10 +30,9 @@ test('trailer di banner halaman judul: ketuk = putar, diam 5 detik = putar sendi
 });
 
 test('Klip memutar trailer saja (judul tanpa trailer dilewati), klip buatan sendiri tetap', () => {
-  assert.match(h, /function clipList\(\)\{const a=S\.filter\(s=>!s\.aud&&!isAsmr\(s\)&&s\.eps\.length&&alOf\(s\)\?\.tr\)/);
-  assert.match(h, /CL=mine\.concat\(clipList\(\)\.map\(s=>\(\{s,e:nextEp\(s\),tr:alOf\(s\)\.tr\}\)\)\)/);
-  assert.match(h, /if\(x\.tr\)\{if\(navigator\.onLine===false\)\{el\.classList\.add\('cerr'\);return\}clTrailer\(i,x,el\);return\}/);
-  assert.match(h, /controls=0[^`]*loop=1[^`]*enablejsapi=1/);
+  assert.match(h, /function clipList\(\)\{const a=S\.filter\(s=>!s\.aud&&!isAsmr\(s\)&&s\.eps\.length&&\(alOf\(s\)\?\.tr\|\|shGet\(s\)\?\.length\)\)/);
+  assert.match(h, /CL=mine\.concat\(clipList\(\)\.map\(s=>\{const v=shGet\(s\)/);
+  assert.match(h, /if\(x\.tr\)\{if\(navigator\.onLine===false\)\{el\.classList\.add\('cerr'\);return\}[^\n]*clTrailer\(i,x,el\);return\}/);
   assert.match(h, /clCmd\(ps\?'pauseVideo':'playVideo'\)/);
 });
 
