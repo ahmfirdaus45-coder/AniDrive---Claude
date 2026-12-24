@@ -7,7 +7,7 @@ import org.json.JSONObject;
 
 /**
  * Pesan dari halaman AniDrive (window.AniNative.postMessage(JSON)). Dipanggil di utas UI.
- * Halaman -> aplikasi: t = play | ph | pd | pe | bg | thumb | upd | inst | dl
+ * Halaman -> aplikasi: t = play | ph | pd | pe | bg | thumb | upd | inst | dl | remind
  * Aplikasi -> halaman: window.__aniNat.<fungsi>(...) lewat Web.call.
  */
 final class Bridge {
@@ -27,6 +27,7 @@ final class Bridge {
                 case "inst": Updater.install(m.getInt("cb")); break;
                 case "dl": Dl.start(m.getString("src"), m.optString("name", "video")); break;
                 case "notif": Notif.post(m.optString("title"), m.optString("text"), m.optString("key")); break;
+                case "remind": if (Web.ctx != null) Remind.set(Web.ctx.getApplicationContext(), m.getJSONArray("list")); break;
                 case "bgdone": CheckJob.done(); break;
                 case "orient": orient(m.optString("m")); break;
                 case "shot": Shot.saveB64(m.optString("b64"), m.optString("name")); break;

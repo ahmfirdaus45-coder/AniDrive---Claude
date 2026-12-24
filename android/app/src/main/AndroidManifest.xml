@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- pengingat tayang tepat waktu -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
@@ -52,6 +55,16 @@
             android:foregroundServiceType="dataSync" />
 
         <receiver android:name=".Updater$Done" android:exported="false" />
+
+        <!-- pengingat tayang: alarm per episode, dipasang lagi sesudah HP dinyalakan ulang -->
+        <receiver android:name=".Remind" android:exported="false" />
+        <receiver android:name=".Remind$Boot" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
 
         <!-- cek episode baru tiap ~2 jam walau aplikasi ditutup -->
         <service

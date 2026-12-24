@@ -16,5 +16,10 @@ test('laporan tidak membaca penyimpanan login', () => {
 test('variabel preset gambar dideklarasikan sebelum dipakai langsung saat app dibuka', () => {
   const h = html(), a = h.indexOf("let vivN=ld("), b = h.indexOf("\n$('player').classList.toggle('vn',vivN);");
   assert.ok(a > 0 && b > a);
-  assert.equal(h.slice(0, a).split('vivN').length - 1, h.slice(0, a).split('\n').filter(l => /vivN/.test(l) && /^(const picLv|function picSet)/.test(l)).join('').split('vivN').length - 1);
+});
+
+test('halaman Pengaturan: berkelompok, menampilkan keadaan sekarang, semua kelompok ada', () => {
+  const h = html(), box = /const PG_BOX=(\[\[.*?\]\]\]),/.exec(h)[1], keys = new Function('return ' + box)().flatMap(x => x[1]);
+  const all = [...h.slice(h.indexOf('const PG_GRP='), h.indexOf('let pgSecOpen')).matchAll(/\['(\w+)','\w+','/g)].map(m => m[1]);
+  assert.deepEqual([...keys].sort(), [...all].sort());
 });

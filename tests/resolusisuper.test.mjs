@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, html } from './_util.mjs';
-const { srSize, srNear } = load(['srSize', 'srNear']);
+const { srSize, srFit, srNear } = load(['srSize', 'srFit', 'srNear']);
 test('hanya memperbesar kalau layar lebih rapat dari videonya, dengan batas ukuran', () => {
   assert.deepEqual(srSize(1280, 720, 2400, 1080, false), [1920, 1080]);
   assert.equal(srSize(3840, 2160, 2560, 1440, false), null);
@@ -21,4 +21,10 @@ test('mati bawaan, ada pengaturannya, dan video asli tidak pernah disembunyikan'
 test('efek HDR: mati bawaan, punya tombol sendiri, dan jalan tanpa resolusi super', () => {
   const h = html(); assert.match(h, /hdrWant=ld\('lk2_hdr',false\)/); assert.match(h, /pgTg\('pghdr'/);
   assert.match(h, /srCan=\(\)=>\(srWant\|\|hdrWant\)&&/);
+});
+
+test('4K: tidak diperbesar tapi tetap dipertajam pada ukuran layar', () => {
+  assert.deepEqual(srFit(3840, 2160, 2712, 1220, false), [2169, 1220]);
+  assert.deepEqual(srFit(1920, 1080, 1080, 675, false), [1080, 608]);
+  assert.equal(srFit(0, 0, 10, 10, false), null);
 });

@@ -5,6 +5,9 @@ import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,6 +17,7 @@ import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.PixelCopy;
 import android.view.SurfaceView;
+import android.view.TextureView;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -27,10 +31,14 @@ import android.widget.Toast;
 
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.ColorInfo;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.TrackSelectionParameters;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
@@ -49,7 +57,11 @@ import com.google.android.gms.cast.framework.CastSession;
 import com.google.android.gms.cast.framework.SessionManagerListener;
 import com.google.android.gms.cast.framework.media.RemoteMediaClient;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Pemutar asli (ExoPlayer + decoder FFmpeg). Dipakai untuk file yang codec-nya tidak bisa diputar browser,
@@ -67,6 +79,13 @@ public class PlayerActivity extends AppCompatActivity {
     private CastSession castSes;
     private MediaRouteButton castBtn;
     private boolean wantCast;
+    private FrameLayout root;
+    /** Warna gambar: 0 asli, 1 kuat, 2 ekstra (sama dengan pilihan di pemutar web). */
+    private int look;
+    private boolean hdr;
+    private JSONObject item;
+    /** Subtitel terpisah gagal dimuat: dicoba sekali lagi tanpa subtitel itu supaya videonya tetap jalan. */
+    private boolean noSubs;
     private final SessionManagerListener<CastSession> castL = new SessionManagerListener<CastSession>() {
         @Override public void onSessionStarted(CastSession s, String id) { castStart(s); }
         @Override public void onSessionResumed(CastSession s, boolean b) { castStart(s); }
@@ -120,7 +139,28 @@ public class PlayerActivity extends AppCompatActivity {
                     setRequestedOrientation(v.height > v.width * 1.1f ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
                             : ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
             }
-            @Override public void onPlayerError(PlaybackException e) { showError(e); }
+            @Override public void onTracksChanged(Tracks t) {
+                boolean h2 = false;
+                for (Tracks.Group g : t.getGroups()) {
+                    if (g.getType() != C.TRACK_TYPE_VIDEO) continue;
+                    for (int i = 0; i < g.length; i++) {
+                        Format f = g.getTrackFormat(i);
+                        if (g.isTrackSelected(i) && ColorInfo.isTransferHdr(f.colorInfo)) h2 = true;
+                    }
+                }
+                if (h2 != hdr) { hdr = h2; dress(); }
+            }
+            @Override public void onPlayerError(PlaybackException e) {
+                if (!noSubs && item != null && item.optJSONArray("files") != null && item.optJSONArray("files").length() > 0) {
+                    noSubs = true;
+                    long at = player.getCurrentPosition();
+                    player.setMediaItem(media(item), at);
+                    player.prepare();
+                    toast("Subtitel terpisah gagal dimuat, video dilanjutkan tanpa subtitel itu");
+                    return;
+                }
+                showError(e);
+            }
         });
         load(getIntent().getStringExtra("item"));
         h.postDelayed(tick, 5000);
@@ -135,13 +175,17 @@ public class PlayerActivity extends AppCompatActivity {
             wantCast = m.optBoolean("cast", false);
             title.setText(name);
             ended = false;
+            item = m;
+            noSubs = false;
+            hdr = false;
+            look = m.optInt("look", 0);
+            dress();
             TrackSelectionParameters.Builder tp = player.getTrackSelectionParameters().buildUpon();
             if (m.optBoolean("subs", true))
                 tp.setPreferredTextLanguages("id", "in", "ind", "may", "en").setSelectUndeterminedTextLanguage(true);
             else tp.setPreferredTextLanguage(null).setSelectUndeterminedTextLanguage(false);
             player.setTrackSelectionParameters(tp.build());
-            MediaItem it = new MediaItem.Builder().setUri(PumpSource.wrap(m.getString("src"))).build();
-            player.setMediaItem(it, (long) (m.optDouble("at", 0) * 1000));
+            player.setMediaItem(media(m), (long) (m.optDouble("at", 0) * 1000));
             player.setPlaybackSpeed((float) m.optDouble("rate", 1));
             player.prepare();
             if (castSes != null && castSes.isConnected()) castStart(castSes);
@@ -151,6 +195,65 @@ public class PlayerActivity extends AppCompatActivity {
             Toast.makeText(this, "Video tidak bisa dibuka: " + e.getMessage(), Toast.LENGTH_LONG).show();
             finish();
         }
+    }
+
+    /** Video + subtitel terpisah (.srt/.ass/.vtt) yang dikirim halaman, dibaca lewat jalur yang sama dengan videonya. */
+    private MediaItem media(JSONObject m) {
+        MediaItem.Builder b = new MediaItem.Builder().setUri(PumpSource.wrap(m.optString("src")));
+        JSONArray fs = noSubs ? null : m.optJSONArray("files");
+        List<MediaItem.SubtitleConfiguration> l = new ArrayList<>();
+        for (int i = 0; fs != null && i < fs.length() && i < 8; i++) {
+            JSONObject f = fs.optJSONObject(i);
+            if (f == null || f.optString("src").isEmpty()) continue;
+            String k = f.optString("fmt");
+            l.add(new MediaItem.SubtitleConfiguration.Builder(PumpSource.wrap(f.optString("src")))
+                    .setMimeType("ass".equals(k) ? MimeTypes.TEXT_SSA : "vtt".equals(k) ? MimeTypes.TEXT_VTT : MimeTypes.APPLICATION_SUBRIP)
+                    .setLanguage(f.optString("lang", "und"))
+                    .setLabel(f.optString("label", "Subtitel"))
+                    .setSelectionFlags(f.optBoolean("def") ? C.SELECTION_FLAG_DEFAULT : 0)
+                    .build());
+        }
+        return b.setSubtitleConfigurations(l).build();
+    }
+
+    /**
+     * Warna kuat butuh TextureView (filter warnanya dikerjakan GPU saat layar digambar, nilainya sama dengan
+     * saturate()/contrast() di web). Warna asli dan video HDR memakai SurfaceView: lebih hemat dan HDR-nya utuh.
+     */
+    private void dress() {
+        boolean tex = look > 0 && !hdr;
+        if (pv == null || tex != (pv.getVideoSurfaceView() instanceof TextureView)) {
+            PlayerView o = pv;
+            PlayerView n = makePv(tex);
+            if (o != null) {
+                PlayerView.switchTargetView(player, o, n);
+                root.removeView(o);
+            }
+            root.addView(n, 0, new FrameLayout.LayoutParams(-1, -1));
+            pv = n;
+        }
+        View v = pv.getVideoSurfaceView();
+        if (!(v instanceof TextureView)) return;
+        float s = look > 1 ? 1.6f : 1.4f, c = look > 1 ? 1.18f : 1.12f, t = (0.5f - 0.5f * c) * 255f;
+        ColorMatrix m = new ColorMatrix();
+        m.setSaturation(s);
+        m.postConcat(new ColorMatrix(new float[]{c, 0, 0, 0, t, 0, c, 0, 0, t, 0, 0, c, 0, t, 0, 0, 0, 1, 0}));
+        Paint p = new Paint();
+        p.setColorFilter(new ColorMatrixColorFilter(m));
+        v.setLayerType(View.LAYER_TYPE_HARDWARE, p);
+    }
+
+    private PlayerView makePv(boolean tex) {
+        PlayerView v = (PlayerView) getLayoutInflater().inflate(tex ? R.layout.pv_texture : R.layout.pv_surface, root, false);
+        v.setShowSubtitleButton(true);
+        v.setShowNextButton(false);
+        v.setShowPreviousButton(false);
+        v.setKeepScreenOn(true);
+        v.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) vis -> {
+            if (bar != null) bar.setVisibility(vis);
+            if (vis != View.VISIBLE) immersive();
+        });
+        return v;
     }
 
     /** Posisi ke halaman, supaya Lanjutkan Menonton & riwayat tetap jalan seperti pemutar web. */
@@ -192,13 +295,9 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void buildUi() {
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        pv = new PlayerView(this);
-        pv.setShowSubtitleButton(true);
-        pv.setShowNextButton(false);
-        pv.setShowPreviousButton(false);
-        pv.setKeepScreenOn(true);
+        pv = makePv(false);
         root.addView(pv, new FrameLayout.LayoutParams(-1, -1));
 
         bar = new LinearLayout(this);
@@ -238,11 +337,6 @@ public class PlayerActivity extends AppCompatActivity {
             cast = null; // HP tanpa Layanan Google Play: cast tidak tersedia
         }
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
-        pv.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) vis -> {
-            bar.setVisibility(vis);
-            if (vis != View.VISIBLE) immersive();
-        });
-
         errBox = new LinearLayout(this);
         errBox.setOrientation(LinearLayout.VERTICAL);
         errBox.setGravity(Gravity.CENTER);
@@ -324,6 +418,12 @@ public class PlayerActivity extends AppCompatActivity {
     private void shot() {
         View sv = pv.getVideoSurfaceView();
         androidx.media3.common.VideoSize vs = player.getVideoSize();
+        if (sv instanceof TextureView && vs.width > 0) {
+            Bitmap t = ((TextureView) sv).getBitmap(vs.width, vs.height);
+            if (t != null) new Thread(() -> Shot.save(getApplicationContext(), t, name)).start();
+            else toast("Adegan belum bisa ditangkap");
+            return;
+        }
         if (!(sv instanceof SurfaceView) || vs.width <= 0 || Build.VERSION.SDK_INT < 24) { toast("Adegan belum bisa ditangkap"); return; }
         Bitmap b = Bitmap.createBitmap(vs.width, vs.height, Bitmap.Config.ARGB_8888);
         PixelCopy.request((SurfaceView) sv, b, r -> {
