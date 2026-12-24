@@ -7,6 +7,8 @@ import websocket
 from PIL import Image
 
 P, O = 'com.anidrive.app', 'hasil-uji'
+# UJI_NV=1: hanya uji ExoPlayer utama (dijalankan terakhir: emulator tanpa GPU kadang mati saat menggambar TextureView)
+NV = os.environ.get('UJI_NV') == '1'
 os.makedirs(O, exist_ok=True)
 gagal = []
 
@@ -165,55 +167,59 @@ def ramai(im):
     return len({tuple(v // 32 for v in p) for p in c.getdata()})
 
 
-# 1. tiga cara menggambar: biasa, warna kuat, SDR ke HDR (di HP tanpa layar HDR kembali ke warna kuat)
-for nama, o in (('biasa', {}), ('warna-kuat', dict(look=2)), ('hdr', dict(look=1, hdr=True))):
-    main_(**o)
-    ok = tunggu(lambda: status()[0] == 3 and status()[1] > 1.5)
-    a = status()[1]; time.sleep(4); st, z = status()
-    im = foto(nama)
-    cek(ok and st == 3 and 2 < z - a < 9, f'{nama} jalan', f'{a:.1f} -> {z:.1f} dtk, state {st}')
-    cek(ramai(im) > 8, f'{nama} bergambar', f'{ramai(im)} warna')
-cek(pemutar() == 1, 'hanya satu pemutar terbuka', str(pemutar()))
-biner = 'jalur biner dipakai' in adb('logcat', '-d', '-s', 'AniDrive')
-print(f'   WebView {ver}: data video lewat {"byte langsung" if biner else "base64"}')
-if ver >= 120:
-    cek(biner, 'data video dikirim sebagai byte langsung')
-# 2. tombol headset
-sh('input keyevent 127'); cek(tunggu(lambda: status()[0] == 2, 8), 'headset: jeda')
-sh('input keyevent 126'); cek(tunggu(lambda: status()[0] == 3, 8), 'headset: putar lagi')
-# 3. gestur ketuk dua kali di kanan = maju 10 detik
-W, H = foto('gestur').size
-a = status()[1]; sh(f'input tap {int(W * .85)} {H // 2}; input tap {int(W * .85)} {H // 2}'); time.sleep(2.5); z = status()[1]
-print(f'   ketuk dua kali: {a:.1f} -> {z:.1f}')
-# 4. Lewati Intro
-main_(skip=dict(im=dict(s=1, e=30), r=[], g=False, one=False)); tunggu(lambda: status()[0] == 3 and status()[1] > 1); time.sleep(1)
-foto('lewati'); d = ''
-for _ in range(3):
-    sh('uiautomator dump /sdcard/u.xml'); d = sh('cat /sdcard/u.xml')
-    if 'Lewati Intro' in d:
-        break
-m = re.search(r'text="Lewati Intro"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d)
-if not m:
-    x, y = W - 200, H - 330  # uiautomator tidak selalu bisa membaca layar yang terus bergerak
-else:
-    x, y = (int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2
-sh(f'input tap {x} {y}'); time.sleep(2.5)
-cek(29 < status()[1] < 45, 'Lewati Intro', f'jadi {status()[1]:.1f} dtk (tombol {"terbaca" if m else "ditebak"})')
-# 5. jendela kecil, lalu judul lain diputar: tetap satu pemutar
-main_(); tunggu(lambda: status()[0] == 3 and status()[1] > 1); sh('input keyevent KEYCODE_HOME'); time.sleep(4)
-pip = 'pinned' in sh('dumpsys activity activities').lower(); a = status(); foto('jendela-kecil')
-cek(pip and a[0] == 3, 'jendela kecil tetap memutar', f'pip={pip} state={a[0]}')
-main_(at=20, title='Judul kedua'); time.sleep(6)
-cek(pemutar() == 1 and status()[1] > 19, 'judul lain memakai pemutar yang sama', f'{pemutar()} pemutar, {status()[1]:.1f} dtk')
-# 6. koneksi putus 5 detik saat mulai: menyambung sendiri
-js('window.__putus=true;0'); main_(at=0, title='Koneksi putus'); time.sleep(5); foto('putus'); js('window.__putus=false;0')
-cek(tunggu(lambda: status()[0] == 3 and status()[1] > 1.5, 25), 'menyambung lagi sesudah koneksi putus', f'state {status()}')
-# 7. sampai habis: tidak mati, tidak menggantung
-main_(at=55); time.sleep(14); foto('habis')
-cek(sh(f'pidof {P}').strip() == pid, 'video habis, aplikasi tetap hidup')
-sh('input keyevent KEYCODE_BACK'); time.sleep(2)
-cek(sh(f'pidof {P}').strip() == pid and pemutar() == 0, 'kembali menutup pemutar', f'{pemutar()} pemutar')
+if not NV:
+    # 1. tiga cara menggambar: biasa, warna kuat, SDR ke HDR (di HP tanpa layar HDR kembali ke warna kuat)
+    for nama, o in (('biasa', {}), ('warna-kuat', dict(look=2)), ('hdr', dict(look=1, hdr=True))):
+        main_(**o)
+        ok = tunggu(lambda: status()[0] == 3 and status()[1] > 1.5)
+        a = status()[1]; time.sleep(4); st, z = status()
+        im = foto(nama)
+        cek(ok and st == 3 and 2 < z - a < 9, f'{nama} jalan', f'{a:.1f} -> {z:.1f} dtk, state {st}')
+        cek(ramai(im) > 8, f'{nama} bergambar', f'{ramai(im)} warna')
+    cek(pemutar() == 1, 'hanya satu pemutar terbuka', str(pemutar()))
+    biner = 'jalur biner dipakai' in adb('logcat', '-d', '-s', 'AniDrive')
+    print(f'   WebView {ver}: data video lewat {"byte langsung" if biner else "base64"}')
+    if ver >= 120:
+        cek(biner, 'data video dikirim sebagai byte langsung')
+    # 2. tombol headset
+    sh('input keyevent 127'); cek(tunggu(lambda: status()[0] == 2, 8), 'headset: jeda')
+    sh('input keyevent 126'); cek(tunggu(lambda: status()[0] == 3, 8), 'headset: putar lagi')
+    # 3. gestur ketuk dua kali di kanan = maju 10 detik
+    W, H = foto('gestur').size
+    a = status()[1]; sh(f'input tap {int(W * .85)} {H // 2}; input tap {int(W * .85)} {H // 2}'); time.sleep(2.5); z = status()[1]
+    print(f'   ketuk dua kali: {a:.1f} -> {z:.1f}')
+    # 4. Lewati Intro
+    main_(skip=dict(im=dict(s=1, e=30), r=[], g=False, one=False)); tunggu(lambda: status()[0] == 3 and status()[1] > 1); time.sleep(1)
+    foto('lewati'); d = ''
+    for _ in range(3):
+        sh('uiautomator dump /sdcard/u.xml'); d = sh('cat /sdcard/u.xml')
+        if 'Lewati Intro' in d:
+            break
+    m = re.search(r'text="Lewati Intro"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', d)
+    if not m:
+        x, y = W - 200, H - 330  # uiautomator tidak selalu bisa membaca layar yang terus bergerak
+    else:
+        x, y = (int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2
+    sh(f'input tap {x} {y}'); time.sleep(2.5)
+    cek(29 < status()[1] < 45, 'Lewati Intro', f'jadi {status()[1]:.1f} dtk (tombol {"terbaca" if m else "ditebak"})')
+    # 5. jendela kecil, lalu judul lain diputar: tetap satu pemutar
+    main_(); tunggu(lambda: status()[0] == 3 and status()[1] > 1); sh('input keyevent KEYCODE_HOME'); time.sleep(4)
+    pip = 'pinned' in sh('dumpsys activity activities').lower(); a = status(); foto('jendela-kecil')
+    cek(pip and a[0] == 3, 'jendela kecil tetap memutar', f'pip={pip} state={a[0]}')
+    main_(at=20, title='Judul kedua'); time.sleep(6)
+    cek(pemutar() == 1 and status()[1] > 19, 'judul lain memakai pemutar yang sama', f'{pemutar()} pemutar, {status()[1]:.1f} dtk')
+    # 6. koneksi putus 5 detik saat mulai: menyambung sendiri
+    js('window.__putus=true;0'); main_(at=0, title='Koneksi putus'); time.sleep(5); foto('putus'); js('window.__putus=false;0')
+    cek(tunggu(lambda: status()[0] == 3 and status()[1] > 1.5, 25), 'menyambung lagi sesudah koneksi putus', f'state {status()}')
+    # 7. sampai habis: tidak mati, tidak menggantung
+    main_(at=55); time.sleep(14); foto('habis')
+    cek(sh(f'pidof {P}').strip() == pid, 'video habis, aplikasi tetap hidup')
+    sh('input keyevent KEYCODE_BACK'); time.sleep(2)
+    cek(sh(f'pidof {P}').strip() == pid and pemutar() == 0, 'kembali menutup pemutar', f'{pemutar()} pemutar')
 
+if not NV:
+    print('galat putar:', gagal)
+    sys.exit(1 if gagal else 0)
 # 8. 3.0: ExoPlayer sebagai pemutar utama di bawah tampilan pemutar halaman (MP4, SRT, MKV + ASS libass, cadangan)
 def ev(x):
     return js('__ev(%s)' % json.dumps(x))

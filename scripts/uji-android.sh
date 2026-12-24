@@ -34,7 +34,7 @@ adb shell input swipe 500 350 500 800 400; sleep 0.3; foto 7-kecerahan
 sleep 25; cek 8-pemutar-galat
 adb shell input keyevent KEYCODE_BACK; sleep 3; cek 9-kembali
 # 3b. video sungguhan
-T=760 timeout 760 python3 scripts/uji-putar.py || bad=1
+T=520 timeout 520 python3 scripts/uji-putar.py || bad=1
 buka; sleep 3; A=$(pid)
 # 4. ditinggal lalu dibuka lagi, layar diputar, sentuhan acak
 for i in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 1; buka; sleep 1; done; cek 10-bolak-balik
@@ -50,4 +50,11 @@ adb shell cat /data/data/$P/files/catatan-mati.txt
 cat $O/mesin-telegram.txt; grep -q 'uji mesin Telegram: AuthorizationState' $O/mesin-telegram.txt $O/logcat.txt || { echo "GAGAL mesin Telegram tidak termuat"; bad=1; }
 grep -n "FATAL EXCEPTION\|ANR in $P\|Fatal signal" -A12 $O/logcat.txt | grep -v "^--$" | head -60 | tee $O/galat.txt
 grep -q "FATAL EXCEPTION" $O/galat.txt && bad=1; [ $macetgpu = 0 ] && grep -q "ANR in $P" $O/galat.txt && bad=1
+# 5. 3.0: ExoPlayer pemutar utama (paling akhir: emulator tanpa GPU kadang mati sendiri saat menggambar video di
+# TextureView di bawah halaman, galat "ColorBuffer" milik emulator; HP yang hilang dari adb = emulator mati, bukan aplikasi)
+adb logcat -c
+T=480 timeout 480 env UJI_NV=1 python3 scripts/uji-putar.py; r=$?
+if [ "$(timeout 10 "$(type -P adb)" get-state 2>/dev/null | tr -d '\r')" != device ]; then echo "DILEWATI sisa uji ExoPlayer utama: emulator mati (galat GPU emulator)"
+elif [ $r != 0 ]; then echo "GAGAL ExoPlayer utama"; bad=1; fi
+adb logcat -d -v time 2>/dev/null | grep -A14 "FATAL EXCEPTION" | head -40 | tee $O/galat-nv.txt; [ -s $O/galat-nv.txt ] && bad=1
 echo "hasil: $bad"; exit $bad
