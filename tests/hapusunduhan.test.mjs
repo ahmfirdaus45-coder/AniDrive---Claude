@@ -20,3 +20,11 @@ test('gerakan dimatikan kalau pengguna minta gerak dikurangi, dan tidak ada yang
   const css = h.slice(h.indexOf('/* ---------- gerak halaman Jadwal'), h.indexOf('/* dialog konfirmasi */'));
   assert.match(css, /@media \(prefers-reduced-motion:no-preference\)\{/); assert.doesNotMatch(css, /infinite/);
 });
+test('pemutar ASMR: bagian bawah berisi karya berikutnya, gerak berhenti saat dijeda atau layar digelapkan', () => {
+  assert.match(h, /id="mpmore"/);
+  assert.match(h, /\.mp\.paused \.mpbi,\.mp:has\(\.mpdim\.on\) \.mpbi/);
+});
+test('mode terang: latar memakai warna poster, tombol & penanda memakai warna aksen', () => {
+  assert.match(h, /html\.light \.bgtint\{display:block!important;/);
+  assert.match(h, /html\.light,html\.light \.sheet\.acc\{--btn:oklch\(from var\(--acc\)/);
+});
