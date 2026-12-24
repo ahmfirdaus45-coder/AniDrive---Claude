@@ -24,13 +24,16 @@ test('file cadangan tidak memuat kunci login, dan memulihkan cadangan lama tidak
   for (const k of ['prog', 'list', 'rate', 'notes', 'stats', 'alcov']) assert.ok(!re.test('lk2_' + k), k);
 });
 
-test('sampul: AniList dulu, cover.jpg jadi cadangan, bisa dimatikan', () => {
-  const mk = on => new Function('ld2F', 'alCov', 'isAsmr', 'tmCat', 'alOf', 'thumbOr', 'artOf', `const alCv=${/const alCv=(.*);$/m.exec(h)[1]};const posterSrc=${/^const posterSrc=(.*);$/m.exec(h)[1]};const posterFb=${/const posterFb=(.*);$/m.exec(h)[1]};return{posterSrc,posterFb}`)(
-    {}, on, s => !!s.aud, () => false, s => s.al, (c, w) => `t:${c}:${w}`, () => '');
+test('sampul: gambar folder dulu, AniList untuk yang tidak punya, bisa dibalik', () => {
+  const mk = on => new Function('AL', 'ld2F', 'alCov', 'isAsmr', 'tmCat', 'alOf', 'thumbOr', 'artOf', `const alCv=${/const alCv=(.*);$/m.exec(h)[1]};const posterSrc=${/^const posterSrc=(.*);$/m.exec(h)[1]};const posterFb=${/const posterFb=(.*);$/m.exec(h)[1]};return{posterSrc,posterFb}`)(
+    { pilih: { fix: 1 } }, {}, on, s => !!s.aud, () => false, s => s.al, (c, w) => `t:${c}:${w}`, () => '');
   const s = { cover: 'C', al: { p: 'https://al/x.jpg' }, eps: [] };
   assert.equal(mk(true).posterSrc(s), 'https://al/x.jpg'); assert.equal(mk(true).posterFb(s), 't:C:500');
   assert.equal(mk(false).posterSrc(s), 't:C:500'); assert.equal(mk(false).posterFb(s), 'https://al/x.jpg');
   assert.equal(mk(true).posterSrc({ cover: 'C', eps: [] }), 't:C:500');
+  assert.match(h, /alCov=ld\('lk2_alcov2',false\)/); // bawaan: folder dulu
+  assert.equal(mk(false).posterSrc({ ...s, cover: '' }), 'https://al/x.jpg'); // folder tanpa gambar: AniList
+  assert.equal(mk(false).posterSrc({ ...s, id: 'pilih' }), 'https://al/x.jpg'); // dipilih sendiri lewat Ganti poster
   assert.equal(mk(true).posterSrc({ ...s, wide: true }), 't:C:500');
   assert.equal(mk(true).posterSrc({ ...s, aud: true }), 't:C:500');
 });
