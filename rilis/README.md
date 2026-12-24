@@ -2,7 +2,8 @@
 
 | Versi | File | Ukuran | SHA-256 file |
 |---|---|---|---|
-| 2.4 (terbaru) | [AniDrive-2.4.apk](AniDrive-2.4.apk) | 10,4 MB | `a5f207b1a78d29971e519f74d20fbf68b8e9b924ca417bf3fdd0487d83a7bef4` |
+| 2.6 (terbaru) | [AniDrive-2.6.apk](AniDrive-2.6.apk) | 10,4 MB | `b4cbca02de6f2cfc1263667985778f8c509c84efebc79609f77f3a3beef09ab0` |
+| 2.4 | [AniDrive-2.4.apk](AniDrive-2.4.apk) | 10,4 MB | `a5f207b1a78d29971e519f74d20fbf68b8e9b924ca417bf3fdd0487d83a7bef4` |
 | 2.3 | [AniDrive-2.3.apk](AniDrive-2.3.apk) | 10,4 MB | `c479f2fcbb4e658e077f372210585f7d32e0807e147bce2a7a50c4d2f3812f38` |
 | 2.2 | [AniDrive-2.2.apk](AniDrive-2.2.apk) | 10,4 MB | `17030e16c1f5905c31be445e752b1bc8c5efd46b240c7b48ec0e6914d199245b` |
 | 2.1 | [AniDrive-2.1.apk](AniDrive-2.1.apk) | 10,4 MB | `de98f7bb58bbf9b98fd88c0535f62d2e6a21971a11618941d6a335dead999906` |
@@ -12,7 +13,7 @@
 | 1.3 | [AniDrive-1.3.apk](AniDrive-1.3.apk) | 2,0 MB | `30b6eed649be2fe91c56c935fbf7685ca229c5045bdfff593ec70a3829617fb3` |
 | 1.1 | [AniDrive-1.1.apk](AniDrive-1.1.apk) | 1,7 MB | `f7cf08deb052372359e250712fa0efef5893e15282cc18281850ea3145605507` |
 
-**Pasang:** unduh `AniDrive-2.4.apk` dari [Releases](https://github.com/ahmfirdaus45-coder/AniDrive---Claude/releases/latest) (atau buka file di folder ini → **Download raw file**) → buka file di HP → izinkan pemasangan dari sumber ini. Mulai 2.0, versi berikutnya cukup lewat **Pengaturan Aplikasi → Cek update**.
+**Pasang:** unduh `AniDrive-2.6.apk` dari folder ini (buka file → **Download raw file**) atau dari [Releases](https://github.com/ahmfirdaus45-coder/AniDrive---Claude/releases/latest) → buka file di HP → izinkan pemasangan dari sumber ini. Mulai 2.0, versi berikutnya cukup lewat **Pengaturan Aplikasi → Cek update**.
 
 **Dari 1.3/1.4/1.5 ke 2.x:** langsung pasang di atas aplikasi lama (kuncinya sama). 2.x adalah aplikasi asli (bukan Chrome lagi), jadi login Telegram/Awanku Drive perlu diulang sekali di aplikasi; riwayat, progres, dan thumbnail tersimpan di Awanku Drive jadi kembali sendiri.
 
@@ -20,8 +21,8 @@
 
 **Dari 1.1 ke 1.5:** hapus dulu aplikasi AniDrive lama sekali, baru pasang 1.5. Sejak 1.3 aplikasi ditandatangani dengan kunci baru (kunci 1.1 sudah tidak ada), jadi Android tidak mau memasangnya sebagai pembaruan. Login dan riwayat tonton tersimpan di Chrome dan Google Drive, bukan di APK.
 
-- Paket `com.anidrive.app`, layar penuh otomatis. Versi 2.4: subtitel terpisah (.ass/.srt) dan warna lebih kuat di pemutar aplikasi, pengingat tayang muncul tepat waktu. Versi 2.3: layar penuh pemutar memutar layar HP sungguhan (bilah status & tarikan notifikasi ikut landscape), tombol pemutar lebih rapi, Cek update tidak lagi salah menolak tanda tangan (2.1/2.2 perlu pasang 2.3 manual sekali). Versi 2.2: tanpa garis gulir (scrollbar) di mana pun. Versi 2.1: notifikasi episode baru (dicek tiap ~2 jam walau ditutup), Unduhan Pintar (episode berikutnya diunduh otomatis untuk offline), cast ke TV (Chromecast/Android TV), widget layar utama Lanjutkan Menonton, tangkap adegan ke galeri. Versi 2.0: aplikasi Android asli (WebView + pemutar ExoPlayer/FFmpeg untuk audio DTS/TrueHD/E-AC3), thumbnail tetap dibuat saat aplikasi ditutup, tanpa notifikasi layar penuh Chrome, tombol Cek update; butuh Android 6 ke atas. Versi 1.5: alamat baru https://layarku-ani-drive.vercel.app (isi sama dengan 1.4, hanya alamat). Versi 1.4: ikon & logo baru (gambar utuh). Versi 1.3: ikon baru. Butuh Android 7 ke atas.
-- Sertifikat penandatangan 1.3-2.4 (SHA-256): `C7:72:D4:5C:84:F0:17:9D:D1:32:11:5A:CB:29:88:51:F9:69:98:08:13:E5:CB:B2:99:E2:74:0E:25:C5:A8:3D`
+- Paket `com.anidrive.app`, layar penuh otomatis. Versi 2.6: video SDR dijadikan HDR asli di pemutar aplikasi (tombol HDR di pemutar; HP yang tidak mendukung kembali ke warna biasa), plus semua isi 2.5 yang tidak dirilis terpisah: Lewati Intro/Rekap/Outro, gestur volume dan kecerahan, ketuk dua kali untuk maju/mundur, tahan untuk 2x, gaya subtitel. Versi 2.4: subtitel terpisah (.ass/.srt) dan warna lebih kuat di pemutar aplikasi, pengingat tayang muncul tepat waktu. Versi 2.3: layar penuh pemutar memutar layar HP sungguhan (bilah status & tarikan notifikasi ikut landscape), tombol pemutar lebih rapi, Cek update tidak lagi salah menolak tanda tangan (2.1/2.2 perlu pasang 2.3 manual sekali). Versi 2.2: tanpa garis gulir (scrollbar) di mana pun. Versi 2.1: notifikasi episode baru (dicek tiap ~2 jam walau ditutup), Unduhan Pintar (episode berikutnya diunduh otomatis untuk offline), cast ke TV (Chromecast/Android TV), widget layar utama Lanjutkan Menonton, tangkap adegan ke galeri. Versi 2.0: aplikasi Android asli (WebView + pemutar ExoPlayer/FFmpeg untuk audio DTS/TrueHD/E-AC3), thumbnail tetap dibuat saat aplikasi ditutup, tanpa notifikasi layar penuh Chrome, tombol Cek update; butuh Android 6 ke atas. Versi 1.5: alamat baru https://layarku-ani-drive.vercel.app (isi sama dengan 1.4, hanya alamat). Versi 1.4: ikon & logo baru (gambar utuh). Versi 1.3: ikon baru. Butuh Android 7 ke atas.
+- Sertifikat penandatangan 1.3-2.6 (SHA-256): `C7:72:D4:5C:84:F0:17:9D:D1:32:11:5A:CB:29:88:51:F9:69:98:08:13:E5:CB:B2:99:E2:74:0E:25:C5:A8:3D`
 - Sertifikat penandatangan 1.1 (SHA-256): `AE:4C:42:BF:2D:89:F9:56:5B:8D:D3:AA:14:E5:35:C9:B7:81:30:18:B4:7A:A5:17:81:D3:BA:B8:F2:32:BB:A2`
 - Isi aplikasi diambil langsung dari https://layarku-ani-drive.vercel.app, jadi fitur dan perbaikan terbaru masuk otomatis tanpa APK baru. APK baru hanya perlu kalau bagian aplikasi asli (pemutar, layanan latar, ikon) berubah.
 - File kunci penandatanganan sengaja **tidak** disimpan di repo.
