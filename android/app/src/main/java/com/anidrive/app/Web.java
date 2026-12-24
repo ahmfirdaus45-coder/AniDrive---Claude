@@ -24,6 +24,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
@@ -48,6 +49,8 @@ public final class Web {
     static Chrome chrome;
     /** cek episode baru di latar sedang jalan (WebView jangan dilepas dulu) */
     static volatile boolean checking;
+    /** Halaman boleh mengirim potongan video sebagai byte langsung (WebView 113+), bukan teks base64. */
+    static volatile boolean biner;
     private static long goneAt;
     private static int gone;
     static final Handler main = new Handler(Looper.getMainLooper());
@@ -79,6 +82,7 @@ public final class Web {
     @SuppressLint("SetJavaScriptEnabled")
     private static WebView create(Context base, String url) {
         ctx = new MutableContextWrapper(base);
+        if (BuildConfig.UJI) WebView.setWebContentsDebuggingEnabled(true);
         WebView w = new WebView(ctx);
         view = w;
         w.setBackgroundColor(Color.parseColor("#0F0C14"));
@@ -109,9 +113,11 @@ public final class Web {
 
         // Jembatan ke halaman: hanya untuk halaman AniDrive sendiri (bukan iframe YouTube atau situs lain).
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            biner = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
             WebViewCompat.addWebMessageListener(w, "AniNative", Collections.singleton(ORIGIN),
                     (v, msg, origin, isMainFrame, reply) -> {
                         if (!isMainFrame) return;
+                        if (biner && msg.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) { Pump.onBytes(msg.getArrayBuffer()); return; }
                         String d = msg.getData();
                         if (d != null) Bridge.onMessage(d);
                     });

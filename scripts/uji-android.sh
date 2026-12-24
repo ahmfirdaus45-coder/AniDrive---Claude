@@ -5,7 +5,7 @@ P=com.anidrive.app; O=hasil-uji; mkdir -p $O; bad=0
 # satu perintah yang macet tidak boleh menggantung seluruh uji
 adb(){ timeout -k 5 "${T:-45}" "$(type -P adb)" "$@"; local r=$?; [ $r -ge 124 ] && echo "(adb macet: $*)" | cut -c1-120 >&2; return $r; }
 adb root >/dev/null; adb wait-for-device; sleep 3
-T=180 adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk || exit 1
+T=180 adb install -r -g android/app/build/outputs/apk/uji/app-uji.apk || exit 1
 foto(){ echo "$(date +%T) $1"; adb exec-out screencap -p > "$O/$1.png"; }
 pid(){ adb shell pidof $P | tr -d '\r'; }
 cek(){ local n; n=$(pid); if [ -n "$n" ] && [ "$n" = "${A:-$n}" ]; then echo "LOLOS $1 (pid $n)"; else echo "GAGAL $1 (pid '${A:-}' -> '$n')"; bad=1; fi; foto "$1"; A=$(pid); }

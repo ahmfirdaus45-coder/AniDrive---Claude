@@ -104,6 +104,10 @@ ver = int(re.search(r'Chrome/(\d+)', js('navigator.userAgent') or 'Chrome/0')[1]
 if ver < 80:
     print(f'DILEWATI putar: WebView {ver} di HP virtual ini terlalu lama untuk AniDrive (minimal 80)')
     sys.exit(0)
+# pengirim data dari repo ini (situs yang tayang bisa masih versi lama)
+src = open('index.html', encoding='utf-8').read()
+kirim = src[src.index('function natSend('):src.index('function natThumb(')]
+js(f'(0,eval)({json.dumps(kirim)});__aniNat.open=(...a)=>{{natPump(...a)}};0')
 js('window.__b=[];window.__putus=false;0')
 b = base64.b64encode(open('/tmp/uji.mp4', 'rb').read()).decode()
 for i in range(0, len(b), 400000):
@@ -142,6 +146,8 @@ for nama, o in (('biasa', {}), ('warna-kuat', dict(look=2)), ('hdr', dict(look=1
     cek(ok and st == 3 and 2 < z - a < 9, f'{nama} jalan', f'{a:.1f} -> {z:.1f} dtk, state {st}')
     cek(ramai(im) > 8, f'{nama} bergambar', f'{ramai(im)} warna')
 cek(pemutar() == 1, 'hanya satu pemutar terbuka', str(pemutar()))
+if ver >= 113:
+    cek('jalur biner dipakai' in adb('logcat', '-d', '-s', 'AniDrive'), 'data video dikirim sebagai byte langsung')
 # 2. tombol headset
 sh('input keyevent 127'); cek(tunggu(lambda: status()[0] == 2, 8), 'headset: jeda')
 sh('input keyevent 126'); cek(tunggu(lambda: status()[0] == 3, 8), 'headset: putar lagi')
