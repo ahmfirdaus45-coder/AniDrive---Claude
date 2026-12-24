@@ -128,7 +128,9 @@ object Nv {
         val rf = DefaultRenderersFactory(a)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
-        val handler = AssHandler(AssRenderType.OVERLAY_CANVAS, AssHandlerConfig())
+        // CUES: libass menggambar subtitel jadi gambar di SubtitleView, tanpa jalur efek video GL (lebih ringan; jalur
+        // efek membuat HP virtual tanpa GPU mati dan menambah satu lintasan GPU per frame)
+        val handler = AssHandler(AssRenderType.CUES, AssHandlerConfig())
         val pf = AssSubtitleParserFactory(handler)
         val msf = DefaultMediaSourceFactory({ PumpSource() }, DefaultExtractorsFactory().withAssMkvSupport(pf, handler))
         msf.setSubtitleParserFactory(pf)
@@ -162,6 +164,7 @@ object Nv {
                 layout(); pipParams(); report(true)
             }
             override fun onTracksChanged(t: Tracks) { applySub(); sendTracks(t) }
+            override fun onCues(g: androidx.media3.common.text.CueGroup) { subs?.setCues(g.cues) }
             override fun onPlayerError(e: PlaybackException) { failed(e) }
         })
         ses = try { MediaSession.Builder(a, p).setId("nv").build() } catch (e: Exception) { null }
@@ -391,9 +394,12 @@ object Nv {
         var cw = bw.toFloat(); var ch = cw / ar
         val fill = cover && !pip
         if ((ch > bh) != fill) { ch = bh.toFloat(); cw = ch * ar }
-        for (v in listOfNotNull(t, subs)) {
+        // subtitel tidak ikut diperbesar saat zoom (sama dengan #asub halaman): selalu seukuran video utuh di dalam kotak
+        var sw = bw.toFloat(); var sh = sw / ar
+        if (sh > bh) { sh = bh.toFloat(); sw = sh * ar }
+        for ((v, fw, fh) in listOfNotNull(Triple(t, cw, ch), subs?.let { Triple(it, sw, sh) })) {
             val p = v.layoutParams as FrameLayout.LayoutParams
-            val iw = Math.round(cw); val ih = Math.round(ch)
+            val iw = Math.round(fw); val ih = Math.round(fh)
             if (p.width != iw || p.height != ih) { p.width = iw; p.height = ih; p.gravity = Gravity.CENTER; v.layoutParams = p }
         }
     }
