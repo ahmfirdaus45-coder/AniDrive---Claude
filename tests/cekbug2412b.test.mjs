@@ -41,3 +41,10 @@ test('nomor telepon dengan + disensor tanpa sisa tanda +', () => {
   assert.equal(lgSafe('id 0812345678901'), 'id [nomor]');
   assert.equal(lgSafe('versi 2.7 build 14'), 'versi 2.7 build 14');
 });
+
+test('Klip trailer/Shorts: ikon jeda AniDrive disembunyikan, cukup ikon di tengah video', () => {
+  const h = read('index.html');
+  assert.match(h, /\.cl\.ctr \.cpaused,\.cl\.ctr\.paused \.cpaused\{display:none\}/);
+  // klip video sendiri (Klipmu) tetap punya ikon jeda
+  assert.match(h, /\.cl\.paused \.cpaused\{display:grid\}/);
+});
