@@ -36,3 +36,10 @@ test('Klip memutar trailer saja (judul tanpa trailer dilewati), klip buatan send
   assert.match(h, /controls=0[^`]*loop=1[^`]*enablejsapi=1/);
   assert.match(h, /clCmd\(ps\?'pauseVideo':'playVideo'\)/);
 });
+
+test('suara trailer menyala bawaan, tombolnya sembunyi sendiri 3 detik, tanpa ikon memuat', () => {
+  assert.match(h, /trlSnd=ld\('lk2_trsnd',true\)/);
+  assert.match(h, /classList\.remove\('sh'\),3000\)/);
+  assert.match(h, /mute=1&controls=0/); // mulai tanpa suara supaya tetap boleh berputar otomatis
+  assert.doesNotMatch(h, /\.trld::before/);
+});

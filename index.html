@@ -727,8 +727,7 @@ html.light .rnav{background:#ffffffeb;border-color:#0000001a;box-shadow:0 6px 18
 .art .dtrw{position:absolute;inset:0;z-index:2;overflow:hidden;container-type:size;pointer-events:none}.art .dtrw iframe.ytr{position:absolute;left:50%;top:50%;width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw);transform:translate(-50%,-50%) scale(1.06);border:0;opacity:0;transition:opacity .9s ease,transform 1.4s cubic-bezier(.2,.7,.2,1)}.art .dtrw iframe.ytr.on{opacity:1;transform:translate(-50%,-50%) scale(1.01)}
 /* bagian bawah trailer melebur ke latar halaman, sama seperti gambar banner */
 .art .dtrw::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:34%;background:linear-gradient(transparent,var(--bg));pointer-events:none}@media(min-width:1000px){.sheet>.art:not(.tall) .dtrw::after{height:70%;background:linear-gradient(transparent,var(--bg) 92%)}.sheet>.art:not(.tall) .dtrs{bottom:min(34vh,300px);right:clamp(32px,4.5vw,80px)}}
-.dtrs{position:absolute;z-index:1;right:12px;bottom:12px;width:40px;height:40px;min-height:40px;border-radius:50%;background:#0009;box-shadow:inset 0 0 0 1px #ffffff40;display:none;place-items:center;pointer-events:auto}.art.trl .dtrs{display:grid}.dtrs svg{width:21px;height:21px;fill:#fff}
-.art.trld::before{content:'';position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;animation:spin 1s linear infinite;z-index:3}
+.dtrs{position:absolute;z-index:1;right:12px;bottom:12px;width:40px;height:40px;min-height:40px;border-radius:50%;background:#0009;box-shadow:inset 0 0 0 1px #ffffff40;display:none;place-items:center;pointer-events:auto}.art.trl .dtrs{display:grid;opacity:0;pointer-events:none;transition:opacity .25s}.art.trl .dtrs.sh,.dtrs:focus-visible{opacity:1;pointer-events:auto}.dtrs svg{width:21px;height:21px;fill:#fff}
 .fs .fin{z-index:2}
 .peek{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:16px;background:#000000a6}
 .peek.on{display:flex;animation:vIn .2s ease-out}
@@ -2993,7 +2992,7 @@ const dtrUrl=id=>`${DTR_O}/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&con
 const dtrArt=()=>$('sheet').querySelector(':scope>.art');
 function dtrCmd(f,a){try{dtr?.f.contentWindow?.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),DTR_O)}catch(e){}}
 function dtrStop(why){clearTimeout(dtrT);if(!dtr)return;const d=dtr;dtr=null;clearTimeout(d.fail);clearTimeout(d.cap);if(why&&why!=='away')dtrDone.add(d.sid);d.w.remove();document.querySelectorAll('#sheet>.art.trl,#sheet>.art.trld').forEach(a=>a.classList.remove('trl','trld'))}
-function dtrShow(){if(!dtr||dtr.on)return;dtr.on=1;clearTimeout(dtr.fail);dtr.f.classList.add('on');dtr.w.parentNode?.classList?.add('trl');dtr.w.parentNode?.classList?.remove('trld')}
+function dtrShow(){if(!dtr||dtr.on)return;dtr.on=1;clearTimeout(dtr.fail);dtr.f.classList.add('on');dtr.w.parentNode?.classList?.add('trl');dtr.w.parentNode?.classList?.remove('trld');dtrPeek()}
 function dtrStart(man){clearTimeout(dtrT);const s=S.find(x=>x.id===curSid),id=dtrId(s),a=dtrArt();
 if(!id||!a||!$('modal').classList.contains('on')||$('player').classList.contains('on')||document.hidden)return;
 if(dtr&&dtr.sid===s.id)return;
@@ -3012,8 +3011,13 @@ d.cap=setTimeout(()=>{if(dtr===d)dtrStop('end')},300000);
 a.append(w);a.classList.add('trld')}
 addEventListener('message',e=>{if(!dtr||e.origin!==DTR_O||e.source!==dtr.f.contentWindow)return;let m;try{m=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(x){return}if(!m)return;dtr.api=1;
 if(m.event==='onError'){dtrStop('err');if(dtr===null)toast('Trailer tidak bisa diputar');return}
-const st=m.info?.playerState??(m.event==='onStateChange'?m.info:undefined);if(st===1){dtrCmd('unloadModule',['captions']);dtrShow()}else if(st===0)dtrStop('end')});
-function dtrSound(){const d=dtr;if(!d)return;d.snd=!d.snd;if(d.snd){dtrCmd('unMute');dtrCmd('setVolume',[100])}else dtrCmd('mute');d.b.innerHTML=d.snd?SOUND:MUTE;d.b.setAttribute('aria-pressed',String(!!d.snd));d.b.setAttribute('aria-label',d.snd?'Matikan suara trailer':'Nyalakan suara trailer')}
+const st=m.info?.playerState??(m.event==='onStateChange'?m.info:undefined);if(st===2&&dtr.snd&&dtr.la&&Date.now()-dtr.la<2500){dtr.la=0;dtrSound(1);dtrCmd('playVideo')}else if(st===1){dtrCmd('unloadModule',['captions']);dtrShow();dtrLoud()}else if(st===0)dtrStop('end')});
+// Suara trailer menyala bawaan. Trailer tetap dimulai tanpa suara (syarat putar otomatis), lalu dinyalakan begitu gambarnya jalan; kalau
+// browser menolak dan malah menjeda, kembali tanpa suara. Pilihan terakhir diingat. Musik yang sedang diputar tidak ditimpa.
+let trlSnd=ld('lk2_trsnd',true);
+function dtrPeek(){const d=dtr;if(!d||!d.on)return;clearTimeout(d.hd);d.b.classList.add('sh');d.hd=setTimeout(()=>d.b.classList.remove('sh'),3000)}
+function dtrLoud(){const d=dtr;if(!d||d.ld)return;d.ld=1;if(!trlSnd||(AE&&!A.paused))return;d.la=Date.now();dtrSound(1)}
+function dtrSound(auto){const d=dtr;if(!d)return;d.snd=!d.snd;if(!auto){d.la=0;trlSnd=!!d.snd;sv('lk2_trsnd',trlSnd)}if(d.snd){dtrCmd('unMute');dtrCmd('setVolume',[100])}else dtrCmd('mute');d.b.innerHTML=d.snd?SOUND:MUTE;d.b.setAttribute('aria-pressed',String(!!d.snd));d.b.setAttribute('aria-label',d.snd?'Matikan suara trailer':'Nyalakan suara trailer')}
 function dtrWait(){clearTimeout(dtrT);if(dtr||!dtrVis)return;const s=S.find(x=>x.id===curSid);if(!dtrId(s)||dtrDone.has(s.id)||!trlOk())return;dtrT=setTimeout(()=>dtrStart(0),5000)}
 // halaman judul digambar ulang (nilai, Daftarku, season...): trailer yang sedang jalan dipindah tanpa dimuat ulang (moveBefore)
 function dtrPark(){if(dtr?.w.isConnected){const m=$('modal');if(m.moveBefore)try{m.moveBefore(dtr.w,null);return}catch(e){}dtr.w.remove()}}
@@ -3026,8 +3030,8 @@ dtrIO=new IntersectionObserver(es=>{const v=es[es.length-1].intersectionRatio>=.
 ['scroll','pointerdown','keydown'].forEach(t=>$('sheet').addEventListener(t,()=>{if(!dtr&&dtrT)dtrWait()},{passive:true}));
 // bilah atas padat (judul + kembali) begitu banner lewat: tombol kembali tidak lagi menimpa isi halaman
 {let q=0;$('sheet').addEventListener('scroll',()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;const sh=$('sheet'),t=sh.querySelector(':scope>.dtop'),a=sh.querySelector(':scope>.art');if(t)t.classList.toggle('sc',!!a&&sh.scrollTop>a.offsetHeight-80)})},{passive:true})}
-$('sheet').addEventListener('click',e=>{if(e.target.closest('[data-dtrs]')){e.stopPropagation();dtrSound();return}
-const a=e.target.closest('#sheet>.art.trok');if(!a||e.target.closest('a,button'))return;e.stopPropagation();if(!dtr)dtrStart(1)},true);
+$('sheet').addEventListener('click',e=>{if(e.target.closest('[data-dtrs]')){e.stopPropagation();dtrSound();dtrPeek();return}
+const a=e.target.closest('#sheet>.art.trok');if(!a||e.target.closest('a,button'))return;e.stopPropagation();if(!dtr)dtrStart(1);else dtrPeek()},true);
 new MutationObserver(()=>{if(!$('modal').classList.contains('on')||$('player').classList.contains('on')){dtrStop('away');clearTimeout(dtrT);if(!$('modal').classList.contains('on')){dtrIO?.disconnect();dtrIO=null;dtrBack.sid=null;dtrDone.clear()}}}).observe($('modal'),{attributes:true,attributeFilter:['class']});
 new MutationObserver(()=>{if($('player').classList.contains('on'))dtrStop('away')}).observe($('player'),{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){dtrStop('away');clearTimeout(dtrT)}else if($('modal').classList.contains('on')&&!$('player').classList.contains('on'))dtrWait()});
