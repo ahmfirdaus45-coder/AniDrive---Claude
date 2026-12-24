@@ -727,7 +727,7 @@ html.light .rnav{background:#ffffffeb;border-color:#0000001a;box-shadow:0 6px 18
 .art .dtrw{position:absolute;inset:0;z-index:2;overflow:hidden;container-type:size;pointer-events:none}.art .dtrw iframe.ytr{position:absolute;left:50%;top:50%;width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw);transform:translate(-50%,-50%) scale(1.06);border:0;opacity:0;transition:opacity .9s ease,transform 1.4s cubic-bezier(.2,.7,.2,1)}.art .dtrw iframe.ytr.on{opacity:1;transform:translate(-50%,-50%) scale(1.01)}
 /* bagian bawah trailer melebur ke latar halaman, sama seperti gambar banner */
 .art .dtrw::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:34%;background:linear-gradient(transparent,var(--bg));pointer-events:none}@media(min-width:1000px){.sheet>.art:not(.tall) .dtrw::after{height:70%;background:linear-gradient(transparent,var(--bg) 92%)}.sheet>.art:not(.tall) .dtrs{bottom:min(34vh,300px);right:clamp(32px,4.5vw,80px)}}
-.dtrs{position:absolute;z-index:1;right:12px;bottom:12px;width:40px;height:40px;min-height:40px;border-radius:50%;background:#0009;box-shadow:inset 0 0 0 1px #ffffff40;display:none;place-items:center;pointer-events:auto}.art.trl .dtrs{display:grid;opacity:0;pointer-events:none;transition:opacity .25s}.art.trl .dtrs.sh,.dtrs:focus-visible{opacity:1;pointer-events:auto}.dtrs svg{width:21px;height:21px;fill:#fff}
+.dtrs{position:absolute;z-index:1;right:12px;bottom:12px;width:40px;height:40px;min-height:40px;border-radius:50%;background:#0009;box-shadow:inset 0 0 0 1px #ffffff40;display:none;place-items:center;pointer-events:auto}.art.trl .dtrs{display:grid;opacity:0;pointer-events:none;transition:opacity .25s}.art.trl .dtrs.sh,.art.trl .dtrs:focus-visible{opacity:1;pointer-events:auto}.dtrs svg{width:21px;height:21px;fill:#fff}
 .fs .fin{z-index:2}
 .peek{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:16px;background:#000000a6}
 .peek.on{display:flex;animation:vIn .2s ease-out}
@@ -1046,7 +1046,7 @@ const c=n.replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g,' ').replace(/\b(?:s(?:eason
 const d=c.match(/\s[-–]\s*(\d+)(?!.*\s[-–]\s*\d)/)||c.match(/(\d+)/)||n.match(/(\d+)/);return d?+d[1]:9999};
 // subtitel lepas ke episode mana: nomor dibaca seperti nomor episode video (S01E05 -> season 1 episode 5, "Ep 5", "- 05"),
 // bukan angka pertama di nama (dulu "S01E05.srt" masuk ke episode 1)
-const loneEp=(eps,nm)=>{let z=seOf(nm);if(z.n==null){const m=seMark(nm.replace(SUBEXT,''));if(typeof m.s==='number'&&m.n<9999)z={ss:m.s,n:m.n}}const n=z.n??epNum(nm.replace(SUBEXT,''));return n<9999&&eps.find(e=>e.n===n&&(z.ss==null||e.ss==null||e.ss===z.ss))||null};
+const loneEp=(eps,nm)=>{const q=seMark(nm.replace(SUBEXT,''));if(q.n<9999&&(q.s!=null||q.p!=null)){const e=eps.find(e=>{const w=seMark(e.name);return w.n===q.n&&w.s===q.s&&w.p===q.p});if(e)return e}let z=seOf(nm);if(z.n==null){const m=seMark(nm.replace(SUBEXT,''));if(typeof m.s==='number'&&m.n<9999)z={ss:m.s,n:m.n}}const n=z.n??epNum(nm.replace(SUBEXT,''));return n<9999&&eps.find(e=>e.n===n&&(z.ss==null||e.ss==null||e.ss===z.ss))||null};
 const big=l=>l?l.replace(/=s\d+$/,'=w640'):'';
 // teks berkas dari Drive (subtitel, info .txt): UTF-8, UTF-16 (dengan/tanpa BOM, umum dari Notepad/Aegisub), atau ANSI Windows-1252 (SRT lama).
 // Dulu semua dibaca sebagai UTF-8, jadi subtitel UTF-16 jadi kotak-kotak dan huruf é/ñ/’ di SRT lama jadi tanda tanya.
@@ -2351,7 +2351,7 @@ function alPick(list,q,y){let best=null,bs=0;for(const m of list||[]){let sc=Mat
 // info.txt milik pengguna dan deskripsi YouTube tidak disentuh. Gagal/offline: teks aslinya tetap tampil dan dicoba lagi nanti.
 let SYN=ld('lk2_syn',{});const synB=new Set(),synK=s=>{const a=alOf(s);return !s.infoText&&a?.d&&!tmCat(s)?String(a.id)+':'+a.d.length:''};
 const synOf=s=>s.infoText||SYN[synK(s)]?.t||alOf(s)?.d||'';
-async function synTr(s){const k=synK(s);if(!k||SYN[k]||synB.has(k)||navigator.onLine===false)return;synB.add(k);try{const src=alOf(s).d.split('\n'),t=(await trLines(src)).join('\n').trim();if(!t||t===alOf(s).d.trim())return;SYN[k]={t,at:Date.now()};const ks=Object.keys(SYN);if(ks.length>400)ks.sort((a,b)=>SYN[a].at-SYN[b].at).slice(0,ks.length-400).forEach(x=>delete SYN[x]);sv('lk2_syn',SYN);
+async function synTr(s){const k=synK(s);if(!k||SYN[k]||synB.has(k)||navigator.onLine===false)return;synB.add(k);try{const src=alOf(s).d.split('\n'),t=(await trLines(src)).join('\n').trim();if(!t)return;SYN[k]={t,at:Date.now()};const ks=Object.keys(SYN);if(ks.length>400)ks.sort((a,b)=>SYN[a].at-SYN[b].at).slice(0,ks.length-400).forEach(x=>delete SYN[x]);sv('lk2_syn',SYN);
 const a=$('dsynp'),b=$('psyn');if(a&&curSid===s.id&&sheetKind==='series'){a.textContent=t;synFit()}if(b&&curS===s)b.textContent=t}catch(e){}finally{synB.delete(k)}}
 // Disiapkan duluan selagi app menganggur, supaya halaman judul langsung berbahasa Indonesia (40 judul sekali buka app)
 let synAT=0;async function synAll(){if(synAT||saver||navigator.connection?.saveData)return;synAT=1;let n=0,bad=0;for(const s of [...S]){if(n>=40||bad>2||navigator.onLine===false)break;const k=synK(s);if(!k||SYN[k])continue;while(document.hidden||$('player').classList.contains('on'))await alWait(5000);await synTr(s);SYN[k]?(n++,bad=0):bad++;await alWait(1200)}synAT=0}
@@ -2849,9 +2849,11 @@ let REM=ld('lk2_rem',{}),remB=false;const remBtn=x=>`<button class="jdb${REM[x.i
 // episode yang sudah tayang sejak pengingat dinyalakan dan belum dikabarkan
 const remDue=(items,rem,now)=>items.filter(x=>rem[x.id]&&x.t<=now&&x.t>(rem[x.id].last||rem[x.id].at)&&now-x.t<864e5).sort((a,b)=>a.t-b.t);
 async function remCheck(){if(remB||!Object.keys(REM).length)return;remB=true;try{let c=ld('lk2_jadwal',null);if((!c?.items||Date.now()-c.t>10*36e5)&&navigator.onLine!==false)try{c={t:Date.now(),items:await jdFetch()};sv('lk2_jadwal',c)}catch(e){}
-for(const x of remDue(c?.items||[],REM,Date.now())){REM[x.id].last=x.t;sv('lk2_rem',REM);const t='Sudah tayang: '+(REM[x.id].tt||x.tt),b=`Episode ${x.e} · ${jdTime(x.t)} WIB`;if(document.hidden||natBgMode){if(natOn())natPost({t:'notif',key:'rem'+x.id,title:t,text:b});else if(window.Notification?.permission==='granted')try{(await navigator.serviceWorker?.ready)?.showNotification(t,{body:b,icon:'/ad-192.png?v=3',tag:'rem'+x.id,lang:'id'})}catch(e){}}else toast(t+' · '+b)}}finally{remB=false}}
+// Ditandai sudah dikabari hanya kalau kabarnya benar-benar muncul. Di browser tanpa izin notifikasi, kabarnya menunggu sampai AniDrive
+// dilihat lagi (toast), dulu langsung ditandai terkirim lalu hilang tanpa pernah tampil.
+for(const x of remDue(c?.items||[],REM,Date.now())){const t='Sudah tayang: '+(REM[x.id].tt||x.tt),b=`Episode ${x.e} · ${jdTime(x.t)} WIB`;let ok=0;if(document.hidden||natBgMode){if(natOn()){natPost({t:'notif',key:'rem'+x.id,title:t,text:b});ok=1}else if(window.Notification?.permission==='granted')try{const r=await navigator.serviceWorker?.ready;if(r){await r.showNotification(t,{body:b,icon:'/ad-192.png?v=3',tag:'rem'+x.id,lang:'id'});ok=1}}catch(e){}}else{toast(t+' · '+b);ok=1}if(ok&&REM[x.id]){REM[x.id].last=x.t;sv('lk2_rem',REM)}}}finally{remB=false}}
 setInterval(remCheck,60000);
-async function remTog(id){const c=ld('lk2_jadwal',null),x=c?.items?.find(v=>String(v.id)===String(id));if(REM[id]){delete REM[id];toast('Pengingat dimatikan')}else{if(!natOn()&&window.Notification?.permission==='default')try{await Notification.requestPermission()}catch(e){}REM[id]={tt:x?.tt||'',at:Date.now()};toast('Nanti dikabari tiap episodenya tayang')}sv('lk2_rem',REM);
+async function remTog(id){const c=ld('lk2_jadwal',null),x=c?.items?.find(v=>String(v.id)===String(id));if(REM[id]){delete REM[id];toast('Pengingat dimatikan')}else{if(!natOn()&&window.Notification?.permission==='default')try{await Notification.requestPermission()}catch(e){}REM[id]={tt:x?.tt||'',at:Date.now()};toast(!natOn()&&window.Notification?.permission!=='granted'?'Pengingat nyala. Notifikasi browser belum diizinkan, jadi kabarnya muncul saat AniDrive dibuka':'Nanti dikabari tiap episodenya tayang')}sv('lk2_rem',REM);
 document.querySelectorAll(`[data-rem="${CSS.escape(String(id))}"]`).forEach(b=>{b.classList.toggle('on',!!REM[id]);b.setAttribute('aria-pressed',!!REM[id])})}
 function jdHtml(gs){const now=Date.now();if(!gs.length)return '<p class="pnote">Belum ada jadwal yang bisa ditampilkan.</p>';
 const D=gs.map(g=>({...g,v:jdOnly?g.l.filter(x=>x.s):g.l}));if(!D.some(g=>g.k===jdDay))jdDay=(D.find(g=>g.v.length)||D[0]).k;const cur=D.find(g=>g.k===jdDay);
@@ -3124,7 +3126,7 @@ function srOff(e){srBadE=e;srHide()}
 function srCue(){let L=[];for(const t of V.textTracks)if(t.mode==='showing')for(const c of t.activeCues||[])L.push([c.text,!!c._top||typeof c.line==='number'&&(c.snapToLines?c.line>=0&&c.line<4:c.line<40)]);const k=JSON.stringify(L);if(k===SR.last)return;SR.last=k;
 const st=t=>esc(t).replace(/&lt;(\/?)([ibu])(?:\.[\w.-]*)?&gt;/gi,'<$1$2>').replace(/&lt;[^&]*&gt;/g,'').replace(/&amp;(amp|lt|gt|nbsp|lrm|rlm);/g,'&$1;').replace(/\n/g,'<br>');
 $('vcue').innerHTML=[1,0].map(top=>`<div${top?' class="tp"':''}>${L.filter(x=>!!x[1]===!!top).map(x=>`<span>${st(x[0])}</span>`).join('<br>')}</div>`).join('')}
-function srFrame(now,m){SR.h=0;if(!srCan()){srHide();return}const sz=srBox();if(!sz){srHide();srArm();return}
+function srFrame(now,m){SR.h=0;if(!srCan()){srHide();return}const sz=srBox();if(!sz){if(SR.on||$('vbox').classList.contains('sr'))srHide();clearTimeout(SR.w8);SR.w8=setTimeout(srArm,1500);return}
 try{srDraw(sz);SR.n++;if(!SR.on||SR.n%240===0){if(SR.gl.getError()||SR.gl.isContextLost())throw new Error('gl');if(!srSame()){if(!SR.on&&(SR.miss=(SR.miss||0)+1)<4){srArm();return}throw new Error('beda')}SR.miss=0}}catch(e){console.warn('resolusi super',e);srOff(curE);return}
 if(!SR.on){SR.on=1;$('vbox').classList.add('sr');SR.t0=m.presentedFrames;SR.c0=0;SR.cue=setInterval(srCue,120);srCue()}
 // lebih dari 1 dari 4 gambar terlewat: HP tidak kuat, kembali ke video biasa untuk episode ini
@@ -3355,7 +3357,7 @@ if(job.stop)throw new Error('dibatalkan');await put;if(tot&&got<tot)throw new Er
 catch(x){try{(await caches.open('ad-offline')).delete('/drive/'+e.id)}catch(y){}}finally{natSdBusy=false;natSdNow=null;epdlPaint(e.id);dlsPaint();natPost({t:'bg',k:'sd',on:false})}}
 // pemutar ditutup / episode selesai / daftar diperbarui
 function natLibDone(){if(!natOn())return;natNewCheck();natContPush();natSmartSoon()}
-async function natBgCheck(){try{libChk=0;await bgLib();natNewCheck();natContPush();await remCheck()}catch(x){}natPost({t:'bgdone'})}
+async function natBgCheck(){try{libChk=0;await bgLib();natNewCheck();natContPush();await Promise.race([remCheck(),new Promise(r=>setTimeout(r,20000))])}catch(x){}natPost({t:'bgdone'})}
 if(natBgMode){let n=0;const t=setInterval(()=>{n++;const ready=!$('app').hidden&&(token||isAwk()&&tgOn());if(ready||n>50){clearInterval(t);if(ready)natBgCheck();else natPost({t:'bgdone'})}},3000)}
 // widget diketuk saat halaman baru dibuka: putar episode itu begitu daftar siap
 function natResume(id){if(!id)return;let n=0;const go=()=>{const[s,e]=epById(id);if(!e)return false;closeModal?.();play(id);return true};if(go())return;const t=setInterval(()=>{if(go()||++n>60)clearInterval(t)},1000)}
