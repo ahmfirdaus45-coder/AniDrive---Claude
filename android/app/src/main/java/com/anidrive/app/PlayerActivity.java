@@ -87,6 +87,12 @@ public class PlayerActivity extends AppCompatActivity {
     /** Warna gambar: 0 asli, 1 kuat, 2 ekstra (sama dengan pilihan di pemutar web). */
     private int look;
     private boolean hdr;
+    /** SDR dijadikan HDR asli. canUp = layarnya mampu dan belum pernah gagal. */
+    private boolean wantUp, canUp;
+    private HdrUp up;
+    private TextView hdrBtn;
+    /** Permukaan video yang sedang dipakai: 0 SurfaceView, 1 TextureView (warna kuat), 2 SDR ke HDR. */
+    private int kind = -1;
     private JSONObject item;
     /** Subtitel terpisah gagal dimuat: dicoba sekali lagi tanpa subtitel itu supaya videonya tetap jalan. */
     private boolean noSubs;
@@ -131,6 +137,7 @@ public class PlayerActivity extends AppCompatActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28)
             getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        canUp = HdrUp.can(this, getWindowManager().getDefaultDisplay());
         buildUi();
         immersive();
 
@@ -200,6 +207,7 @@ public class PlayerActivity extends AppCompatActivity {
             noSubs = false;
             hdr = false;
             look = m.optInt("look", 0);
+            wantUp = m.optBoolean("hdr", false);
             skip = m.optJSONObject("skip");
             skipUsed = 0;
             hit = null;
@@ -247,17 +255,25 @@ public class PlayerActivity extends AppCompatActivity {
      * saturate()/contrast() di web). Warna asli dan video HDR memakai SurfaceView: lebih hemat dan HDR-nya utuh.
      */
     private void dress() {
-        boolean tex = look > 0 && !hdr;
-        if (pv == null || tex != (pv.getVideoSurfaceView() instanceof TextureView)) {
+        int k = hdr ? 0 : wantUp && canUp ? 2 : look > 0 ? 1 : 0;
+        hdrBtn.setVisibility(canUp || hdr ? View.VISIBLE : View.GONE);
+        boolean lit = hdr || k == 2;
+        hdrBtn.setTextColor(lit ? Color.BLACK : Color.WHITE);
+        hdrBtn.setBackground(pill(lit ? Color.WHITE : 0x33FFFFFF));
+        hdrBtn.setSelected(lit);
+        if (k != kind) {
+            kind = k;
             PlayerView o = pv;
-            PlayerView n = makePv(tex);
+            PlayerView n = makePv(k);
             if (o != null) {
                 PlayerView.switchTargetView(player, o, n);
                 root.removeView(o);
+                if (up != null) { up.release(); up = null; }
             }
             root.addView(n, 0, new FrameLayout.LayoutParams(-1, -1));
             pv = n;
-        }
+            if (k == 2) startUp();
+        } else if (up != null) up.look(look);
         subLook();
         View v = pv.getVideoSurfaceView();
         if (!(v instanceof TextureView)) return;
@@ -406,8 +422,33 @@ public class PlayerActivity extends AppCompatActivity {
         return g;
     }
 
-    private PlayerView makePv(boolean tex) {
-        PlayerView v = (PlayerView) getLayoutInflater().inflate(tex ? R.layout.pv_texture : R.layout.pv_surface, root, false);
+    /** Pasang jalur SDR ke HDR: decoder -> GPU -> layar. Gagal di langkah mana pun = kembali ke cara biasa. */
+    private void startUp() {
+        FrameLayout f = pv.findViewById(androidx.media3.ui.R.id.exo_content_frame);
+        SurfaceView s = new SurfaceView(this);
+        f.addView(s, 0, new FrameLayout.LayoutParams(-1, -1));
+        final HdrUp[] me = new HdrUp[1];
+        up = me[0] = new HdrUp(s, look, new HdrUp.Host() {
+            @Override public void input(android.view.Surface in) { if (up == me[0] && player != null) player.setVideoSurface(in); }
+            @Override public void fail(String why) {
+                if (up != me[0] || player == null) return;
+                canUp = false;
+                toast("HP ini belum bisa SDR ke HDR, dipakai warna biasa");
+                dress();
+            }
+        });
+    }
+
+    private void toggleUp() {
+        if (hdr) { toast("File ini sudah HDR asli"); return; }
+        wantUp = !wantUp;
+        dress();
+        say(wantUp ? "HDR nyala" : "HDR mati");
+        Web.call("hdr", String.valueOf(wantUp));
+    }
+
+    private PlayerView makePv(int k) {
+        PlayerView v = (PlayerView) getLayoutInflater().inflate(k == 2 ? R.layout.pv_none : k == 1 ? R.layout.pv_texture : R.layout.pv_surface, root, false);
         v.setShowSubtitleButton(true);
         v.setShowNextButton(false);
         v.setShowPreviousButton(false);
@@ -463,7 +504,8 @@ public class PlayerActivity extends AppCompatActivity {
     private void buildUi() {
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        pv = makePv(false);
+        kind = 0;
+        pv = makePv(0);
         root.addView(pv, new FrameLayout.LayoutParams(-1, -1));
 
         bar = new LinearLayout(this);
@@ -492,6 +534,16 @@ public class PlayerActivity extends AppCompatActivity {
         shot.setPadding(dp(12), 0, dp(12), 0);
         shot.setContentDescription("Tangkap layar adegan");
         shot.setOnClickListener(v -> shot());
+        hdrBtn = new TextView(this);
+        hdrBtn.setText("HDR");
+        hdrBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        hdrBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        hdrBtn.setGravity(Gravity.CENTER);
+        hdrBtn.setMinHeight(dp(32));
+        hdrBtn.setPadding(dp(12), 0, dp(12), 0);
+        hdrBtn.setContentDescription("Jadikan HDR");
+        hdrBtn.setOnClickListener(v -> toggleUp());
+        bar.addView(hdrBtn);
         TextView aa = new TextView(this);
         aa.setText("Aa");
         aa.setTextColor(Color.WHITE);
@@ -627,6 +679,13 @@ public class PlayerActivity extends AppCompatActivity {
     private void shot() {
         View sv = pv.getVideoSurfaceView();
         androidx.media3.common.VideoSize vs = player.getVideoSize();
+        if (up != null && vs.width > 0) {
+            up.shot(vs.width, vs.height, b -> {
+                if (b != null) new Thread(() -> Shot.save(getApplicationContext(), b, name)).start();
+                else toast("Adegan belum bisa ditangkap");
+            });
+            return;
+        }
         if (sv instanceof TextureView && vs.width > 0) {
             Bitmap t = ((TextureView) sv).getBitmap(vs.width, vs.height);
             if (t != null) new Thread(() -> Shot.save(getApplicationContext(), t, name)).start();
@@ -715,6 +774,7 @@ public class PlayerActivity extends AppCompatActivity {
         }
         castEnd();
         if (player != null) { player.release(); player = null; }
+        if (up != null) { up.release(); up = null; }
         open = false;
         Web.call("natClosed", Web.q(ep));
         Web.releaseIfIdle();
