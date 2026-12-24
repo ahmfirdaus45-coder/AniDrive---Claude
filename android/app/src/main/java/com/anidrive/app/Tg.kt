@@ -1,0 +1,506 @@
+package com.anidrive.app
+
+import android.app.AlertDialog
+import android.content.Context
+import android.os.Build
+import android.os.StatFs
+import android.os.SystemClock
+import android.text.InputType
+import android.util.Log
+import android.widget.EditText
+import android.widget.Toast
+import dev.g000sha256.tdl.TdlClient
+import dev.g000sha256.tdl.TdlResult
+import dev.g000sha256.tdl.dto.AuthorizationState
+import dev.g000sha256.tdl.dto.AuthorizationStateClosed
+import dev.g000sha256.tdl.dto.AuthorizationStateReady
+import dev.g000sha256.tdl.dto.AuthorizationStateWaitOtherDeviceConfirmation
+import dev.g000sha256.tdl.dto.AuthorizationStateWaitPassword
+import dev.g000sha256.tdl.dto.AuthorizationStateWaitPhoneNumber
+import dev.g000sha256.tdl.dto.AuthorizationStateWaitTdlibParameters
+import dev.g000sha256.tdl.dto.ChatList
+import dev.g000sha256.tdl.dto.ChatListArchive
+import dev.g000sha256.tdl.dto.ChatListMain
+import dev.g000sha256.tdl.dto.File
+import dev.g000sha256.tdl.dto.FileType
+import dev.g000sha256.tdl.dto.MessageAnimation
+import dev.g000sha256.tdl.dto.MessageAudio
+import dev.g000sha256.tdl.dto.MessageDocument
+import dev.g000sha256.tdl.dto.MessagePhoto
+import dev.g000sha256.tdl.dto.MessageVideo
+import dev.g000sha256.tdl.dto.Thumbnail
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Mesin Telegram asli (TDLib, mesin C++ yang sama dengan aplikasi Telegram resmi) untuk mengambil isi file Awanku Drive:
+ * video, gambar, subtitel. Dulu semua byte diambil oleh GramJS (JavaScript) di dalam WebView lalu dioper bolak-balik
+ * halaman -> service worker -> aplikasi. Sekarang diambil langsung di sini: unduhan paralel, disimpan di penyimpanan HP,
+ * dan tidak membebani tampilan.
+ *
+ * Login: sesi Telegram sendiri (perangkat "AniDrive Android"), disambungkan otomatis lewat sesi AniDrive yang sudah ada
+ * dengan cara yang sama seperti scan QR (halaman menerima tautan login dan menyetujuinya lewat GramJS). Tidak pernah
+ * meminta kode SMS. Daftar file, riwayat, dan semua tulisan tetap lewat GramJS seperti sebelumnya.
+ *
+ * Kalau mesin ini belum siap atau gagal, semua permintaan jatuh ke jalur lama (GramJS) tanpa terlihat pengguna.
+ */
+object Tg {
+    private const val TAG = "AniTg"
+    /** Jangkauan unduhan di depan posisi baca (dipindah lagi saat posisi baca mendekati ujungnya). */
+    private const val WINDOW = 48L shl 20
+    private const val REFILL = 16L shl 20
+    private const val PIECE = 1L shl 20
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val authLock = Mutex()
+    @Volatile private var client: TdlClient? = null
+    @Volatile private var ready = false
+    @Volatile private var chatId = 0L
+    @Volatile private var st = "off"
+    private lateinit var app: Context
+
+    /** id file halaman (awk_xxx) -> id pesan bagian-bagian file + jenis file, dikirim halaman. */
+    private val map = ConcurrentHashMap<String, Pair<LongArray, String>>()
+    private class F(val id: Int, val size: Long)
+    private val files = ConcurrentHashMap<Long, F>()
+    private val latest = ConcurrentHashMap<Int, File>()
+    private class Dl(var off: Long = -1, var lim: Long = 0, var at: Long = 0)
+    private val dls = ConcurrentHashMap<Int, Dl>()
+    private val upd = MutableSharedFlow<Int>(extraBufferCapacity = 512)
+    /** id file halaman yang baru saja gagal lewat mesin ini: sementara pakai jalur lama */
+    private val bad = ConcurrentHashMap<String, Long>()
+
+    class Got(@JvmField val buf: ByteArray, @JvmField val size: Long)
+    class Gone(msg: String) : IOException(msg)
+
+    private fun prefs() = app.getSharedPreferences("tg", Context.MODE_PRIVATE)
+
+    @JvmStatic fun init(c: Context) {
+        app = c.applicationContext
+        val p = prefs()
+        // sudah pernah tersambung: mesin dinyalakan bersama aplikasi, tidak menunggu halaman
+        // pustaka mesinnya ~15 MB: dimuat di utas latar, layar pembuka tidak ikut menunggu
+        if (p.getBoolean("on", true) && p.getBoolean("authed", false) && p.getInt("apiId", 0) > 0) scope.launch { start() }
+        else if (BuildConfig.UJI) selfTest()
+    }
+
+    @JvmStatic fun isReady() = ready
+
+    /** Build uji (HP virtual di CI): pastikan pustaka mesin termuat dan menjawab sesudah dirampingkan R8. Tanpa akun. */
+    private fun selfTest() = scope.launch {
+        val f = java.io.File(app.filesDir, "uji-tg.txt")
+        fun n(t: String) { Log.w(TAG, "uji mesin Telegram: $t"); try { f.appendText(t + "\n") } catch (ignored: Throwable) {} }
+        try {
+            f.delete()
+            n("mulai")
+            val c = TdlClient.create()
+            n("klien dibuat")
+            val st = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                c.authorizationStateUpdates.collect { u -> n("status " + u.authorizationState.javaClass.simpleName) }
+            }
+            n("verbositas " + withTimeoutOrNull(15_000) { c.setLogVerbosityLevel(1) })
+            n("awal " + withTimeoutOrNull(15_000) { c.getAuthorizationState() })
+            val dir = java.io.File(app.cacheDir, "td-uji").apply { mkdirs() }
+            n("parameter " + withTimeoutOrNull(15_000) {
+                c.setTdlibParameters(false, dir.path, dir.path, ByteArray(0), false, false, false, false, 1, "uji", "id", "uji", "uji", "uji")
+            })
+            val r = withTimeoutOrNull(15_000) { c.getAuthorizationState() }
+            n("AuthorizationState: " + ((r as? TdlResult.Success)?.result?.javaClass?.simpleName ?: "tanpa jawaban $r"))
+            st.cancel()
+            c.close()
+        } catch (e: Throwable) { n("gagal " + Log.getStackTraceString(e)) }
+    }
+
+    /** Halaman: pengaturan API Awanku Drive, channel, dan izin pengguna (sakelar "Mesin Telegram asli"). */
+    @JvmStatic fun configure(apiId: Int, apiHash: String, ch: String, on: Boolean) {
+        if (!::app.isInitialized) return
+        val e = prefs().edit()
+        if (apiId > 0 && apiHash.isNotEmpty()) e.putInt("apiId", apiId).putString("apiHash", apiHash)
+        if (ch.contains(':')) e.putString("ch", ch)
+        e.putBoolean("on", on).apply()
+        if (!on) { ready = false; say("off"); return }
+        scope.launch { if (client == null) start() else refresh() }
+    }
+
+    @JvmStatic fun setMap(o: JSONObject) {
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val v = o.optJSONObject(k) ?: continue
+            val g = v.optJSONArray("g") ?: continue
+            val a = LongArray(g.length()) { i -> g.optLong(i) }
+            if (a.isNotEmpty()) map[k] = Pair(a, v.optString("m"))
+        }
+    }
+
+    /** Alamat /drive/awk_xxx yang bisa diambil mesin ini (null = jalur lama). */
+    @JvmStatic fun gOf(src: String?): LongArray? {
+        val id = idOf(src) ?: return null
+        if (!ready) return null
+        val t = bad[id]
+        if (t != null && SystemClock.elapsedRealtime() - t < 120_000) return null
+        return map[id]?.first
+    }
+
+    @JvmStatic fun mimeOf(src: String?): String? = idOf(src)?.let { map[it]?.second }?.takeIf { it.isNotEmpty() }
+
+    private fun idOf(src: String?): String? {
+        if (src == null) return null
+        // ?dl=1&n=... (tombol Download) boleh, gambar kecil (?th=1) lewat jalur lama
+        val q = src.indexOf('?')
+        // mkv=1: aliran untuk pemutar ExoPlayer di bawah halaman, lewat halaman supaya subtitel bawaan MKV ikut terbaca
+        if (q >= 0 && Regex("[?&](th|mkv)=").containsMatchIn(src.substring(q))) return null
+        val path = if (q >= 0) src.substring(0, q) else src
+        val i = path.indexOf("/drive/awk_")
+        return if (i < 0) null else path.substring(i + 7).takeIf { Regex("awk_[\\w-]+").matches(it) }
+    }
+
+    @JvmStatic fun fail(src: String?) { idOf(src)?.let { bad[it] = SystemClock.elapsedRealtime() } }
+
+    /** Keluar dari akun AniDrive: sesi mesin ini ikut dicabut dari server Telegram. */
+    @JvmStatic fun logOut() {
+        if (!::app.isInitialized) return
+        ready = false
+        prefs().edit().putBoolean("authed", false).apply()
+        val c = client ?: return
+        scope.launch { try { c.logOut() } catch (e: Throwable) { Log.w(TAG, "logout", e) } }
+    }
+
+    // ---------------- sambungan ----------------
+    @Synchronized private fun start() {
+        if (client != null) return
+        val c = try { TdlClient.create() } catch (e: Throwable) {
+            Log.w(TAG, "TDLib tidak bisa dimuat", e); App.note(app, "Mesin Telegram tidak bisa dimuat: $e"); return
+        }
+        client = c
+        // pembaruan harus didengar sebelum permintaan pertama dikirim (tidak diulang)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            c.fileUpdates.collect { u -> latest[u.file.id] = u.file; upd.tryEmit(u.file.id) }
+        }
+        // status login diproses berurutan di coroutine sendiri: pengumpul pembaruan tidak pernah ikut menunggu jawaban TDLib
+        val q = Channel<AuthorizationState>(Channel.UNLIMITED)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            c.authorizationStateUpdates.collect { u -> q.trySend(u.authorizationState) }
+        }
+        scope.launch { for (s in q) try { onAuth(c, s) } catch (e: Throwable) { Log.w(TAG, "status login", e) } }
+        scope.launch {
+            try { c.setLogVerbosityLevel(1) } catch (ignored: Throwable) {}
+            val r = c.getAuthorizationState()
+            if (r is TdlResult.Success) onAuth(c, r.result)
+        }
+    }
+
+    private suspend fun refresh() {
+        val c = client ?: return
+        val r = c.getAuthorizationState()
+        if (r is TdlResult.Success) onAuth(c, r.result)
+    }
+
+    private suspend fun onAuth(c: TdlClient, s: AuthorizationState) = authLock.withLock {
+        val p = prefs()
+        when (s) {
+            is AuthorizationStateWaitTdlibParameters -> {
+                val id = p.getInt("apiId", 0)
+                val hash = p.getString("apiHash", "") ?: ""
+                if (id <= 0 || hash.isEmpty()) { say("cfg"); return@withLock }
+                val db = java.io.File(app.filesDir, "td/db").apply { mkdirs() }
+                val fs = java.io.File(app.cacheDir, "td-files").apply { mkdirs() }
+                val r = c.setTdlibParameters(false, db.path, fs.path, ByteArray(0), true, true, true, false, id, hash,
+                    "id", "AniDrive Android (" + Build.MODEL + ")", "Android " + Build.VERSION.RELEASE, BuildConfig.VERSION_NAME)
+                if (r is TdlResult.Failure) { Log.w(TAG, "parameter: ${r.message}"); say("err", r.message) }
+            }
+            is AuthorizationStateWaitPhoneNumber -> {
+                ready = false
+                if (p.getBoolean("authed", false)) {
+                    // sesi mesin ini dicabut (mis. lewat Telegram > Perangkat): jangan disambung lagi diam-diam
+                    p.edit().putBoolean("authed", false).putBoolean("on", false).apply()
+                    say("revoked")
+                    return@withLock
+                }
+                if (!p.getBoolean("on", true)) { say("off"); return@withLock }
+                val r = c.requestQrCodeAuthentication(LongArray(0))
+                if (r is TdlResult.Failure) say("err", r.message)
+            }
+            is AuthorizationStateWaitOtherDeviceConfirmation -> {
+                if (p.getBoolean("on", true)) say("qr", s.link)
+            }
+            is AuthorizationStateWaitPassword -> askPassword(c, s.passwordHint)
+            is AuthorizationStateReady -> {
+                p.edit().putBoolean("authed", true).apply()
+                val first = !p.getBoolean("told", false)
+                if (findChat(c)) {
+                    ready = p.getBoolean("on", true)
+                    say(if (ready) "ready" else "off")
+                    if (first && ready) {
+                        p.edit().putBoolean("told", true).apply()
+                        Web.main.post { Toast.makeText(app, "Mesin Telegram asli AniDrive aktif", Toast.LENGTH_SHORT).show() }
+                    }
+                    tidy(c)
+                } else say("err", "Channel Awanku Drive belum ketemu")
+            }
+            is AuthorizationStateClosed -> {
+                ready = false
+                synchronized(this) { if (client === c) client = null }
+                say("off")
+            }
+            else -> say("wait", s.javaClass.simpleName)
+        }
+    }
+
+    /** Verifikasi dua langkah: sandi diminta sekali lewat kotak dialog aplikasi (tidak disimpan di mana pun). */
+    private fun askPassword(c: TdlClient, hint: String?) {
+        if (prefs().getLong("pwNo", 0) > System.currentTimeMillis() - 3 * 86_400_000L) { say("pw"); return }
+        Web.main.post {
+            val a = Web.act ?: return@post
+            val box = EditText(a)
+            box.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            box.hint = if (hint.isNullOrEmpty()) "Sandi Telegram" else "Petunjuk: $hint"
+            val pad = (20 * a.resources.displayMetrics.density).toInt()
+            val wrap = android.widget.FrameLayout(a).apply { setPadding(pad, pad / 2, pad, 0); addView(box) }
+            AlertDialog.Builder(a)
+                .setTitle("Sandi verifikasi dua langkah")
+                .setMessage("Mesin Telegram AniDrive butuh sandi verifikasi dua langkah Telegram-mu, sekali saja. Sandinya langsung dikirim ke Telegram, tidak disimpan.")
+                .setView(wrap)
+                .setPositiveButton("Lanjut") { _, _ ->
+                    val pw = box.text.toString()
+                    scope.launch {
+                        val r = c.checkAuthenticationPassword(pw)
+                        if (r is TdlResult.Failure) Web.main.post { Toast.makeText(app, "Sandi salah, coba lagi", Toast.LENGTH_SHORT).show(); askPassword(c, hint) }
+                    }
+                }
+                .setNegativeButton("Nanti") { _, _ ->
+                    prefs().edit().putLong("pwNo", System.currentTimeMillis()).apply()
+                    say("pw")
+                }
+                .setCancelable(false)
+                .show()
+        }
+    }
+
+    private suspend fun findChat(c: TdlClient): Boolean {
+        val ch = prefs().getString("ch", "") ?: ""
+        val sg = ch.substringBefore(':').toLongOrNull() ?: return false
+        val cid = -1000000000000L - sg
+        if (c.getChat(cid) is TdlResult.Success) { chatId = cid; return true }
+        c.getSupergroup(sg)
+        c.createSupergroupChat(sg, false)
+        if (c.getChat(cid) is TdlResult.Success) { chatId = cid; return true }
+        // daftar chat dimuat sampai channel-nya ketemu (juga di Arsip)
+        for (list in listOf<ChatList>(ChatListMain(), ChatListArchive())) {
+            for (i in 0 until 40) {
+                val r = c.loadChats(list, 100)
+                if (c.getChat(cid) is TdlResult.Success) { chatId = cid; return true }
+                if (r is TdlResult.Failure) break
+            }
+        }
+        return false
+    }
+
+    /** Cache di HP dibatasi: maks. 1/5 ruang kosong (0,5-4 GB), file yang tidak dibuka seminggu dibuang. */
+    private fun tidy(c: TdlClient) {
+        scope.launch {
+            try {
+                val free = StatFs(app.cacheDir.path).availableBytes
+                val lim = (free / 5).coerceIn(512L shl 20, 4L shl 30)
+                c.optimizeStorage(lim, 7 * 86_400, -1, -1, arrayOf<FileType>(), LongArray(0), LongArray(0), false, 0)
+            } catch (e: Throwable) { Log.w(TAG, "rapikan cache", e) }
+        }
+    }
+
+    private fun say(s: String, x: String? = null) {
+        st = s
+        val o = JSONObject().put("st", s)
+        when (s) { "qr" -> o.put("link", x); else -> if (x != null) o.put("msg", x) }
+        Web.call("tgSt", o.toString())
+    }
+
+    @JvmStatic fun status(): String = st
+
+    // ---------------- isi file ----------------
+    private fun <T> TdlResult<T>.ok(): T = when (this) {
+        is TdlResult.Success -> result
+        is TdlResult.Failure -> throw if (code == 404 || code == 400 && message.contains("not found", true)) Gone(message) else IOException("Telegram: $message")
+    }
+
+    private suspend fun fileOf(c: TdlClient, msgId: Long): F {
+        files[msgId]?.let { return it }
+        val m = c.getMessage(chatId, msgId shl 20).ok()
+        val f: File = when (val x = m.content) {
+            is MessageDocument -> x.document.document
+            is MessageVideo -> x.video.video
+            is MessageAudio -> x.audio.audio
+            is MessageAnimation -> x.animation.animation
+            is MessagePhoto -> x.photo.sizes.maxByOrNull { it.width * it.height }?.photo ?: throw Gone("foto kosong")
+            else -> throw Gone("bukan file")
+        }
+        val r = F(f.id, if (f.size > 0) f.size else f.expectedSize)
+        files[msgId] = r
+        latest[f.id] = f
+        return r
+    }
+
+    /** Byte [start, end] (inklusif) dari gabungan bagian-bagian file. */
+    private suspend fun read(g: LongArray, start: Long, end: Long, prio: Int): Got {
+        val c = client ?: throw IOException("Mesin Telegram belum siap")
+        val fs = g.map { fileOf(c, it) }
+        val total = fs.sumOf { it.size }
+        if (start >= total) return Got(ByteArray(0), total)
+        val last = minOf(end, total - 1, start + (8L shl 20) - 1)
+        val out = ByteArrayOutputStream((last - start + 1).toInt())
+        var pos = start
+        var base = 0L
+        for (f in fs) {
+            val pEnd = base + f.size - 1
+            if (pos in base..pEnd && pos <= last) {
+                val n = minOf(last, pEnd) - pos + 1
+                val b = part(c, f, pos - base, n, prio)
+                out.write(b)
+                pos += b.size
+                if (b.size.toLong() < n) break
+            }
+            base += f.size
+        }
+        return Got(out.toByteArray(), total)
+    }
+
+    private suspend fun part(c: TdlClient, f: F, off: Long, n: Long, prio: Int): ByteArray {
+        val want = minOf(n, f.size - off)
+        if (want <= 0) return ByteArray(0)
+        val until = SystemClock.elapsedRealtime() + 90_000
+        while (true) {
+            val have = c.getFileDownloadedPrefixSize(f.id, off).ok().size
+            if (have >= want) break
+            steer(c, f, off, prio)
+            withTimeoutOrNull(400) { upd.first { it == f.id } }
+            if (SystemClock.elapsedRealtime() > until) throw IOException("Telegram tidak mengirim data")
+        }
+        return c.readFilePart(f.id, off, want).ok().data
+    }
+
+    /**
+     * TDLib hanya mengunduh satu rentang per file sekaligus, jadi rentangnya digeser mengikuti yang dibaca: kalau posisi
+     * baca masih di dalam rentang yang sedang diunduh, biarkan; kalau mendekati ujungnya, rentang digeser maju;
+     * kalau di luar (lompat waktu), pindah ke sana. Dua pembaca di file yang sama tidak saling rebut tiap saat.
+     */
+    private suspend fun steer(c: TdlClient, f: F, off: Long, prio: Int) {
+        val d = dls.getOrPut(f.id) { Dl() }
+        val now = SystemClock.elapsedRealtime()
+        val active = latest[f.id]?.local?.isDownloadingActive == true
+        val lim: Long
+        synchronized(d) {
+            val inside = d.off >= 0 && off >= d.off && off < d.off + d.lim
+            if (inside && active && off < d.off + d.lim - REFILL) return
+            if (!inside && active && now - d.at < 900) return
+            if (inside && active && now - d.at < 300) return
+            lim = minOf(WINDOW, f.size - off)
+            d.off = off; d.lim = lim; d.at = now
+        }
+        val r = c.downloadFile(f.id, prio, off, lim, false)
+        if (r is TdlResult.Success) latest[f.id] = r.result
+        else if (r is TdlResult.Failure) { delay(300); throw IOException("Telegram: ${r.message}") }
+    }
+
+    private suspend fun whole(c: TdlClient, f: File, prio: Int): ByteArray {
+        if (f.local.isDownloadingCompleted) {
+            val r = c.readFilePart(f.id, 0, 0)
+            if (r is TdlResult.Success && r.result.data.isNotEmpty()) return r.result.data
+        }
+        val got = c.downloadFile(f.id, prio, 0, 0, true).ok()
+        if (!got.local.isDownloadingCompleted) throw IOException("gambar belum terunduh")
+        return c.readFilePart(got.id, 0, 0).ok().data
+    }
+
+    private fun thumbOf(t: Thumbnail?): File? = t?.file
+
+    /** Gambar kecil video/dokumen, atau foto pesan tm (sampul). */
+    private suspend fun thumb(g: LongArray, tm: Long): Got {
+        val c = client ?: throw IOException("Mesin Telegram belum siap")
+        if (tm > 0) {
+            val m = c.getMessage(chatId, tm shl 20)
+            if (m is TdlResult.Success) {
+                val ph = (m.result.content as? MessagePhoto)?.photo?.sizes?.maxByOrNull { it.width * it.height }?.photo
+                if (ph != null) { val b = whole(c, ph, 8); if (b.isNotEmpty()) return Got(b, b.size.toLong()) }
+            }
+        }
+        val m = c.getMessage(chatId, g[0] shl 20).ok()
+        val t = when (val x = m.content) {
+            is MessageDocument -> thumbOf(x.document.thumbnail)
+            is MessageVideo -> thumbOf(x.video.thumbnail)
+            is MessageAudio -> thumbOf(x.audio.albumCoverThumbnail)
+            is MessageAnimation -> thumbOf(x.animation.thumbnail)
+            else -> null
+        } ?: throw Gone("Tidak ada gambar kecil")
+        val b = whole(c, t, 8)
+        return Got(b, b.size.toLong())
+    }
+
+    // ---------------- dipakai dari Java ----------------
+    /** Blocking (dipanggil dari utas pembaca ExoPlayer / pompa). */
+    @JvmStatic @Throws(IOException::class)
+    fun get(g: LongArray, start: Long, end: Long, prio: Int): Got = runBlocking(Dispatchers.IO) { read(g, start, end, prio) }
+
+    /**
+     * Permintaan dari halaman (service worker -> halaman -> sini). Jawaban dikirim balik sebagai byte langsung
+     * (WebView 113+) lewat Web.reply. th = gambar kecil.
+     */
+    @JvmStatic fun ask(id: Int, g: LongArray, start: Long, end: Long, th: Boolean, tm: Long) {
+        scope.launch {
+            try {
+                if (!ready) throw IOException("Mesin Telegram belum siap")
+                val r = if (th) thumb(g, tm) else read(g, start, end, 24)
+                Web.reply(id, 1, r.size.toDouble(), r.buf)
+            } catch (e: Throwable) {
+                Web.reply(id, 2, if (e is Gone) 404.0 else 502.0, (e.message ?: e.toString()).toByteArray())
+            }
+        }
+    }
+
+    /**
+     * Pompa untuk pemutar asli, thumbnail, cast: byte langsung dari mesin ini ke antrean Pump, tanpa lewat halaman.
+     * Gagal sebelum ada data -> jatuh ke jalur lama (halaman).
+     */
+    @JvmStatic fun pump(p: Pump, src: String, g: LongArray, start: Long, end: Long) {
+        scope.launch {
+            var head = false
+            try {
+                val firstEnd = if (end >= 0) minOf(end, start + (256L shl 10) - 1) else start + (256L shl 10) - 1
+                val first = read(g, start, firstEnd, 32)
+                val total = first.size
+                if (start >= total) { Pump.onHead(p.id, 416, total, null); Pump.onEnd(p.id, ""); return@launch }
+                head = true
+                Pump.onHead(p.id, 206, total, mimeOf(src))
+                val last = if (end >= 0) minOf(end, total - 1) else total - 1
+                var pos = start + first.buf.size
+                if (first.buf.isNotEmpty()) Pump.offerRaw(p.id, first.buf)
+                while (pos <= last) {
+                    while (Pump.backlog(p.id) > 12) { if (!Pump.alive(p.id)) return@launch; delay(40) }
+                    if (!Pump.alive(p.id)) return@launch
+                    val r = read(g, pos, minOf(last, pos + PIECE - 1), 32)
+                    if (r.buf.isEmpty()) throw IOException("data kosong")
+                    Pump.offerRaw(p.id, r.buf)
+                    pos += r.buf.size
+                }
+                Pump.onEnd(p.id, "")
+            } catch (e: Throwable) {
+                Log.w(TAG, "pompa", e)
+                if (!head && e !is Gone) { fail(src); Pump.viaPage(p, src, start, end) }
+                else Pump.onEnd(p.id, e.message ?: e.toString())
+            }
+        }
+    }
+}

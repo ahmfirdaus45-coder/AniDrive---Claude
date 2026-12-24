@@ -34,11 +34,32 @@ final class Bridge {
                 case "bgdone": CheckJob.done(); break;
                 case "orient": orient(m.optString("m")); break;
                 case "shot": Shot.saveB64(m.optString("b64"), m.optString("name")); break;
+                case "tg": tg(m); break;
+                case "nv": Nv.INSTANCE.cmd(m); break;
+                case "tgr": {
+                    org.json.JSONArray g = m.optJSONArray("g");
+                    long[] a = new long[g == null ? 0 : g.length()];
+                    for (int i = 0; i < a.length; i++) a[i] = g.optLong(i);
+                    if (a.length == 0 || !Web.biner) Web.reply(m.optInt("id"), 2, 400, "kosong".getBytes());
+                    else Tg.ask(m.optInt("id"), a, m.optLong("s"), m.optLong("e"), m.optInt("th") == 1, m.optLong("tm"));
+                    break;
+                }
                 case "cont": if (Web.ctx != null) ContWidget.set(Web.ctx.getApplicationContext(), m.optString("ep"), m.optString("title"), m.optString("sub"), m.optInt("pct")); break;
                 default: Log.w(Web.TAG, "pesan tidak dikenal: " + m.optString("t"));
             }
         } catch (Exception e) {
             Log.w(Web.TAG, "pesan rusak", e);
+        }
+    }
+
+    /** Mesin Telegram asli: pengaturan dari halaman, daftar file, keluar akun. */
+    private static void tg(JSONObject m) throws org.json.JSONException {
+        switch (m.optString("k")) {
+            case "cfg": Tg.configure(m.optInt("apiId"), m.optString("apiHash"), m.optString("ch"), m.optBoolean("on", true)); break;
+            case "map": { JSONObject o = m.optJSONObject("m"); if (o != null) Tg.setMap(o); break; }
+            case "out": Tg.logOut(); break;
+            case "st": Web.call("tgSt", new JSONObject().put("st", Tg.status()).toString()); break;
+            default: break;
         }
     }
 

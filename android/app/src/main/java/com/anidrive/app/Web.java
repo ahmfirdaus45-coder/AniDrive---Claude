@@ -24,6 +24,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -51,6 +52,8 @@ public final class Web {
     static volatile boolean checking;
     /** Halaman boleh mengirim potongan video sebagai byte langsung (WebView 113+), bukan teks base64. */
     static volatile boolean biner;
+    /** Jalan balik ke halaman utama untuk byte langsung (jawaban mesin Telegram asli). */
+    private static JavaScriptReplyProxy back;
     private static long goneAt;
     private static int gone;
     static final Handler main = new Handler(Looper.getMainLooper());
@@ -99,6 +102,8 @@ public final class Web {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // bagian halaman di luar layar ikut digambar lebih dulu: gulir cepat tidak memperlihatkan area kosong
+        if (Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportMultipleWindows(false);
@@ -117,6 +122,7 @@ public final class Web {
             WebViewCompat.addWebMessageListener(w, "AniNative", Collections.singleton(ORIGIN),
                     (v, msg, origin, isMainFrame, reply) -> {
                         if (!isMainFrame) return;
+                        if (v == view) back = reply;
                         if (biner && msg.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) { Pump.onBytes(msg.getArrayBuffer()); return; }
                         String d = msg.getData();
                         if (d != null) Bridge.onMessage(d);
@@ -155,7 +161,7 @@ public final class Web {
                 Context app = v.getContext().getApplicationContext();
                 App.note(app, crash ? "Mesin tampilan galat, dimulai ulang" : "Mesin tampilan dimatikan Android (memori), dimulai ulang");
                 hideView(v);
-                if (v == view) { view = null; ctx = null; chrome = null; }
+                if (v == view) { view = null; ctx = null; chrome = null; back = null; }
                 v.destroy();
                 Pump.failAll("Tampilan dimulai ulang");
                 BgService.drop();
@@ -237,6 +243,20 @@ public final class Web {
     /** Panggil fungsi window.__aniNat.<fn>(args...) kalau ada. args sudah berupa literal JS. */
     static void call(String fn, String args) {
         js("window.__aniNat&&__aniNat." + fn + "&&__aniNat." + fn + "(" + args + ")");
+    }
+
+    /**
+     * Jawaban biner untuk permintaan halaman nomor id: 16 byte kepala (id, jenis 1 = isi / 2 = galat, angka: ukuran
+     * file atau kode galat) lalu isinya. Hanya dipakai kalau WebView menerima byte langsung.
+     */
+    static void reply(int id, int kind, double num, byte[] body) {
+        main.post(() -> {
+            JavaScriptReplyProxy r = back;
+            if (r == null || view == null) return;
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(16 + body.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            b.putInt(id).putInt(kind).putDouble(num).put(body);
+            try { r.postMessage(b.array()); } catch (Exception e) { Log.w(TAG, "jawaban biner gagal", e); }
+        });
     }
 
     static void cb(int id, JSONObject o) {

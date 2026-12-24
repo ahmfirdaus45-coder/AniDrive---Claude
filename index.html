@@ -795,7 +795,10 @@ html.light :is(.pg,.sheet) .sw{border-color:#b5acb8}html.light .bk{background:#f
 html.light :is(.act,.pr:not(.dlr))>svg:first-child{color:oklch(from var(--ic,#ff5a4e) .56 c h);background:color-mix(in oklab,var(--ic,#ff5a4e) 15%,#fff)}
 .jdb{display:grid;place-items:center;width:44px;height:44px;min-height:0;margin-top:25px;border-radius:50%;color:var(--mute)}.jdb svg{width:23px!important;height:23px!important;fill:none}.jdb.on{color:#fff;background:var(--btn,var(--acc))}.jdb.on svg{fill:currentColor!important;animation:bellR .6s ease-out}
 .pkf{display:grid;grid-template-columns:1fr auto;gap:10px;margin:14px 0 10px}.pkf .acin{margin:0}.pkf .b{margin:0;min-height:46px;padding:0 20px;border-radius:12px;justify-content:center}.pko:has(>:only-child){grid-template-columns:1fr}.pko .b{margin:0;justify-content:center;font-size:14px}.pkr{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px;padding:18px 0 calc(112px + var(--sb))}.pkr .pnote{grid-column:1/-1}.pkr button{min-height:0;padding:0;text-align:left;animation:upIn .4s cubic-bezier(.16,1,.3,1) both}.pkr img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:#ffffff14;display:block}.pkr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:7px;font-size:13.5px;line-height:1.3}.pkr small{font-size:12px;color:var(--mute)}@media (prefers-reduced-motion:reduce){.jdb.on svg,.pkr button{animation:none}}
-.vsr,.vcue{display:none;position:absolute;inset:0;pointer-events:none}.vbox.sr .vsr{display:block;width:100%;height:100%;object-fit:contain}.vbox.sr video::-webkit-media-text-track-container{opacity:0}
+.vsr,.vcue{display:none;position:absolute;inset:0;pointer-events:none}
+/* 3.0: video digambar ExoPlayer di bawah halaman; halaman di atasnya dibuat tembus di bagian video */
+html.nvon,html.nvon body{background:transparent!important}html.nvon body>*:not(#player):not(#toast):not(#snack):not(#aip):not(#ask):not(script):not(style){visibility:hidden!important}html.nvon .player{background:transparent!important}html.nvon .vbox,html.nvon .vbox video{background:transparent!important}html.nvon .vbox video{opacity:0}html.nvon .vbox canvas.amb,html.nvon .vsr{display:none!important}.vbox.nvc .vcue{display:block}html.nvon canvas.amb2{-webkit-mask-image:linear-gradient(transparent calc(62.5vw + var(--st,0px)),#000 calc(62.5vw + var(--st,0px) + 24px));mask-image:linear-gradient(transparent calc(62.5vw + var(--st,0px)),#000 calc(62.5vw + var(--st,0px) + 24px))}
+.vbox.sr .vsr{display:block;width:100%;height:100%;object-fit:contain}.vbox.sr video::-webkit-media-text-track-container{opacity:0}
 .vbox.sr .vcue{display:block}.vcue div{position:absolute;left:5%;right:5%;bottom:5%;text-align:center;line-height:1.32}.vcue div.tp{bottom:auto;top:5%}.vcue span{font-family:Outfit,system-ui,sans-serif;font-weight:600;font-size:clamp(16px,4vw,32px);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000c;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 *{-webkit-tap-highlight-color:transparent}
 /* di aplikasi: tekan lama tidak memilih teks tombol atau menyeret gambar seperti halaman web */
@@ -1012,7 +1015,7 @@ const isAwk=()=>SRC==='awk',isAwkId=id=>/^awk_/.test(String(id||'')),tgOn=()=>!!
 // nama tempat file sesuai sumber konten yang dipakai
 const srcNm=()=>isAwk()?'Awanku Drive':'Google Drive';
 const TG={w:null,seq:0,calls:new Map(),st:null,off:0};
-function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=20');
+function tgW(){if(TG.w)return TG.w;const w=new Worker('/tg-worker.js?v=21');
 w.onmessage=e=>{w.hidup=1;const m=e.data||{};if(m.t==='ret'){const c=TG.calls.get(m.id);if(!c)return;TG.calls.delete(m.id);m.ok?c.res(m.val):c.rej(Object.assign(new Error(m.err?.message||'Gagal'),m.err||{}))}
 else if(m.t==='ev'){if(m.name==='session'&&m.data)sv('lk2_tgs',m.data);else if(m.name==='lost')tgLost();else if(m.name==='stage')awkStage(m.data);else if(m.name==='progress'&&!$('loading').hidden)$('ltxt').textContent=`Membaca Awanku Drive… (${m.data} pesan)`}};
 // belum pernah menjawab = berkasnya gagal dimuat (internet putus): yang menunggu dibebaskan, percobaan berikutnya memuat ulang
@@ -1027,7 +1030,7 @@ if(!r.ok)throw new Error(r.status===503?'API Telegram di Awanku Drive belum diat
 // sambung pakai login tersimpan lalu buka channel Awanku Drive. Hasil: 'ok' | 'offline' (tetap dianggap masuk) | 'none' | 'lost'
 function tgStart(){if(TG.st){if(TG.off&&Date.now()-TG.off>20000)tgRecheck();return TG.st}TG.off=0;const p=(async()=>{const r=await tgCall('init',{...await tgCfg(),session:ld('lk2_tgs','')});if(r==='lost'){tgLost();return r}if(r==='none')return r;
 try{sv('lk2_tgc',await tgCall('open',ld('lk2_tgc','')))}catch(e){if(e.lost){tgLost();return'lost'}if(r==='ok')throw e}return r})();
-TG.st=p;p.then(r=>{if(TG.st!==p)return;if(r==='offline')TG.off=Date.now();else if(r!=='ok')TG.st=null},()=>{if(TG.st===p)TG.st=null});return p}
+TG.st=p;p.then(r=>{if(r==='ok')try{natTgBoot()}catch(x){}if(TG.st!==p)return;if(r==='offline')TG.off=Date.now();else if(r!=='ok')TG.st=null},()=>{if(TG.st===p)TG.st=null});return p}
 // Dibuka saat Telegram belum bisa dihubungi ('offline'): dulu hasil itu disimpan sampai app ditutup, jadi riwayat, cek judul baru,
 // dan thumbnail berhenti walau internet sudah kembali. Sekarang dicek lagi (getMe, hanya membaca) paling cepat tiap 20 detik.
 function tgRecheck(){const p0=TG.st;TG.off=Date.now();const q=p0.then(r=>r!=='offline'?r:Promise.race([tgCall('me').then(()=>tgCall('open',ld('lk2_tgc',''))).then(c=>{if(c)sv('lk2_tgc',c);return'ok'},e=>{if(e?.lost){tgLost();return'lost'}return'offline'}),new Promise(res=>setTimeout(()=>res('offline'),8000))]));
@@ -1065,8 +1068,12 @@ tgStart().then(r=>{if(r==='ok')return tgCall('warm',{g:x.g})}).catch(()=>WARM.de
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-play]');if(b)awkWarm(epById(b.dataset.play)?.[1])},{capture:true,passive:true});
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
+// aplikasi 3.0+: potongan diambil mesin Telegram asli (TDLib) di aplikasi; gagal -> jalur GramJS di bawah
+if(natTgUse(d.id)){natTgRead({g:x.g,start:d.start||0,end:d.end||0,th:d.th?1:0,tm:x.tm||0}).then(r=>p.postMessage({ok:true,buf:r.buf,size:r.size,mime:d.th?'image/jpeg':x.m||''},[r.buf]),err=>{if(err.status===404&&!d.th){p.postMessage({ok:false,status:404,err:err.message});return}natTgBadSet(d.id);awkRead(d,p,x)});return}
+awkRead(d,p,x)});
+function awkRead(d,p,x){
 if(!d.th&&!TG.ok)awkStage({s:'tg'});tgStart().then(r=>{TG.ok=r==='ok';if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});const q={t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0};if(d.th||/^image\//.test(x.m||''))imgAsk(q,p);else tgW().postMessage(q,[p])})
-.catch(err=>p.postMessage({ok:false,status:err.status||503,err:err.message||String(err)}))});
+.catch(err=>p.postMessage({ok:false,status:err.status||503,err:err.message||String(err)}))}
 // jenis file dari akhiran nama saja (dulu ".mp4" di tengah nama ikut dianggap video, jadi "Ep 01.mp4.srt" muncul sebagai episode)
 const AWK_MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',avif:'image/avif',txt:'text/plain',srt:'application/x-subrip',vtt:'text/vtt',ass:'text/x-ssa',ssa:'text/x-ssa',
 mp4:'video/mp4',m4v:'video/mp4',mkv:'video/x-matroska',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg'};
@@ -1084,7 +1091,7 @@ const kids=new Map(),m={};for(const it of x.items){if(!kids.has(it.p))kids.set(i
 AWK={kids,bn:[]};awkData(x.data,m);
 // folder BANNER di Awanku Drive (boleh di luar folder AniDrive): gambarnya jadi spanduk Klip & sorotan beranda
 if(x.banner){awBn=x.banner.f;sv('lk2_awbn',awBn);for(const it of x.banner.items){m['awk_'+it.id]={g:it.g,s:it.s,m:it.m&&it.m!=='application/octet-stream'?it.m:awkMime(it.n)};AWK.bn.push('awk_'+it.id)}}
-AWM=m;awRoot=x.root.id;awNew=x.pts||0;sv('lk2_awroot',awRoot);try{localStorage.setItem('lk2_awm',JSON.stringify(m))}catch(e){}}
+AWM=m;natTgMapSoon();awRoot=x.root.id;awNew=x.pts||0;sv('lk2_awroot',awRoot);try{localStorage.setItem('lk2_awm',JSON.stringify(m))}catch(e){}}
 // folder "AniDrive Data" di Awanku Drive: riwayat (anidrive-state.json) dan thumbnail episode (thumb-<id episode>.jpg)
 function awkData(d,m){const D=ld('lk2_awdata',{});if(d){D.f=d.f;if(d.st&&(!D.st||(d.st.e||0)>=(D.st.e||0)))D.st=d.st;D.tr=D.tr||{};for(const[k,x]of Object.entries(d.tr||{}))if(!D.tr[k]||(x.e||0)>=(D.tr[k].e||0))D.tr[k]=x;for(const[k,x]of Object.entries(d.th||{})){m['awk_'+x.id]={g:x.g,s:x.s,m:'image/jpeg'};THUMB[k]='awk_'+x.id}sv('lk2_thumbs',THUMB)}
 for(const v of Object.values(THUMB))if(isAwkId(v)&&!m[v]&&AWM[v])m[v]=AWM[v];sv('lk2_awdata',D)}
@@ -1900,8 +1907,8 @@ const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(natWant(e)){if($('player').classList.contains('on'))closePlayer(()=>natPlay(s,e,at));else natPlay(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;brSet(bright);sendTok();
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(epLb(e))}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
-ytStop();if(e.yt){V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();V.src=dimg(e.id)+'?mkv=1';const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
+ytStop();if(e.yt){nvOff();V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();if(nvWant(e))nvLoad(e);else{nvOff();V.src=dimg(e.id)+'?mkv=1'}const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 // muat ulang untuk memulihkan layar penuh hanya saat baru dibuka (15 dtk pertama) dan sekali per sesi
@@ -1942,7 +1949,7 @@ ${nx?`<h4>Episode Berikutnya</h4><ul class="eps">${epRow(nx,1)}</ul>`:''}
 ${sim.length?`<h4>Lainnya Seperti Ini</h4><div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:''}`;curSid=s.id}
 function saveProg(force){if(!curE||curE.yt||!V.duration)return;const now=Date.now();if(!force&&now-lastSave<4000)return;lastSave=now;
 const was=!!prog[curE.id]?.done;prog[curE.id]={t:V.currentTime,d:V.duration,at:now,done:V.currentTime>V.duration*.93};if(!was&&prog[curE.id].done)alMark(curS,curE);sv('lk2_prog',prog);syncSoon();natContPush();if(prog[curE.id].done)natSmartSoon()}
-function closeP(){vsClear();ytStop();saveProg(1);syncPush();if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}$('player').classList.remove('locked');pShut();clearSubs();MK=null;asubClear();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
+function closeP(){vsClear();ytStop();saveProg(1);syncPush();if(MKT.dirty){clearTimeout(MKT.st);mkTrSave()}$('player').classList.remove('locked');pShut();clearSubs();MK=null;asubClear();nvOff();V.pause();V.removeAttribute('src');V.load();exitFull();$('player').classList.remove('on');msRestore();renderHome()}
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)return;const q=quietFs;quietFs=false;$('player').classList.remove('land');try{window.screen.orientation?.unlock?.()}catch(x){}if(!q&&topNav()?.t==='land')history.back()});
 function ui(){if(curE?.yt&&!ytOn())return;const T=mT(),DD=mD();const pi=mPaused()?PLAY:PAUSE,pb=$('ppp');if(pb._i!==pi){pb._i=pi;pb.innerHTML=pi}$('pcur').textContent=fmt(T);$('pdur').textContent=DD?fmt(DD-T):(curE?.dur?fmt(curE.dur):'');const D=DD||(curE&&(prog[curE.id]?.d||curE.dur))||0;$('pseek').max=D||1;if(!$('pseek')._drag){$('pseek').value=D?Math.min(T,D):0;$('pseek').style.setProperty('--p',(D?Math.min(T,D)/D*100:0)+'%')}}
 function wake(){$('ov').classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(()=>{if(!mPaused()&&!$('ppanel').classList.contains('on'))$('ov').classList.add('hide')},3200)}
@@ -2159,7 +2166,7 @@ for(const b of t.split(/\n[ \t]*\n/)){const ls=b.split('\n'),k=ls.findIndex(l=>l
 if(k<0){const x=b.trim();if(x&&!/^\d+$/.test(x)&&cues.length)cues[cues.length-1].tx.push('',...ls);continue}
 const[l,r]=ls[k].split('-->'),a=T.exec(l),z=T.exec(r||'');if(!a||!z)continue;cues.push({h:ts(a)+' --> '+ts(z),tx:ls.slice(k+1)})}
 return 'WEBVTT\n\n'+cues.map(c=>{let x=c.tx.join('\n');const top=/\{[^}]*\\an?[789]/.test(x);x=x.replace(/\{\\[^}]*\}/g,'').replace(/-->/g,'->').replace(/<(?!\/?(?:[ibu]|font)\b)/gi,'&lt;').replace(/^\n+|\n+$/g,'').replace(/\n{2,}/g,'\n');return x.trim()?c.h+(top?' line:8%':'')+'\n'+x:''}).filter(Boolean).join('\n\n')+'\n'}
-function clearSubs(){V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null;if(MK){MK.tr=0;MK.trOn=0;MK.fixed=0;MK.arr=[];MK.dirty=1;asubClear()}}
+function clearSubs(){nvCues=null;nvCueK='';if(nvA)$('vcue').innerHTML='';V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null;if(MK){MK.tr=0;MK.trOn=0;MK.fixed=0;MK.arr=[];MK.dirty=1;asubClear()}}
 // terjemahan otomatis ke Indonesia: menyala bawaan untuk subtitel non-Indonesia (file terpisah maupun bawaan MKV);
 // mati kalau subtitel asli non-Indonesia dipilih sendiri dari panel, nyala lagi kalau pilihan "→ Indonesia" dipilih
 let subTr=0,subTrPref=ld('lk2_trauto',1);
@@ -2187,7 +2194,7 @@ let res=await tr(part);if(!res){res=[];for(const c of part)res.push(((await tr([
 cues.forEach((c,k)=>{const t=(out[k]||c.txt).replace(/\s*⏎\s*/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');blocks[c.i]=c.head+'\n'+t});
 const res=blocks.join('\n\n');try{C&&await C.put('/tr/'+key,new Response(res))}catch(e){}if(isAwkId(key))awkTrPut('trsub-'+key+'.vtt',res,'text/vtt');return res}
 async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{let t=txtDec(await offSub(x.id)||await(await api('/'+x.id,{alt:'media'})).arrayBuffer());if(x.fmt==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(x.fmt==='srt')t=srt2vtt(t);else if(x.fmt==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
-if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null}}
+if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}nvCues=nvVtt(t);nvCueK='';const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null}}
 // ---------- subtitel bawaan MKV: blok ASS/SSA/SRT dibaca service worker dari aliran video (mkvsub.js), digambar sendiri di atas video ----------
 // Lapisan #asub dipasang pada kotak video "ukuran asli" (pas layar), bukan pada video yang di-zoom/dicubit, jadi posisinya tidak ikut bergeser.
 const ssaAn=a=>a>8?a-5:a>4?a+2:a||2;
@@ -2264,7 +2271,7 @@ function mkTrSave(){const id=MKT.id,map=MKT.map;MKT.dirty=0;if(!id||!map.size)re
 // ke Awanku Drive: gabung dulu dengan yang mungkin sudah disimpan perangkat lain, baru disimpan
 if(isAwkId(id))awkTrPut('trmk-'+id+'.json',async()=>{const t=await awkTrGet('trmk-'+id+'.json');let o={};try{o=t?JSON.parse(t):{}}catch(e){}for(const[k,v]of map)o[k]=v;return JSON.stringify(o)},'application/json')}
 const asubClear=()=>{const o=$('asub');if(o){o.textContent='';o.style.display='none'}if(MK)MK.key=''};
-function asubDraw(){const o=$('asub');if(!o)return;if(!MK?.tr||!$('player').classList.contains('on')||$('player').classList.contains('ytm')){if(o.childNodes.length||o.style.display!=='none')asubClear();return}
+function asubDraw(){const o=$('asub');if(!o)return;if(nvA&&nvAssSync()){if(o.childNodes.length||o.style.display!=='none')asubClear();return}if(!MK?.tr||!$('player').classList.contains('on')||$('player').classList.contains('ytm')){if(o.childNodes.length||o.style.display!=='none')asubClear();return}
 const b=$('vbox'),W=b.offsetWidth,H=b.offsetHeight,vw=V.videoWidth||W,vh=V.videoHeight||H;if(!W||!H)return;const rv=vw/vh,w=W/H>rv?H*rv:W,h=W/H>rv?H:W/rv;
 const t=V.currentTime*1000,act=mkList().filter(x=>x.s<=t&&t<x.e),land=$('player').classList.contains('land'),ctl=!$('ov').classList.contains('hide'),mul=MK_SZ[subSt.sz]||1;
 const key=`${w|0}x${h|0}|${ctl}|${subSt.sz}|${subSt.pos}|${subSt.cl}|${MK.trOn?MKT.v+subSt.lang:''}|`+act.map(x=>x.s+':'+x.ro).join(',');if(key===MK.key)return;MK.key=key;
@@ -2377,6 +2384,7 @@ $('av').onclick=openAcct;
 async function logout(){if(!await tanya('Keluar dari AniDrive?','Riwayat, Daftarku, dan unduhan di perangkat ini tetap ada.','Keluar'))return;closeModal();showScr('loading');$('ltxt').textContent='Keluar…';
 // riwayat terakhir dikirim dulu, lalu sesi Telegram dicabut dari server; paling lama beberapa detik supaya tetap bisa keluar saat offline
 if(tgOn()){await tgLim(Promise.resolve(syncPush()),4000).catch(()=>{});await tgLim(tgStart().then(()=>tgCall('logout')),4000).catch(()=>{})}
+natPost({t:'tg',k:'out'});
 try{google.accounts.oauth2.revoke(token,()=>{})}catch(x){}token=null;sendTok();
 ['lk2_tgs','lk2_tgc','lk2_tgme','lk2_tglog','lk2_awm','lk2_awroot','lk2_awpts','lk2_awdata','lk2_tok','lk2_signed','lk2_cache','lk2_hint'].forEach(k=>{svQ.delete(k);localStorage.removeItem(k)});TG.st=null;needTap=false;try{sessionStorage.removeItem('lk2_nav')}catch(e){}location.reload()}
 // Muat ulang paksa: buang cache aplikasi (shell, gambar, thumbnail) tapi jangan unduhan offline ('ad-offline') dan token login.
@@ -2698,7 +2706,7 @@ let cdT=0;
 function cdArm(e){clearTimeout(cdT);const c=CD[e.id];if(c&&c.v===CDV){cdCheck(e);return}
 const go=()=>{clearTimeout(cdT);V.removeEventListener('playing',pl);if(curE===e)cdCheck(e)},pl=()=>{clearTimeout(cdT);cdT=setTimeout(go,1500)};
 V.addEventListener('playing',pl,{once:true});cdT=setTimeout(go,15000)}
-async function cdCheck(e){const r=await cdInfo(e);if(curE!==e||!r)return;const b=cdBad(r);
+async function cdCheck(e){if(nvA)return;const r=await cdInfo(e);if(curE!==e||!r||nvA)return;const b=cdBad(r);
 if(natOn()&&(b.v.length||b.a.length))return natSwitch(e);
 if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id,1);return}
 if(!b.a.length)return;cdNote(`Audio episode ini pakai ${b.a.map(cdName).join(', ')}, yang nggak didukung browser, jadi videonya jalan tanpa suara.<br><button class="lnk">Cara memperbaiki</button>`)}
@@ -2772,7 +2780,7 @@ if(tgReady)await tgLim(tgReady);const r=await tgLim(tgStep==='code'?tgCall('sign
 if(r==='password'){tgStep='password';const p=tgPend();if(p)sv(TGP,{...p,step:'password',t:Date.now()});tgSet();$('tgp').textContent=TG2FA;setTimeout(()=>$('tgin').focus(),60);return}
 localStorage.removeItem(TGP);localStorage.removeItem('lk2_tgme');await tgDone()}catch(e){go.disabled=false;go.textContent=lab;$('tgerr').textContent=tgErr(e)}};
 // kode tidak datang, salah nomor, atau akun yang tersimpan ternyata salah: selalu ada jalan kembali ke awal
-$('tgalt').onclick=async()=>{const re=tgStep==='retry',no=tgPhone;localStorage.removeItem(TGP);tgReady=null;if(re){$('tgalt').disabled=true;await tgLim(tgStart().then(()=>tgCall('logout')),4000).catch(()=>{});$('tgalt').disabled=false;['lk2_tgs','lk2_tgc','lk2_tgme','lk2_awdata'].forEach(k=>localStorage.removeItem(k));TG.st=null}tgOpen();if(!re&&no)$('tgin').value=no};
+$('tgalt').onclick=async()=>{const re=tgStep==='retry',no=tgPhone;localStorage.removeItem(TGP);tgReady=null;if(re){$('tgalt').disabled=true;await tgLim(tgStart().then(()=>tgCall('logout')),4000).catch(()=>{});natPost({t:'tg',k:'out'});$('tgalt').disabled=false;['lk2_tgs','lk2_tgc','lk2_tgme','lk2_awdata'].forEach(k=>localStorage.removeItem(k));TG.st=null}tgOpen();if(!re&&no)$('tgin').value=no};
 $('tglater').onclick=()=>{sv('lk2_tgask',1);if(isAwk()&&!S.length)return showScr('login');if(S.length){showScr('app');renderHome()}else boot()};
 $('tgfromlogin').onclick=()=>tgOpen();
 // Pindah sumber konten. Riwayat dipetakan ke id baru, lalu halaman dimuat ulang sekali supaya semua data memakai id baru.
@@ -3364,7 +3372,7 @@ $('vsr').addEventListener('webglcontextlost',e=>{e.preventDefault();SR.gl=null;s
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){SR.c0=0;SR.t0=0;srHide();srSync()}});
 let ambOn=ld('lk2_amb',true),ambI=0,ambBad=false;const AMB=$('amb'),ambX=AMB.getContext('2d',{alpha:false}),amb2X=$('amb2').getContext('2d',{alpha:false});
 // HP tegak: cahaya kedua di belakang video, merembes ke bawah layar pemutar (seperti YouTube)
-function ambDraw(){try{if(V.readyState>=2&&V.videoWidth){ambX.drawImage(V,0,0,32,18);if(!$('player').classList.contains('land'))amb2X.drawImage(AMB,0,0);return true}}catch(e){ambBad=true;ambStop()}return false}
+function ambDraw(){if(nvA){nvAmbAsk();if(!nvAmbImg)return false;try{ambX.putImageData(nvAmbImg,0,0);if(!$('player').classList.contains('land'))amb2X.drawImage(AMB,0,0)}catch(x){}return true}try{if(V.readyState>=2&&V.videoWidth){ambX.drawImage(V,0,0,32,18);if(!$('player').classList.contains('land'))amb2X.drawImage(AMB,0,0);return true}}catch(e){ambBad=true;ambStop()}return false}
 function ambStop(){clearInterval(ambI);ambI=0}
 function ambSync(){const P=$('player'),ok=ambOn&&!ambBad&&P.classList.contains('on')&&!P.classList.contains('ytm')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;$('vbox').classList.toggle('amb',ok);P.classList.toggle('ambp',ok);
 if(!ok){ambStop();return}ambDraw();if(!V.paused&&!ambI)ambI=setInterval(()=>{if(!$('player').classList.contains('on')||document.hidden){ambStop();return}ambDraw()},300);else if(V.paused)ambStop()}
@@ -3417,7 +3425,7 @@ function awkTrPut(name,text,mime){if(!isAwk()||!tgOn())return Promise.resolve();
 const E=ld('lk2_awdata',{});E.f=r.f;E.tr={...(E.tr||{}),[name]:r.ref};sv('lk2_awdata',E)}catch(e){}})}
 // thumbnail ke Awanku Drive (AniDrive Data/thumb-<id episode>.jpg)
 async function thAwk(id,bytes){if(await tgStart()!=='ok')throw new Error('offline');const D=ld('lk2_awdata',{}),r=await tgCall('thumbPut',{key:id,bytes,f:D.f||'',root:awRoot||''});sv('lk2_awdata',{...ld('lk2_awdata',{}),f:r.f});const v='awk_'+r.th.id;
-AWM[v]={g:r.th.g,s:r.th.s,m:'image/jpeg'};svSoon('lk2_awm',()=>AWM);THUMB[id]=v;svSoon('lk2_thumbs',()=>THUMB);const[s,e]=epById(id);if(e){e.thumb=dimg(v);document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .th img`).forEach(im=>{im.src=e.thumb})}}
+AWM[v]={g:r.th.g,s:r.th.s,m:'image/jpeg'};natTgMapSoon();svSoon('lk2_awm',()=>AWM);THUMB[id]=v;svSoon('lk2_thumbs',()=>THUMB);const[s,e]=epById(id);if(e){e.thumb=dimg(v);document.querySelectorAll(`[data-play="${CSS.escape(id)}"] .th img`).forEach(im=>{im.src=e.thumb})}}
 // Thumbnail lama yang masih di Google Drive disalin sekali ke Awanku Drive (yang di Google Drive tidak dihapus). Butuh login Google masih aktif.
 let thCopyBusy=false;async function thCopy(){if(thCopyBusy||!isAwk()||!token||Date.now()>=tokExp||!navigator.onLine)return;const todo=Object.entries(THUMB).filter(([k,v])=>isAwkId(k)&&v&&!isAwkId(v));if(!todo.length)return;thCopyBusy=true;let n=0;
 try{for(const[k,gid]of todo){if(!isAwk()||document.hidden||!token||Date.now()>=tokExp)break;try{const r=await fetch(`${API}/${encodeURIComponent(gid)}?alt=media`,{headers:auth()});if(r.status===404){delete THUMB[k];sv('lk2_thumbs',THUMB);continue}if(!r.ok)continue;await thAwk(k,new Uint8Array(await r.arrayBuffer()));n++}catch(e){}await new Promise(r=>setTimeout(r,400))}}finally{thCopyBusy=false}if(n)console.info('thumbnail disalin ke Awanku Drive:',n)}
@@ -3543,7 +3551,98 @@ if(r.status!==206||pos===p0)break}
 if(alive())natPost({t:'pe',id,err:''})}catch(x){if(alive()){if(!head)natPost({t:'ph',id,st:0,total:-1});natPost({t:'pe',id,err:String(x&&x.message||x)})}}finally{if(NP.get(id)===p)NP.delete(id)}}
 function natThumb(id){return new Promise((res,rej)=>{let cid=0;const to=setTimeout(()=>{natCbs.delete(cid);thStop=null;rej('timeout')},180000);thStop=()=>{clearTimeout(to);natCbs.delete(cid);thStop=null;rej('stop')};
 cid=natAsk({t:'thumb',src:location.origin+dimg(id),at:.3},o=>{clearTimeout(to);thStop=null;if(o&&o.ok&&o.b64){const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);res(new Blob([u],{type:'image/jpeg'}))}else rej('native')})})}
+// ---- 3.0: mesin Telegram asli (TDLib) di aplikasi ----
+// Isi file Awanku Drive (video, gambar, subtitel) diambil aplikasi lewat mesin Telegram resmi, bukan GramJS di halaman ini.
+// Mesin itu punya sesi Telegram sendiri yang disetujui otomatis oleh sesi AniDrive ini (seperti scan QR). Gagal -> GramJS.
+const NTG_MIN=17;let natTg=false,natTgOn=ld('lk2_tgnat',true),natTgSt='off',ntrN=0,natQrLast='',natQrFail=0,natTgMapT=0;const NTR=new Map(),NTB=new Map();
+const natTgCan=()=>natOn()&&(NATV?.code||0)>=NTG_MIN;
+function natTgUse(id){return natTg&&natTgOn&&natTgCan()&&!(Date.now()-(NTB.get(id)||0)<120000)}
+function natTgBadSet(id){NTB.set(id,Date.now())}
+function natTgBoot(){if(!natTgCan()||!isAwk())return;tgCfg().then(c=>natPost({t:'tg',k:'cfg',apiId:+c.apiId,apiHash:String(c.apiHash),ch:ld('lk2_tgc',''),on:natTgOn})).catch(()=>{})}
+function natTgMapSoon(){if(!natTgCan())return;clearTimeout(natTgMapT);natTgMapT=setTimeout(()=>{const m={};for(const[k,v]of Object.entries(AWM))if(v?.g?.length)m[k]={g:v.g,m:v.m||''};natPost({t:'tg',k:'map',m})},800)}
+function natTgRead(q){return new Promise((res,rej)=>{const id=++ntrN,t=setTimeout(()=>{NTR.delete(id);rej(new Error('Mesin Telegram tidak menjawab'))},q.th?30000:60000);NTR.set(id,{res,rej,t});natPost({t:'tgr',id,g:q.g,s:q.start,e:q.end,th:q.th,tm:q.tm})})}
+// jawaban biner dari aplikasi: 16 byte kepala (nomor, jenis 1 isi / 2 galat, ukuran file atau kode galat) lalu isinya
+if(natTgCan()&&window.AniNative?.addEventListener)window.AniNative.addEventListener('message',ev=>{const d=ev.data;if(!(d instanceof ArrayBuffer)||d.byteLength<16)return;const v=new DataView(d),id=v.getInt32(0,true),k=v.getInt32(4,true),n=v.getFloat64(8,true),r=NTR.get(id);if(!r)return;NTR.delete(id);clearTimeout(r.t);
+if(k===1)r.res({buf:d.slice(16),size:n});else r.rej(Object.assign(new Error(new TextDecoder().decode(new Uint8Array(d,16))||'gagal'),{status:n||502}))});
+// mesin aplikasi minta disetujui: tautan tg://login?token=... diteruskan ke sesi AniDrive (GramJS) yang menyetujuinya
+function natTgQr(link){const m=/token=([\w-]+)/.exec(link||'');if(!m||m[1]===natQrLast||!natTgOn||natQrFail>=3)return;natQrLast=m[1];
+tgStart().then(r=>{if(r!=='ok')throw new Error('Telegram belum tersambung');return tgCall('acceptLogin',m[1])}).catch(e=>{natQrFail++;natQrLast='';console.warn('mesin Telegram: persetujuan gagal',e?.errorMessage||e?.message||e)})}
+function natTgTxt(){return!natTgOn?'Mati: isi Awanku Drive diambil lewat halaman':{ready:'Aktif: video & gambar diambil mesin Telegram resmi di aplikasi',qr:'Menyambungkan…',wait:'Menyambungkan…',cfg:'Menunggu Awanku Drive tersambung',pw:'Butuh sandi verifikasi dua langkah Telegram',revoked:'Sesinya dicabut di Telegram. Nyalakan lagi untuk menyambung ulang',err:'Belum bisa tersambung, dicoba lagi nanti',off:'Belum tersambung'}[natTgSt]||'Menyambungkan…'}
+if(natTgCan())setTimeout(()=>natPost({t:'tg',k:'st'}),1500);
+// ---- 3.0: ExoPlayer sebagai pemutar utama, di bawah tampilan pemutar web ----
+// Tombol, panel, gestur, subtitel halaman, Lewati Intro, dst. tetap halaman ini; gambar & suara dikerjakan ExoPlayer
+// (decoder HP + FFmpeg) yang digambar aplikasi di bawah halaman, subtitel ASS bawaan file oleh libass. Elemen <video>
+// (V) dibiarkan sebagai kotak, sifat-sifatnya (currentTime, paused, play(), ...) dibelokkan ke ExoPlayer selama nvA,
+// jadi kode pemutar yang lain tidak perlu tahu. Gagal -> nvFail memutar ulang lewat pemutar web di detik yang sama.
+const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='';const nvBad=new Set();
+const NVS={t:0,at:0,d:NaN,p:true,s:1,b:false,e:false,w:0,h:0,rate:1,vol:1,mu:false,k:0,tf:0,df:0,aud:[],seeking:false,meta:false};
+const nvCan=()=>nvOn&&natOn()&&(NATV?.code||0)>=NV_MIN;
+// aplikasi tertutup mendadak 2x berturut-turut saat ExoPlayer memutar: pemutar web dipakai lagi (sakelar di Pengaturan)
+{const run=ld('lk2_nvrun',0);if(run){const n=ld('lk2_nvcrash',0)+1;sv('lk2_nvrun',0);sv('lk2_nvcrash',n);if(n>=2&&nvOn){nvOn=false;sv('lk2_nv',false);sv('lk2_nvcrash',0);setTimeout(()=>toast('Aplikasi dua kali tertutup saat ExoPlayer memutar, jadi video kembali lewat pemutar web. Bisa dinyalakan lagi di Pengaturan'),4000)}}}
+function nvWant(e){return nvCan()&&!!e&&!e.yt&&!e.aud&&!nvBad.has(e.id)}
+function nvFire(n){try{V.dispatchEvent(new Event(n))}catch(x){}}
+function nvNow(){if(!nvA)return 0;let t=NVS.t;if(!NVS.p&&NVS.s===3&&!NVS.seeking)t+=(performance.now()-NVS.at)/1000*NVS.rate;return NVS.d>0?Math.min(t,NVS.d):t}
+function nvHook(){if(nvHook.ok)return;nvHook.ok=1;const PM=HTMLMediaElement.prototype,PV=HTMLVideoElement.prototype,G=k=>Object.getOwnPropertyDescriptor(PM,k)||Object.getOwnPropertyDescriptor(PV,k)||{};
+const def=(k,get,set)=>{const d=G(k);Object.defineProperty(V,k,{configurable:true,get(){return nvA?get():d.get?.call(V)},set(v){if(nvA){set?.(v)}else d.set?.call(V,v)}})};
+def('currentTime',nvNow,v=>{v=Math.max(0,+v||0);NVS.t=v;NVS.at=performance.now();NVS.seeking=true;if(!nvPend)natPost({t:'nv',k:'seek',at:v});nvFire('seeking');nvFire('timeupdate')});
+def('duration',()=>NVS.d);def('paused',()=>NVS.p);def('ended',()=>NVS.e);def('seeking',()=>NVS.seeking);
+def('readyState',()=>NVS.s===3||NVS.s===4?4:NVS.meta?1:0);def('videoWidth',()=>NVS.w);def('videoHeight',()=>NVS.h);
+def('playbackRate',()=>NVS.rate,v=>{NVS.t=nvNow();NVS.at=performance.now();NVS.rate=+v||1;if(!nvPend)natPost({t:'nv',k:'rate',r:NVS.rate});nvFire('ratechange')});
+def('volume',()=>NVS.vol,v=>{NVS.vol=Math.max(0,Math.min(1,+v));nvVol()});def('muted',()=>NVS.mu,v=>{NVS.mu=!!v;nvVol()});
+def('error',()=>null);def('currentSrc',()=>nvE?location.origin+dimg(nvE.id):'');def('networkState',()=>2);
+V.play=function(){if(!nvA)return PM.play.call(V);const was=NVS.p;NVS.p=false;NVS.at=performance.now();if(!nvPend)natPost({t:'nv',k:'play'});if(was)nvFire('play');return Promise.resolve()};
+V.pause=function(){if(!nvA)return PM.pause.call(V);if(NVS.p)return;NVS.t=nvNow();NVS.p=true;natPost({t:'nv',k:'pause'});nvFire('pause')};
+V.getVideoPlaybackQuality=function(){return nvA?{totalVideoFrames:NVS.tf,droppedVideoFrames:NVS.df,corruptedVideoFrames:0}:PV.getVideoPlaybackQuality?.call(V)};
+Object.defineProperty(V,'requestVideoFrameCallback',{configurable:true,get(){return nvA?undefined:PV.requestVideoFrameCallback}});
+const atD=G('audioTracks');Object.defineProperty(V,'audioTracks',{configurable:true,get(){return nvA?nvAudList():atD.get?.call(V)}});
+new MutationObserver(()=>{if(nvA)nvFilter()}).observe(V,{attributes:true,attributeFilter:['style']});
+const kick=()=>{if(!nvA||nvRaf)return;nvRaf=requestAnimationFrame(()=>{nvRaf=0;nvRect()})};
+$('player').addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);try{new ResizeObserver(kick).observe($('vbox'))}catch(x){}
+new MutationObserver(kick).observe($('player'),{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',kick)}
+function nvAudList(){const L=NVS.aud.map((a,i)=>{const o={label:a.l,language:a.lang};Object.defineProperty(o,'enabled',{get(){return!!NVS.aud[i]?.on},set(v){if(v){NVS.aud.forEach((x,j)=>x.on=j===i);natPost({t:'nv',k:'aud',i})}}});return o});return L}
+function nvVol(){natPost({t:'nv',k:'vol',v:NVS.vol,m:NVS.mu});nvFire('volumechange')}
+function nvFilter(){natPost({t:'nv',k:'filter',f:V.style.filter||''})}
+function nvRect(){if(!nvA)return;const P=$('player'),b=$('vbox').getBoundingClientRect(),vis=P.classList.contains('on')&&!P.classList.contains('ytm'),
+o={t:'nv',k:'rect',x:+b.left.toFixed(1),y:+b.top.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);if(k===nvRectK)return;nvRectK=k;natPost(o)}
+function nvLoad(e){nvHook();nvA=true;nvE=e;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
+Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0,h:0,k:-1,tf:0,df:0,aud:[],seeking:false,wsk:false,meta:false});
+document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
+const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;
+// tunda sebentar: currentTime/playbackRate yang diatur play() sesudah ini ikut dalam satu perintah muat
+queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(mkv?'?mkv=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
+ext:(e.subs||[]).filter(x=>x.fmt==='ass').slice(0,8).map(x=>({id:'x'+x.id,src:location.origin+'/drive/'+x.id,label:x.label||'Subtitel'}))});nvFilter();nvRect()})}
+function nvOff(){if(!nvA)return;nvA=false;sv('lk2_nvrun',0);sv('lk2_nvcrash',0);clearInterval(nvLoad.ci);nvE=null;nvPend=0;natPost({t:'nv',k:'stop'});document.documentElement.classList.remove('nvon');$('vbox').classList.remove('nvc');$('vcue').innerHTML='';nvRectK=''}
+// keadaan dari ExoPlayer (4x per detik): diubah jadi event <video> biasa
+function nvState(o){if(!nvA||!nvE||o.ep!==nvE.id)return;const was={...NVS},now=performance.now();
+const kc=o.k!==was.k&&was.k!==-1;if(kc)NVS.wsk=true;if(!NVS.seeking||kc)NVS.t=o.t;NVS.at=now;NVS.k=o.k;
+if(o.d>0&&!(NVS.d>0)){NVS.d=o.d;NVS.meta=true;NVS.w=o.w;NVS.h=o.h;nvFire('loadedmetadata');nvFire('durationchange');nvFire('loadeddata')}else if(o.d>0)NVS.d=o.d;
+if(o.w&&(o.w!==NVS.w||o.h!==NVS.h)){NVS.w=o.w;NVS.h=o.h;nvFire('resize')}
+NVS.s=o.s;NVS.b=o.b;NVS.tf=o.tf||0;NVS.df=o.df||0;
+if(o.p!==was.p){NVS.p=o.p;nvFire(o.p?'pause':'play')}
+if(o.s===3&&was.s!==3){nvFire('canplay');nvFire('canplaythrough')}
+if(NVS.wsk&&o.s===3){NVS.wsk=false;NVS.seeking=false;nvFire('seeked')}
+if(o.s===3&&!o.p&&(was.s!==3||was.p||was.b))nvFire('playing');
+if(o.b&&!o.p&&!was.b)nvFire('waiting');
+if(o.e&&!was.e){NVS.e=true;NVS.p=true;nvFire('timeupdate');nvFire('ended');return}if(!o.e)NVS.e=false;
+nvFire('timeupdate');nvCueTick();if(MK&&nvAssSync()){const o=$('asub');if(o&&o.childNodes.length)asubClear()}}
+function nvFail(ep,t,why){if(!nvA||nvE?.id!==ep)return;const e=nvE;nvBad.add(ep);nvOff();toast('ExoPlayer gagal memutar ('+String(why||'galat').trim()+'), dilanjutkan pemutar web');if(curE===e&&$('player').classList.contains('on'))play(e.id,t>0?t:null)}
+// subtitel teks file terpisah (SRT/VTT, juga hasil terjemahan): digambar halaman di #vcue, karena <track> butuh video asli
+function nvVtt(t){const L=[];for(const b of String(t).replace(/\r/g,'').split(/\n{2,}/)){const m=/(?:(\d+):)?(\d+):(\d+)[.,](\d+)\s*-->\s*(?:(\d+):)?(\d+):(\d+)[.,](\d+)([^\n]*)\n([\s\S]*)/.exec(b);if(!m)continue;
+const ts=(h,mi,se,ms)=>(+h||0)*3600+ +mi*60+ +se+ +('0.'+ms),ln=/line:\s*(-?[\d.]+)(%?)/.exec(m[9]||'');L.push({s:ts(m[1],m[2],m[3],m[4]),e:ts(m[5],m[6],m[7],m[8]),x:m[10].trim(),top:!!ln&&(ln[2]?+ln[1]<40:+ln[1]>=0&&+ln[1]<4)})}return L}
+function nvCueTick(){if(!nvA||!nvCues)return;const t=nvNow(),L=nvCues.filter(c=>c.s<=t&&t<c.e),k=L.map(c=>c.s).join(',')+'|'+subSt.sz+subSt.pos;if(k===nvCueK)return;nvCueK=k;
+const st=x=>esc(x).replace(/&lt;(\/?)([ibu])(?:\.[\w.-]*)?&gt;/gi,'<$1$2>').replace(/&lt;[^&]*&gt;/g,'').replace(/&amp;(amp|lt|gt|nbsp|lrm|rlm);/g,'&$1;').replace(/\n/g,'<br>');
+$('vcue').innerHTML=[1,0].map(top=>`<div${top?' class="tp"':''}>${L.filter(x=>x.top===!!top).map(x=>`<span>${st(x.x)}</span>`).join('<br>')}</div>`).join('')}
+// subtitel ASS (bawaan MKV atau file .ass, tanpa terjemahan): digambar libass di aplikasi, lapisan #asub halaman dikosongkan
+function nvAssWant(){if(!nvA||!MK?.tr||MK.trOn)return null;if(MK.tr===-1)return subCur?'x'+subCur:null;const t=MK.meta?.tr.find(x=>x.n===MK.tr);return t?.t==='ass'?String(MK.tr):null}
+function nvAssSync(){const w=nvAssWant();if(w!==nvSubLast){nvSubLast=w;nvSubOk=null;natPost({t:'nv',k:'sub',id:w})}return!!w&&nvSubOk!==false}
+function nvAmbAsk(){if(nvAmbBusy)return;nvAmbBusy=1;const id=++ntrN;const t=setTimeout(()=>{NTR.delete(id);nvAmbBusy=0},2000);NTR.set(id,{t,res:r=>{nvAmbBusy=0;try{nvAmbImg=new ImageData(new Uint8ClampedArray(r.buf),32,18)}catch(x){}},rej:()=>{nvAmbBusy=0}});natPost({t:'nv',k:'amb',id})}
 window.__aniNat={
+nv(o){nvState(o)},
+nvFail(ep,t,why){nvFail(ep,t,why)},
+nvTracks(o){if(nvA)NVS.aud=Array.isArray(o?.aud)?o.aud:[]},
+nvSub(ok){nvSubOk=!!ok;if(MK)MK.key=''},
+nvShotFail(){toast('Adegan ini tidak bisa ditangkap')},
+tgSt(o){natTgSt=o?.st||'off';natTg=natTgSt==='ready';if(natTgSt==='qr')natTgQr(o.link);if(natTg)natTgMapSoon();if(natTgSt==='revoked'){natTgOn=false;sv('lk2_tgnat',false)}const el=$('pgtgnat')?.querySelector('small');if(el)el.textContent=natTgTxt()},
 open(id,src,a,b,w,bin){natPump(id,src,a,b,w,bin)},
 more(id,k){const p=NP.get(id);if(p){p.want+=k;p.wake?.()}},
 close(id){const p=NP.get(id);if(p){NP.delete(id);try{p.ac.abort()}catch(x){}p.wake?.()}},
@@ -3565,11 +3664,13 @@ if(natOn()){
 const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?.name||'audio'):''});
 A.addEventListener('playing',()=>au(true));A.addEventListener('pause',()=>au(false));A.addEventListener('ended',()=>au(false))}
 function natDlHtml(){return natOn()?`${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh sendiri, dihapus sesudah ditonton',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}`:''}
-function natPrefsHtml(){return natOn()?`${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
+function natPrefsHtml(){return natOn()?`${natTgCan()?pgTg('pgtgnat',PI.gauge,'Mesin Telegram asli',natTgTxt(),natTgOn):''}${(NATV?.code||0)>=NV_MIN?pgTg('pgnv',PI.gauge,'Pemutar ExoPlayer','Gambar & suara video lewat ExoPlayer (tampilan pemutar tetap). Mati: pemutar web',nvOn):''}${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
 <div class="pr pri">${PI.phone}<span class="tx"><b>Versi aplikasi ${esc(NATV?.name||'?')}</b><small id="natupd" aria-live="polite">Cek versi terbaru dari GitHub</small></span><button class="b pgout" id="natupdb">Cek update</button></div>`:''}
 function natPrefsBind(){if(!natOn()||!$('natupdb'))return;
 $('pgsdw').style.display=natSdOn?'':'none';$('pgsd').onclick=()=>{natSdOn=!natSdOn;sv('lk2_sdon',natSdOn);if(!natSdOn&&natSdNow){natSdNow.stop=true;natSdNow.rd?.cancel().catch(()=>{})}pgSet('pgsd',natSdOn);$('pgsdw').style.display=natSdOn?'':'none';toast(natSdOn?'Unduhan Pintar nyala':'Unduhan Pintar mati, unduhan otomatis dihapus');natSmartSoon()};
 $('pgsdw').onclick=()=>{natSdWifi=!natSdWifi;sv('lk2_sdwifi',natSdWifi);pgSet('pgsdw',natSdWifi);toast(natSdWifi?'Unduhan Pintar hanya lewat Wi-Fi':'Unduhan Pintar boleh pakai data seluler')};
+if($('pgnv'))$('pgnv').onclick=()=>{nvOn=!nvOn;sv('lk2_nv',nvOn);nvBad.clear();pgSet('pgnv',nvOn);toast(nvOn?'ExoPlayer jadi pemutar utama mulai video berikutnya':'Video berikutnya diputar pemutar web')};
+if($('pgtgnat'))$('pgtgnat').onclick=()=>{natTgOn=!natTgOn;sv('lk2_tgnat',natTgOn);natQrFail=0;pgSet('pgtgnat',natTgOn);if(!natTgOn)natTg=false;natTgBoot();const el=$('pgtgnat').querySelector('small');if(el)el.textContent=natTgTxt();toast(natTgOn?'Mesin Telegram asli nyala':'Mesin Telegram asli mati, isi Awanku Drive lewat halaman')};
 $('pgnatpl').onclick=()=>{natAlways=!natAlways;sv('lk2_natpl',natAlways);pgSet('pgnatpl',natAlways);toast(natAlways?'Semua video pakai pemutar asli':'Pemutar asli hanya untuk file yang nggak didukung')};
 let mode='cek';const say=t=>{const el=$('natupd');if(el)el.textContent=t},btn=$('natupdb');
 btn.onclick=()=>{if(mode==='cek'){btn.disabled=true;say('Mengecek…');natAsk({t:'upd'},o=>{btn.disabled=false;if(!o?.ok)return say('Gagal cek: '+(o?.err||'tidak ada jawaban'));
@@ -3610,7 +3711,7 @@ if(natBgMode){let n=0;const t=setInterval(()=>{n++;const ready=!$('app').hidden&
 function natResume(id){if(!id)return;let n=0;const go=()=>{const[s,e]=epById(id);if(!e)return false;closeModal?.();play(id);return true};if(go())return;const t=setInterval(()=>{if(go()||++n>60)clearInterval(t)},1000)}
 if(natOn()&&NATQ.has('resume')){const id=NATQ.get('resume');try{history.replaceState(history.state,'',location.pathname)}catch(x){}natResume(id)}
 // tombol "Putar di TV" dan "Tangkap adegan" di pemutar web (hanya di aplikasi)
-function natShot(){if(!V.videoWidth)return toast('Videonya belum tampil');try{const c=document.createElement('canvas');c.width=V.videoWidth;c.height=V.videoHeight;c.getContext('2d').drawImage(V,0,0);const d=c.toDataURL('image/jpeg',.95).split(',')[1];natPost({t:'shot',b64:d,name:(curS?.title||'AniDrive')+(curS?.eps.length>1?' - '+curE?.name:'')})}catch(x){toast('Adegan ini tidak bisa ditangkap')}}
+function natShot(){if(!V.videoWidth)return toast('Videonya belum tampil');if(nvA){natPost({t:'nv',k:'shot',name:(curS?.title||'AniDrive')+(curS?.eps.length>1?' - '+curE?.name:'')});return}try{const c=document.createElement('canvas');c.width=V.videoWidth;c.height=V.videoHeight;c.getContext('2d').drawImage(V,0,0);const d=c.toDataURL('image/jpeg',.95).split(',')[1];natPost({t:'shot',b64:d,name:(curS?.title||'AniDrive')+(curS?.eps.length>1?' - '+curE?.name:'')})}catch(x){toast('Adegan ini tidak bisa ditangkap')}}
 if(natOn()){const lk=$('plock');if(lk){const b=document.createElement('button');b.className='ic';b.id='pcast';b.setAttribute('aria-label','Putar di TV');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10zm20-7H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>';b.onclick=ev=>{ev.stopPropagation();const e=curE,s=curS;if(!e||e.yt)return toast('Video ini tidak bisa diputar di TV');const t=V.currentTime>1?V.currentTime:null;closePlayer(()=>{natCur={s,e};natPost({t:'play',...natItem(s,e,t??0),cast:true})})};b.style.marginLeft='auto';$('pmore').style.marginLeft='0';lk.parentNode.insertBefore(b,$('pmore'))}}
 // menu Lainnya di pemutar (titik tiga, kanan atas): Pangkas, dan Tangkap adegan di aplikasi
 (()=>{const m=$('pmenu'),b=$('pmore');if(!m||!b)return;const SC='<svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2z"/></svg>';

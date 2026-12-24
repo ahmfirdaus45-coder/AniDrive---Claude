@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
 
 // AniDrive 2.x: aplikasi Android asli (WebView untuk tampilan + ExoPlayer/FFmpeg untuk video yang codec-nya
 // tidak didukung browser, misalnya audio DTS/TrueHD/E-AC3).
@@ -15,8 +18,8 @@ android {
         applicationId 'com.anidrive.app'
         minSdk 23
         targetSdk 35
-        versionCode 16
-        versionName '2.9'
+        versionCode 17
+        versionName '3.0'
         buildConfigField 'boolean', 'UJI', 'false'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
     }
@@ -53,11 +56,16 @@ android {
     }
 }
 
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+
 dependencies {
     implementation "androidx.media3:media3-exoplayer:$media3"
     implementation "androidx.media3:media3-ui:$media3"
     // tombol headset, layar kunci, dan kontrol di jendela kecil
     implementation "androidx.media3:media3-session:$media3"
+    // libass: subtitel ASS dengan warna, posisi & font aslinya (dibangun di atas media3 1.8, effect disamakan ke 1.9)
+    implementation 'io.github.peerless2012:ass-media:0.5.1'
+    implementation "androidx.media3:media3-effect:$media3"
     // decoder FFmpeg siap pakai (Maven Central): DTS, TrueHD/MLP, AC3/E-AC3, FLAC, Opus, Vorbis, dll.
     implementation "org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1"
     implementation 'androidx.webkit:webkit:1.12.1'
@@ -65,6 +73,9 @@ dependencies {
     implementation 'com.google.android.gms:play-services-cast-framework:22.1.0'
     implementation 'androidx.mediarouter:mediarouter:1.7.0'
     implementation 'androidx.appcompat:appcompat:1.7.0'
+    // 3.0: mesin Telegram resmi (TDLib 1.8.x, C++) untuk mengambil video, gambar, dan subtitel Awanku Drive
+    implementation 'dev.g000sha256:tdl-coroutines:20.0.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     // profil bawaan: Android menerjemahkan kode ke mesin sejak awal, bukan sambil dipakai
     implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
 }
