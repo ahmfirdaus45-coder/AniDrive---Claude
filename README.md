@@ -3,6 +3,12 @@
 Aplikasi streaming pribadi ala Netflix yang memutar video langsung dari folder **AniDrive di Awanku Drive** (Telegram), atau dari folder Google Drive (sumber lama, masih bisa dipilih).
 Live: https://layarku-ani-drive.vercel.app
 
+## Rilis ke Vercel (dikumpulkan)
+
+Merge ke `main` tidak langsung membangun situs. Perubahan dikumpulkan lalu dirilis sekali jalan sekitar pukul
+**09.00 dan 15.00 WIB** (workflow `Rilis ke Vercel`), supaya batas 100 deployment per hari tidak cepat habis.
+Kalau perlu cepat: tab **Actions > Rilis ke Vercel > Run workflow**. Branch dan Pull Request tidak dibangun di Vercel.
+
 ## Isi repo
 - `index.html`: seluruh aplikasi (HTML, CSS, JS dalam satu file)
 - `sw.js`: service worker yang meneruskan `/drive/<id>` ke Google Drive API pakai token login, memutar file unduhan offline, dan menyimpan kerangka aplikasi
