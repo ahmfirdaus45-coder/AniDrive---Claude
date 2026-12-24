@@ -6,13 +6,14 @@ import { html, extractConst } from './_util.mjs';
 
 const featSub = (() => {
   const src = html();
-  const code = ['fmt', 'ssList', 'featSub'].map(n => extractConst(src, n)).join('\n') + '\nreturn featSub;';
+  const code = "const MOVIE_CATS=['movie'],alOf=()=>null;\n" + ['isFilm', 'fmt', 'ssList', 'featSub'].map(n => extractConst(src, n)).join('\n') + '\nreturn featSub;';
   return new Function(code)();
 })();
 
 test('film satu file: durasi, atau "Film" kalau durasi belum diketahui', () => {
   assert.equal(featSub({ eps: [{ dur: 6125 }] }), '1:42:05');
-  assert.equal(featSub({ eps: [{ dur: 0 }] }), 'Film');
+  assert.equal(featSub({ cat: 'MOVIE', eps: [{ dur: 0 }] }), 'Film');
+  assert.equal(featSub({ cat: 'Anime', eps: [{ dur: 0 }] }), '1 episode'); // seri yang baru punya satu episode
 });
 
 test('ASMR memakai "trek", serial tetap "episode", season ikut disebut', () => {
