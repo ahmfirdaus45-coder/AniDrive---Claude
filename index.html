@@ -878,6 +878,12 @@ html.light :is(.pgx,.pgbx){box-shadow:var(--sh)}.pgx,.pgbx{animation:upIn .45s c
 @media (max-height:520px) and (orientation:landscape){.cl.ctr:not(.csh){max-width:none}.cl.ctr:not(.csh) .ckd .cht b{-webkit-line-clamp:1}.cl.ctr:not(.csh){--lt:calc(env(safe-area-inset-top,0px) + 14px);--lw:min(54cqw,calc((100cqh - 112px)*1.7778));--lx:calc(var(--lw) + 32px)}
 .cl.ctr:not(.csh) .ybox{left:16px;right:auto;top:var(--lt);width:var(--lw)}.cl.ctr:not(.csh) .ckd{left:var(--lx);right:16px;top:var(--lt)}
 .cl.ctr:not(.csh) .cinfo{left:var(--lx);right:16px;top:calc(var(--lt) + 78px);bottom:92px;overflow:hidden}.cl.ctr:not(.csh) .cside{right:16px;top:calc(var(--lt) + 93px)}}
+/* Pemutar menutupi seluruh layar: hiasan di belakangnya berhenti, tenaganya untuk video */
+body:has(>#player.on) :is(.logo b,.tabs button.on svg,.kt .kh svg,.dots button.on::before,.card .nb,.pbar i,.kbg i){animation-play-state:paused}
+/* Mode ringan (otomatis saat HP keteteran, lihat rgSet) */
+.ringan :is(.logo b,.tabs button.on svg,.kt .kh svg,.dots button.on::before,.card .nb,.pbar i,.mpbi,.mpctl .big::before){animation:none!important}
+.ringan .kbg{display:none}.ringan :is(.dbk,.fin .b,.aplay,.rnav){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.ringan .cl.ctr .cpo{filter:brightness(.35);transform:none}.ringan :is(.card .im,.cc .im,.ybox){box-shadow:none}
 </style>
 <div class="player" id="player"><canvas id="amb2" class="amb2" width="32" height="18" aria-hidden="true"></canvas><div class="vbox" id="vbox"><canvas id="amb" class="amb" width="32" height="18" aria-hidden="true"></canvas><video id="vid" playsinline preload="metadata"></video><canvas id="vsr" class="vsr" aria-hidden="true"></canvas><div class="vcue" id="vcue"></div><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small id="bufs">Video mulai otomatis begitu buffer awal siap</small></div>
 <div class="msg" id="pmsg"></div><div class="cdn" id="pcdn"></div>
@@ -939,6 +945,16 @@ function svSoon(k,f){svQ.set(k,f);if(!svT)svT=setTimeout(svFlush,4000)}
 addEventListener('pagehide',svFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)svFlush()});
 // Kapan layar terakhir digulir / dipakai: kerja berat di latar menunggu sampai layar diam
 let scrAt=0,useAt=Date.now();document.addEventListener('scroll',()=>{scrAt=useAt=Date.now()},{capture:true,passive:true});['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{useAt=Date.now()},{capture:true,passive:true}));
+// Pengatur kelancaran otomatis (seperti kualitas grafis adaptif di game): selama jari menggulir, jarak antar gambar diukur.
+// Kalau banyak yang lewat 28 ms (di bawah ~36 gambar per detik), efek hias yang berat dimatikan. Isi dan fungsi tidak berubah.
+// Berlaku 3 hari lalu dicoba lagi penuh, supaya satu hari yang berat tidak mengubah tampilan selamanya.
+const rgOver=(slow,n)=>n>=90&&slow/n>.2;
+function rgSet(on){document.documentElement.classList.toggle('ringan',on);try{on?localStorage.setItem('ad_ringan',String(Date.now()+2592e5)):localStorage.removeItem('ad_ringan')}catch(e){}}
+{let til=0;try{til=+localStorage.getItem('ad_ringan')||0}catch(e){}if(til>Date.now())document.documentElement.classList.add('ringan');
+let run=0,last=0,n=0,slow=0,bad=0;const tick=t=>{if(last){const d=t-last;if(d<400){n++;if(d>28)slow++}}last=t;
+if(n>=90){bad=rgOver(slow,n)?bad+1:0;n=slow=0;if(bad>=2){run=0;last=0;rgSet(true);return}}
+if(Date.now()-scrAt<160)requestAnimationFrame(tick);else{run=0;last=0}};
+document.addEventListener('scroll',()=>{if(run||document.hidden||document.documentElement.classList.contains('ringan')||performance.now()<8000)return;run=1;last=0;requestAnimationFrame(tick)},{capture:true,passive:true})}
 // Satu bagian yang bermasalah tidak menjatuhkan seluruh halaman
 const aman=(f,d='')=>{try{return f()}catch(e){console.error('bagian dilewati',e);return d}};
 let cfg={cid:DEF_CID,root:DEF_ROOT,...ld('lk2_cfg',{})};if(!cfg.cid)cfg.cid=DEF_CID;if(!cfg.root)cfg.root=DEF_ROOT;let prog=Object.fromEntries(Object.entries(ld('lk2_prog',{})).filter(([,p])=>p&&typeof p==='object')),list=ld('lk2_list',[]).filter(x=>typeof x==='string'),token=null,tokExp=0,tc=null,S=[],BN=[],CT=[],SA=[],CA=[],user=null,bi=0,bT=0; // hanya untuk tampilan: email tersimpan dipakai saat userinfo belum/tidak bisa diambil (offline)
@@ -2405,7 +2421,7 @@ function bugText(){const on=$('player').classList.contains('on'),e=curE,c=e&&CD[
 return['Laporan bug AniDrive · '+new Date().toLocaleString('id-ID'),pgDev().replace(/<br>/g,'\n').replace(/&amp;/g,'&'),`Halaman: ${on?'pemutar':sheet==='series'?'judul "'+t+'"':sheet||curView}${on&&$('player').classList.contains('land')?' (layar penuh)':''}`,
 e?`Terakhir diputar: ${curS?.title||''} · ${epLb(e)}${e.yt?' (YouTube)':''}\nVideo: ${V.videoWidth||0}x${V.videoHeight||0} · ${(c?.k||[]).join('+')||'codec belum dicek'} · detik ${Math.round(V.currentTime||0)} · siap ${V.readyState}${V.error?' · error '+V.error.code:''}${q?.totalVideoFrames?` · gambar terbuang ${q.droppedVideoFrames}/${q.totalVideoFrames}`:''}${subCur?' · subtitel file':MK?.tr>=0?' · subtitel MKV':''}`:'',
 `Gambar: warna ${['asli','kuat','ekstra'][picLv()]}${vivOff&&vivOff===e?' (dimatikan, tersendat)':''} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on)}`,
-`Lain: ${navigator.onLine===false?'offline':'online'} · ${S.length} judul · ${Object.keys(offl).length} unduhan · tema ${ld('lk2_theme','dark')==='light'?'terang':'gelap'} · Telegram ${TG.ok?'tersambung':'belum'}`,
+`Lain: mode ringan ${yn(document.documentElement.classList.contains('ringan'))} · ${navigator.onLine===false?'offline':'online'} · ${S.length} judul · ${Object.keys(offl).length} unduhan · tema ${ld('lk2_theme','dark')==='light'?'terang':'gelap'} · Telegram ${TG.ok?'tersambung':'belum'}`,
 'Catatan terakhir:\n'+(LG.length?LG.slice(-15).map(x=>`${x.w} ${x.k}: ${x.t}${x.n>1?' (x'+x.n+')':''}`).join('\n'):'tidak ada galat'),natCrash?'Aplikasi pernah berhenti:\n'+natCrash:''].filter(Boolean).join('\n')}
 async function bugReport(){const t=bugText();try{await navigator.clipboard.writeText(t);toast('Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.')}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.':'Laporan tidak bisa disalin di perangkat ini')}}
 function pgDev(){const ua=uaInfo(navigator.userAgent),d=devicePixelRatio||1,dm=navigator.deviceMemory,hc=navigator.hardwareConcurrency;
@@ -3505,7 +3521,11 @@ function natSkipSoon(s,e){if((NATV?.code||0)<12)return;askLoad(s,e).then(()=>{if
 function natSubs(e){const L=(e.subs||[]).slice(0,8),iu=L.findIndex(x=>isIdLab(x.label)||/indo/i.test(x.label));return L.map((x,i)=>({src:location.origin+'/drive/'+x.id,fmt:x.fmt,label:x.label||'Subtitel',lang:i===iu?'id':'und',def:!!subOn&&i===(iu<0?0:iu)}))}
 function natPlay(s,e,at){const p=prog[e.id],t=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;thStop?.();sendTok();if(AE&&!A.paused)A.pause();natCur={s,e};natPost({t:'play',...natItem(s,e,t)});natSkipSoon(s,e)}
 function natSwitch(e,at){const s=curS,t=at!=null?at:(V.currentTime>1?V.currentTime:null);closePlayer(()=>natPlay(s,e,t))}
-async function natPump(id,src,a,b,w){const p={want:w||6,wake:null,ac:new AbortController()};NP.set(id,p);let pos=a,head=false,total=-1;
+// bin: aplikasi 2.9+ dengan WebView baru menerima byte langsung (4 byte nomor aliran + isi). WebView yang menolaknya (mis. 113)
+// sekali saja ketahuan, sesudah itu langsung base64.
+let natBinNo=0;
+function natSend(id,c,bin){if(bin&&!natBinNo)try{const u=new Uint8Array(c.length+4);new DataView(u.buffer).setUint32(0,id,true);u.set(c,4);window.AniNative.postMessage(u.buffer);return}catch(e){natBinNo=1}natPost({t:'pd',id,d:natB64(c)})}
+async function natPump(id,src,a,b,w,bin){const p={want:w||6,wake:null,ac:new AbortController()};NP.set(id,p);let pos=a,head=false,total=-1;
 const alive=()=>NP.get(id)===p,wait=()=>new Promise(r=>{p.wake=()=>{p.wake=null;r()}});
 try{for(;;){const last=b>=0?b:(total>=0?total-1:-1);if(last>=0&&pos>last)break;
 const r=await fetch(src,{headers:{Range:`bytes=${pos}-${b>=0?b:''}`},signal:p.ac.signal,cache:'no-store'});
@@ -3520,14 +3540,14 @@ const rd=r.body.getReader(),p0=pos;
 for(;;){const{value,done}=await rd.read();if(done)break;if(!alive()){try{rd.cancel()}catch(x){}return}let v=value;
 if(skip){if(v.length<=skip){skip-=v.length;continue}v=v.subarray(skip);skip=0}
 if(b>=0&&pos+v.length>b+1)v=v.subarray(0,b+1-pos);
-for(let o=0;o<v.length;o+=262144){while(p.want<=0){await wait();if(!alive()){try{rd.cancel()}catch(x){}return}}p.want--;const c=v.subarray(o,o+262144);natPost({t:'pd',id,d:natB64(c)});pos+=c.length}
+for(let o=0;o<v.length;o+=262144){while(p.want<=0){await wait();if(!alive()){try{rd.cancel()}catch(x){}return}}p.want--;const c=v.subarray(o,o+262144);natSend(id,c,bin);pos+=c.length}
 if(b>=0&&pos>b){try{rd.cancel()}catch(x){}break}}
 if(r.status!==206||pos===p0)break}
 if(alive())natPost({t:'pe',id,err:''})}catch(x){if(alive()){if(!head)natPost({t:'ph',id,st:0,total:-1});natPost({t:'pe',id,err:String(x&&x.message||x)})}}finally{if(NP.get(id)===p)NP.delete(id)}}
 function natThumb(id){return new Promise((res,rej)=>{let cid=0;const to=setTimeout(()=>{natCbs.delete(cid);thStop=null;rej('timeout')},180000);thStop=()=>{clearTimeout(to);natCbs.delete(cid);thStop=null;rej('stop')};
 cid=natAsk({t:'thumb',src:location.origin+dimg(id),at:.3},o=>{clearTimeout(to);thStop=null;if(o&&o.ok&&o.b64){const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);res(new Blob([u],{type:'image/jpeg'}))}else rej('native')})})}
 window.__aniNat={
-open(id,src,a,b,w){natPump(id,src,a,b,w)},
+open(id,src,a,b,w,bin){natPump(id,src,a,b,w,bin)},
 more(id,k){const p=NP.get(id);if(p){p.want+=k;p.wake?.()}},
 close(id){const p=NP.get(id);if(p){NP.delete(id);try{p.ac.abort()}catch(x){}p.wake?.()}},
 cb(id,o){const c=natCbs.get(id);if(!c)return;if(!c.multi||!o||!o.ok||o.installing)natCbs.delete(id);try{c.on(o)}catch(x){}},

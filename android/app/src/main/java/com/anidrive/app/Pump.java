@@ -4,6 +4,7 @@ import android.util.Base64;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -13,7 +14,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Aliran byte dari halaman ke aplikasi. Halaman mengambil alamat /drive/... lewat fetch biasa (jadi melewati
  * service worker yang sama dengan pemutar web: Awanku/Telegram atau Google Drive, jalurnya tidak diubah) lalu
- * mengirim potongan (maks. 256 KB, base64). Aplikasi meminta potongan berikutnya hanya kalau antrean longgar,
+ * mengirim potongan (maks. 256 KB): byte langsung kalau WebView mendukung, base64 untuk WebView lama. Keduanya
+ * dibongkar di utas pembaca, bukan di utas UI yang menggambar layar. Aplikasi meminta potongan berikutnya hanya kalau antrean longgar,
  * jadi memori tidak penuh walau file-nya besar.
  */
 final class Pump {
@@ -23,13 +25,16 @@ final class Pump {
     private static final ConcurrentHashMap<Integer, Pump> ALL = new ConcurrentHashMap<>();
 
     final int id;
-    private final LinkedBlockingQueue<byte[]> q = new LinkedBlockingQueue<>();
+    /** byte[] = potongan biner berawalan 4 byte nomor aliran, String = base64, EOF = habis. */
+    private final LinkedBlockingQueue<Object> q = new LinkedBlockingQueue<>();
     private final CountDownLatch head = new CountDownLatch(1);
     volatile int status;
     volatile long total = -1;
     volatile String type;
     volatile String err;
     private volatile boolean closed;
+    private int eaten;
+    private static boolean told;
 
     private Pump() { id = SEQ.getAndIncrement(); }
 
@@ -38,7 +43,7 @@ final class Pump {
         Pump p = new Pump();
         ALL.put(p.id, p);
         // halaman belum siap (baru dimulai ulang): langsung gagal supaya dicoba lagi, bukan menunggu sampai batas waktu
-        Web.js("window.__aniNat?(__aniNat.open(" + p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW + "),1):0",
+        Web.js("window.__aniNat?(__aniNat.open(" + p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW + "," + (Web.biner ? 1 : 0) + "),1):0",
                 v -> { if (!"1".equals(v)) onEnd(p.id, "Halaman AniDrive belum siap"); });
         return p;
     }
@@ -54,7 +59,7 @@ final class Pump {
 
     /** Potongan berikutnya, EOF di akhir aliran. */
     byte[] take(long ms) throws IOException {
-        byte[] b;
+        Object b;
         try {
             b = q.poll(ms, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
@@ -66,8 +71,11 @@ final class Pump {
             if (err != null && !err.isEmpty()) throw new IOException(err);
             return EOF;
         }
-        if (!closed) Web.call("more", id + ",1");
-        return b;
+        // izin kirim digabung per dua potongan: separuh lebih sedikit panggilan ke halaman
+        if (!closed && ++eaten % 2 == 0) Web.call("more", id + ",2");
+        if (b instanceof String) return Base64.decode((String) b, Base64.DEFAULT);
+        byte[] raw = (byte[]) b;
+        return Arrays.copyOfRange(raw, 4, raw.length);
     }
 
     void close() {
@@ -95,7 +103,16 @@ final class Pump {
     static void onData(int id, String b64) {
         Pump p = ALL.get(id);
         if (p == null) return;
-        p.q.offer(Base64.decode(b64, Base64.DEFAULT));
+        p.q.offer(b64);
+    }
+
+    /** Potongan biner: 4 byte pertama nomor aliran (little endian), sisanya isi. */
+    static void onBytes(byte[] b) {
+        if (b == null || b.length <= 4) return;
+        Pump p = ALL.get((b[0] & 255) | (b[1] & 255) << 8 | (b[2] & 255) << 16 | (b[3] & 255) << 24);
+        if (p == null) return;
+        if (!told) { told = true; android.util.Log.i(Web.TAG, "jalur biner dipakai"); }
+        p.q.offer(b);
     }
 
     static void onEnd(int id, String err) {

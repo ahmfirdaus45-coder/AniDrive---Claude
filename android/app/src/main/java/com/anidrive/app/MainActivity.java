@@ -180,6 +180,32 @@ public class MainActivity extends Activity {
         if (u != null && Web.view != null) Web.view.loadUrl(u);
     }
 
+    /**
+     * Layar 90/120/144 Hz dipakai penuh. Tanpa diminta, banyak HP menahan aplikasi berbasis WebView di 60 Hz.
+     * Saat Hemat Baterai nyala, pilihannya dikembalikan ke Android.
+     */
+    private void fastScreen() {
+        try {
+            android.view.Display d = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode now = d.getMode(), best = now;
+            for (android.view.Display.Mode m : d.getSupportedModes())
+                if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                        && m.getRefreshRate() > best.getRefreshRate()) best = m;
+            boolean save = getSystemService(android.os.PowerManager.class).isPowerSaveMode();
+            int want = save || best.getRefreshRate() < 61 ? 0 : best.getModeId();
+            android.view.WindowManager.LayoutParams p = getWindow().getAttributes();
+            if (p.preferredDisplayModeId == want) return;
+            p.preferredDisplayModeId = want;
+            getWindow().setAttributes(p);
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fastScreen();
+    }
+
     void immersive() {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();

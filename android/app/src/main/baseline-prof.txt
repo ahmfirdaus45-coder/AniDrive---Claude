@@ -1,0 +1,2 @@
+HSPLcom/anidrive/app/**;->**(**)**
+Lcom/anidrive/app/**;

@@ -5,7 +5,7 @@ P=com.anidrive.app; O=hasil-uji; mkdir -p $O; bad=0
 # satu perintah yang macet tidak boleh menggantung seluruh uji
 adb(){ timeout -k 5 "${T:-45}" "$(type -P adb)" "$@"; local r=$?; [ $r -ge 124 ] && echo "(adb macet: $*)" | cut -c1-120 >&2; return $r; }
 adb root >/dev/null; adb wait-for-device; sleep 3
-T=180 adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk || exit 1
+T=180 adb install -r -g android/app/build/outputs/apk/uji/app-uji.apk || exit 1
 foto(){ echo "$(date +%T) $1"; adb exec-out screencap -p > "$O/$1.png"; }
 pid(){ adb shell pidof $P | tr -d '\r'; }
 cek(){ local n; n=$(pid); if [ -n "$n" ] && [ "$n" = "${A:-$n}" ]; then echo "LOLOS $1 (pid $n)"; else echo "GAGAL $1 (pid '${A:-}' -> '$n')"; bad=1; fi; foto "$1"; A=$(pid); }
@@ -33,7 +33,7 @@ adb shell input swipe 500 350 500 800 400; sleep 0.3; foto 7-kecerahan
 sleep 25; cek 8-pemutar-galat
 adb shell input keyevent KEYCODE_BACK; sleep 3; cek 9-kembali
 # 3b. video sungguhan
-T=420 timeout 420 python3 scripts/uji-putar.py || bad=1
+T=520 timeout 520 python3 scripts/uji-putar.py || bad=1
 buka; sleep 3; A=$(pid)
 # 4. ditinggal lalu dibuka lagi, layar diputar, sentuhan acak
 for i in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 1; buka; sleep 1; done; cek 10-bolak-balik

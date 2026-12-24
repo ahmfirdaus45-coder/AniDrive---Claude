@@ -104,6 +104,36 @@ ver = int(re.search(r'Chrome/(\d+)', js('navigator.userAgent') or 'Chrome/0')[1]
 if ver < 80:
     print(f'DILEWATI putar: WebView {ver} di HP virtual ini terlalu lama untuk AniDrive (minimal 80)')
     sys.exit(0)
+
+
+def muat():
+    """Halaman dari repo ini dipasang di alamat yang sama (situs yang tayang bisa masih versi lama)."""
+    global n
+    isi = base64.b64encode(open('index.html', 'rb').read()).decode()
+
+    def kirim(m, **p):
+        global n
+        n += 1
+        ws.send(json.dumps({'id': n, 'method': m, 'params': p}))
+    kirim('Network.enable'); kirim('Network.setBypassServiceWorker', bypass=True); kirim('Page.enable')
+    kirim('Fetch.enable', patterns=[{'urlPattern': '*', 'resourceType': 'Document'}])
+    kirim('Page.reload'); diganti = False; t0 = time.time()
+    while time.time() - t0 < 60:
+        m = json.loads(ws.recv())
+        if m.get('method') == 'Fetch.requestPaused':
+            r = m['params']
+            if r['request']['url'].startswith('https://layarku-ani-drive.vercel.app/'):
+                kirim('Fetch.fulfillRequest', requestId=r['requestId'], responseCode=200, body=isi,
+                      responseHeaders=[{'name': 'content-type', 'value': 'text/html; charset=utf-8'}]); diganti = True
+            else:
+                kirim('Fetch.continueRequest', requestId=r['requestId'])
+        elif m.get('method') == 'Page.loadEventFired' and diganti:
+            break
+    kirim('Fetch.disable'); time.sleep(4)
+    return diganti and js("typeof natSend") == 'function'
+
+
+cek(muat(), 'halaman dari repo terpasang')
 js('window.__b=[];window.__putus=false;0')
 b = base64.b64encode(open('/tmp/uji.mp4', 'rb').read()).decode()
 for i in range(0, len(b), 400000):
@@ -142,6 +172,10 @@ for nama, o in (('biasa', {}), ('warna-kuat', dict(look=2)), ('hdr', dict(look=1
     cek(ok and st == 3 and 2 < z - a < 9, f'{nama} jalan', f'{a:.1f} -> {z:.1f} dtk, state {st}')
     cek(ramai(im) > 8, f'{nama} bergambar', f'{ramai(im)} warna')
 cek(pemutar() == 1, 'hanya satu pemutar terbuka', str(pemutar()))
+biner = 'jalur biner dipakai' in adb('logcat', '-d', '-s', 'AniDrive')
+print(f'   WebView {ver}: data video lewat {"byte langsung" if biner else "base64"}')
+if ver >= 120:
+    cek(biner, 'data video dikirim sebagai byte langsung')
 # 2. tombol headset
 sh('input keyevent 127'); cek(tunggu(lambda: status()[0] == 2, 8), 'headset: jeda')
 sh('input keyevent 126'); cek(tunggu(lambda: status()[0] == 3, 8), 'headset: putar lagi')
