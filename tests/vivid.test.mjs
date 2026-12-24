@@ -6,8 +6,8 @@ const src = html();
 function setup({ yt = false } = {}) {
   const el = id => (el[id] ||= { id, value: '', style: {} });
   const V = { style: {} };
-  const code = 'let bright=1,curE=null,vivOff=null,vivX=false;' + extractConst(src, 'VIVID') + extractConst(src, 'VIVID2') + extractConst(src, 'vivF') + extractConst(src, 'brSet') +
-    ';return{brSet,VIVID,VIVID2,set vivX(v){vivX=v},set curE(v){curE=v},set vivOff(v){vivOff=v}}';
+  const code = 'let bright=1,curE=null,vivOff=null,vivX=false,vivN=false;' + extractConst(src, 'VIVID') + extractConst(src, 'VIVID2') + extractConst(src, 'vivF') + extractConst(src, 'brSet') +
+    ';return{brSet,VIVID,VIVID2,set vivX(v){vivX=v},set vivN(v){vivN=v},set curE(v){curE=v},set vivOff(v){vivOff=v}}';
   const f = new Function('$', 'V', 'ytOn', code)(el, V, () => yt);
   return { el, V, f };
 }
@@ -22,6 +22,10 @@ test('warna ekstra kuat lewat pengaturan', () => {
   const t = setup(); t.f.curE = { id: 'a' }; t.f.vivX = true; t.f.brSet(1);
   assert.equal(t.V.style.filter, t.f.VIVID2);
   assert.match(src, /vivX=ld\('lk2_vivx',false\)/);
+});
+test('warna asli: tanpa filter', () => {
+  const t = setup(); t.f.curE = { id: 'a' }; t.f.vivN = true; t.f.brSet(1);
+  assert.equal(t.V.style.filter, '');
 });
 test('vivid digabung dengan kecerahan dari slider/geser', () => {
   const t = setup(); t.f.curE = { id: 'a' }; t.f.brSet(0.6);
