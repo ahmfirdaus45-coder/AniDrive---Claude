@@ -802,6 +802,10 @@ html.light :is(.act,.pr:not(.dlr))>svg:first-child{color:oklch(from var(--ic,#ff
 body.scrolled header{padding-bottom:16px;margin-bottom:-8px;background:linear-gradient(180deg,#05080af5 0,#05080ae6 58%,#05080a00 100%)}
 .kp::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000000d9 0,#000000a6 46%,#00000026 82%,#0000);pointer-events:none}
 .fslides{will-change:opacity}
+/* garis tipis kelap-kelip di batas bawah gambar judul: saat gambarnya di-zoom, baris piksel terakhir lolos dari gradasi (tinggi kotak
+   tidak pas kelipatan piksel layar). Gradasi dilebihkan ke bawah dan ujungnya pekat, lalu isi di bawahnya menutup 3px di atasnya */
+@media(max-width:759px){html .sheet>.art::after,html.light .sheet>.art::after{bottom:-4px;z-index:1;background:linear-gradient(transparent,var(--bg) calc(100% - 8px))}.sheet>.art .dtrw::after{bottom:-4px;background:linear-gradient(transparent,var(--bg) calc(100% - 8px))}
+.sheet>.art+.in{position:relative;z-index:2}.sheet>.art+.in::before{content:'';position:absolute;left:0;right:0;top:-3px;height:4px;background:var(--bg);pointer-events:none}}
 </style>
 <div class="player" id="player"><canvas id="amb2" class="amb2" width="32" height="18" aria-hidden="true"></canvas><div class="vbox" id="vbox"><canvas id="amb" class="amb" width="32" height="18" aria-hidden="true"></canvas><video id="vid" playsinline preload="metadata"></video><canvas id="vsr" class="vsr" aria-hidden="true"></canvas><div class="vcue" id="vcue"></div><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small id="bufs">Video mulai otomatis begitu buffer awal siap</small></div>
 <div class="msg" id="pmsg"></div><div class="cdn" id="pcdn"></div>
