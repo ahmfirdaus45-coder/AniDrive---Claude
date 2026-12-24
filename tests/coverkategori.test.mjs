@@ -18,7 +18,7 @@ test('alDone: judul YouTube tanpa hasil dicoba lagi sesudah 2 hari, judul Drive 
   const alName = s => s.title;
   const f = new Function('AL', 'alName', extractConst(src, 'alDone') + '\nreturn alDone;')(AL, alName);
   const yt = { id: 'y', title: 'A', yt: 1, alq: ['A'] }, dr = { id: 'd', title: 'B' };
-  AL.y = { n: 'A', t: now - 3 * day, v: 5 }; AL.d = { n: 'B', t: now - 3 * day };
+  AL.y = { n: 'A', t: now - 3 * day, v: 5 }; AL.d = { n: 'B', t: now - 3 * day, v: 6 };
   assert.equal(f(yt), false); // dicari lagi
   assert.equal(f(dr), true);
   AL.y.t = now - day;
