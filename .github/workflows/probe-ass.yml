@@ -10,12 +10,10 @@ jobs:
     steps:
       - run: |
           B=https://repo1.maven.org/maven2/io/github/peerless2012
-          for a in ass-media ass ass-kt; do echo "== $a"; curl -s $B/$a/maven-metadata.xml | grep -o '<version>[^<]*' | tail -5; done
-          V=$(curl -s $B/ass-media/maven-metadata.xml | grep -o '<release>[^<]*' | cut -d'>' -f2); echo "V=$V"
-          curl -s $B/ass-media/$V/ass-media-$V.pom | grep -A3 "<dependency>" | grep -E "groupId|artifactId|version" | paste - - - 
-          mkdir w && cd w
-          curl -sfO $B/ass-media/$V/ass-media-$V-sources.jar && unzip -q -o ass-media-$V-sources.jar -d src && find src -type f | head -60
-          for f in $(find src -name '*.kt' -o -name '*.java'); do echo "######## $f"; grep -vE '^\s*(\*|/\*\*|//)' "$f" | grep -E "fun |class |object |enum |val |var |import" | head -60; done 2>/dev/null | head -400
-          AV=$(curl -s $B/ass/maven-metadata.xml | grep -o '<release>[^<]*' | cut -d'>' -f2)
-          curl -sfO $B/ass/$AV/ass-$AV.aar && unzip -l ass-$AV.aar | grep -E "\.so|jar"
-          curl -sfO $B/ass-media/$V/ass-media-$V.aar && unzip -l ass-media-$V.aar
+          for V in 0.5.1 0.6.0-rc01; do echo "== $V"; curl -s $B/ass-media/$V/ass-media-$V.pom | grep -A2 "media3" | grep version; done
+          echo "== jellyfin"; curl -s https://repo1.maven.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/maven-metadata.xml | grep -o '<version>[^<]*' | tail -8
+          echo "== media3"; curl -s https://dl.google.com/android/maven2/androidx/media3/media3-exoplayer/maven-metadata.xml | grep -o '<version>[^<]*' | tail -8
+          mkdir w && cd w && V=0.6.0-rc01
+          curl -sfO $B/ass-media/$V/ass-media-$V-sources.jar && unzip -q -o ass-media-$V-sources.jar -d src
+          for f in kt/AssPlayer.kt type/AssRenderType.kt AssHandlerConfig.kt factory/AssRenderersFactory.kt; do echo "######## $f"; cat src/io/github/peerless2012/ass/media/$f | grep -v "^ \*\|^/\*\|^import\|^\s*$"; done
+          sed -n '1,400p' src/io/github/peerless2012/ass/media/AssHandler.kt | grep -n "fun \|Listener\|player" | head -60
