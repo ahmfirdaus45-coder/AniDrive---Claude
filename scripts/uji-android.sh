@@ -32,6 +32,9 @@ adb shell input swipe 1700 800 1700 350 400; sleep 0.3; foto 6-volume
 adb shell input swipe 500 350 500 800 400; sleep 0.3; foto 7-kecerahan
 sleep 25; cek 8-pemutar-galat
 adb shell input keyevent KEYCODE_BACK; sleep 3; cek 9-kembali
+# 3b. video sungguhan
+T=420 timeout 420 python3 scripts/uji-putar.py || bad=1
+buka; sleep 3; A=$(pid)
 # 4. ditinggal lalu dibuka lagi, layar diputar, sentuhan acak
 for i in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 1; buka; sleep 1; done; cek 10-bolak-balik
 T=300 adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 5 --throttle 90 -s 7 1500 > $O/monkey.txt 2>&1; tail -3 $O/monkey.txt
