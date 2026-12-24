@@ -884,7 +884,7 @@ const base=n=>n.replace(/\.\w{2,5}\s*$/,'').trim().toLowerCase();
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ---------- catatan untuk "Laporkan bug" ----------
 // Hanya di HP ini, tidak dikirim ke mana pun. Alamat web dipotong jadi nama situsnya, deretan huruf/angka panjang (kunci, token) disensor.
-const lgSafe=t=>String(t??'').replace(/(?:https?|blob|data):[^\s"')]+/g,u=>{try{const x=new URL(u);return x.host?'['+x.host+']':'['+x.protocol+']'}catch(e){return'[tautan]'}}).replace(/[A-Za-z0-9_\-+/=]{24,}/g,'[disensor]').replace(/\b\+?\d{9,}\b/g,'[nomor]').replace(/\s+/g,' ').slice(0,220);
+const lgSafe=t=>String(t??'').replace(/(?:https?|blob|data):[^\s"')]+/g,u=>{try{const x=new URL(u);return x.host?'['+x.host+']':'['+x.protocol+']'}catch(e){return'[tautan]'}}).replace(/[A-Za-z0-9_\-+/=]{24,}/g,'[disensor]').replace(/(?<![\w+])\+?\d{9,}\b/g,'[nomor]').replace(/\s+/g,' ').slice(0,220);
 const LG=[],lgT=()=>new Date().toTimeString().slice(0,8);function lgAdd(k,t){t=lgSafe(t);if(!t)return;const p=LG[LG.length-1];if(p&&p.k===k&&p.t===t){p.n++;p.w=lgT();return}LG.push({k,t,w:lgT(),n:1});if(LG.length>40)LG.shift()}
 addEventListener('error',e=>{if(e.message)lgAdd('galat',e.message+(e.lineno?` (baris ${e.lineno}:${e.colno})`:''))});addEventListener('unhandledrejection',e=>lgAdd('galat',e.reason?.message||e.reason));
 // Data tersimpan yang bentuknya salah (rusak, atau dari versi lain) dianggap tidak ada, supaya app tetap terbuka
