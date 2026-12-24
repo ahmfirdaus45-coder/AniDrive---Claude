@@ -43,7 +43,7 @@ test('beranda hanya mengganti rak yang berubah; tanda gambar sudah dimuat bukan 
 test('cari: hasil pertama langsung tampil, sisanya menyusul dan dibatalkan kalau sudah diketik lagi', () => {
   const h = html();
   assert.match(h, /let srT=0;const SR1=\d+;function renderSearch\(\)\{const tk=\+\+srT;/);
-  assert.match(h, /if\(H\.length>SR1\)requestAnimationFrame\(\(\)=>setTimeout\(\(\)=>\{if\(tk===srT\)R\.insertAdjacentHTML\('beforeend',H\.slice\(SR1\)\.join\(''\)\)\}\)\);/);
+  assert.match(h, /const add=\(\)=>\{if\(tk!==srT\|\|!m\.isConnected\)return;m\.insertAdjacentHTML\('beforebegin',H\.slice\(n,n\+=SR1\)/);
   assert.match(h, /R\.innerHTML=H\.slice\(0,SR1\)\.join\(''\)\|\|`/);
 });
 

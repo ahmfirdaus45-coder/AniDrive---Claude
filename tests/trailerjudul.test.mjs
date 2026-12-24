@@ -14,9 +14,12 @@ test('trailer di banner halaman judul: ketuk = putar, diam 5 detik = putar sendi
   assert.match(h, /autoplay=1&mute=1&controls=0[^`]*enablejsapi=1/);
   assert.match(h, /data-dtrs/);
   assert.match(h, /if\(!man&&\(!trlOk\(\)\|\|!dtrVis\|\|dtrDone\.has\(s\.id\)\)\)return/);
+  // tanpa tombol/tulisan Trailer di atas gambar (Iyos 24 Des), video memenuhi banner
+  assert.doesNotMatch(h, /tplay|<span>Trailer<\/span><\/button>/);
+  assert.match(h, /\.dtrw iframe\.ytr\{[^}]*width:max\(100cqw,177\.78cqh\);height:max\(100cqh,56\.25cqw\)/);
   // digambar ulang: dipindah tanpa dimuat ulang
   assert.match(h, /dtrPark\(\);\{const sh=\$\('sheet'\)/);
-  assert.match(h, /`;dtrBack\(s\)\};/);
+  assert.match(h, /`;dtrBack\(s\);epWatch\(\)\};/);
   // berhenti saat halaman ditutup, pemutar dibuka, app ditinggal, digulir jauh
   assert.match(h, /observe\(\$\('modal'\),\{attributes:true/);
   assert.match(h, /if\(document\.hidden\)\{dtrStop\('away'\)/);

@@ -25,7 +25,7 @@ test('sembunyikan kartu: semua episode setengah jalan judul itu ikut', () => {
 
 test('beranda dan tekan lama memakai aturan ini', () => {
   const h = html();
-  assert.match(h, /const cont=contPick\(prog,epById\)/);
+  assert.match(h, /const cont=aman\(\(\)=>contPick\(prog,epById\),\[\]\)/);
   assert.match(h, /contSame\(prog,s0,id\)/);
   assert.match(h, /id=contSrc\(prog,s0,id0\)/);
 });
