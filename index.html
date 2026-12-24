@@ -3622,7 +3622,7 @@ if(NVS.wsk&&o.s===3){NVS.wsk=false;NVS.seeking=false;nvFire('seeked')}
 if(o.s===3&&!o.p&&(was.s!==3||was.p||was.b))nvFire('playing');
 if(o.b&&!o.p&&!was.b)nvFire('waiting');
 if(o.e&&!was.e){NVS.e=true;NVS.p=true;nvFire('timeupdate');nvFire('ended');return}if(!o.e)NVS.e=false;
-nvFire('timeupdate');nvCueTick()}
+nvFire('timeupdate');nvCueTick();if(MK&&nvAssSync()){const o=$('asub');if(o&&o.childNodes.length)asubClear()}}
 function nvFail(ep,t,why){if(!nvA||nvE?.id!==ep)return;const e=nvE;nvBad.add(ep);nvOff();toast('ExoPlayer gagal memutar ('+String(why||'galat').trim()+'), dilanjutkan pemutar web');if(curE===e&&$('player').classList.contains('on'))play(e.id,t>0?t:null)}
 // subtitel teks file terpisah (SRT/VTT, juga hasil terjemahan): digambar halaman di #vcue, karena <track> butuh video asli
 function nvVtt(t){const L=[];for(const b of String(t).replace(/\r/g,'').split(/\n{2,}/)){const m=/(?:(\d+):)?(\d+):(\d+)[.,](\d+)\s*-->\s*(?:(\d+):)?(\d+):(\d+)[.,](\d+)([^\n]*)\n([\s\S]*)/.exec(b);if(!m)continue;

@@ -273,7 +273,8 @@ try:
     ok = tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>1.5'), 40)
     ev("MK.meta={tr:[{n:3,t:'ass',lang:'und'}]};MK.tr=3;MK.trOn=0;MK.key='';0"); time.sleep(5)
     so = ev('nvSubOk'); im = foto('nv-ass'); hj = hijau(im)
-    print('   ASS: halaman', ev("JSON.stringify({last:nvSubLast,want:nvAssWant(),tr:MK&&MK.tr,ok:nvSubOk})"))
+    print('   ASS: halaman', ev("JSON.stringify({last:String(nvSubLast),want:nvAssWant(),tr:MK&&MK.tr,ok:nvSubOk,vis:document.visibilityState})"),
+          'rAF', js("new Promise(r=>{requestAnimationFrame(()=>r('jalan'));setTimeout(()=>r('macet'),1500)})"))
     print('   ASS: aplikasi', adb('logcat', '-d', '-s', 'AniNv')[-1500:])
     cek(ok and so is True and hj > 30, 'ExoPlayer utama: MKV + ASS digambar libass (warna & posisi asli)',
         f'subOk={so}, piksel hijau {hj}, asub={ev("$(String.fromCharCode(97,115,117,98)).childNodes.length")}')
@@ -283,6 +284,7 @@ try:
     cek(sh(f'pidof {P}').strip() == pid, 'ExoPlayer utama: aplikasi tetap hidup')
     # jendela kecil paling akhir: emulator tanpa GPU kadang ikut mati saat kembali dari jendela kecil (galat ColorBuffer emulator)
     ev("play('awk_ujimp4',5);0"); tunggu(lambda: ev('nvA&&NVS.s===3&&V.currentTime>6'), 30)
+    print('   sebelum jendela kecil:', ev('JSON.stringify({nvA,s:NVS.s,p:NVS.p,t:V.currentTime})'))
     sh('input keyevent KEYCODE_HOME'); time.sleep(4)
     pip = 'pinned' in sh('dumpsys activity activities').lower(); a = ev('V.currentTime'); s1 = status(); time.sleep(3); foto('nv-pip')
     z = ev('V.currentTime'); s2 = status()
