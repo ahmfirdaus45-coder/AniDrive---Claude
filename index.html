@@ -2265,7 +2265,7 @@ function openPrefs(){sheetKind='prefs';accSet('');const nt='Notification'in wind
 const grp=(k,t,body)=>`<section class="pgs" data-pgs="${k}" aria-label="${t}">${body}</section>`;
 $('sheet').innerHTML=`<div class="pg" id="pgw"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2 id="pgtt">Pengaturan</h2></div>
 <nav class="pgm" aria-label="Kelompok pengaturan">${PG_GRP.filter(g=>g[0]!=='app'||natOn()).map(([k,ic,t,sub])=>`<button class="pr pgo" data-pgsec="${k}">${PI[ic]}<span class="tx"><b>${t}</b><small>${sub}</small></span>${PI.chev}</button>`).join('')}</nav>
-${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, video tidak dimuat duluan',saver)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggir layar ikut warna adegan',ambOn)}${pgTg('pgsr',PI.film,'Resolusi super','Gambar 480p sampai 1080p lebih tajam di layar HP, baterai sedikit lebih boros',srWant)}`)}
+${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, video tidak dimuat duluan',saver)}${pgTg('pgamb',PI.glow,'Mode ambient','Pinggir layar ikut warna adegan',ambOn)}${pgTg('pgsr',PI.film,'Resolusi super','Gambar 480p sampai 1080p lebih tajam di layar HP, baterai sedikit lebih boros',srWant)}${pgTg('pghdr',PI.sun,'Efek HDR','Detail di bagian gelap dan terang lebih kelihatan, baterai sedikit lebih boros',hdrWant)}`)}
 ${grp('sub','Subtitel',`${pgTg('pgsub',PI.cc,'Subtitel otomatis','Nyala kalau episode punya subtitel',subOn)}<div class="pgsst" id="pgsst">${subStyleHtml()}<div class="sprev" aria-hidden="true"><span>Contoh subtitel seperti ini</span></div></div>`)}
 ${grp('dl','Unduhan',`<div id="pgdls" aria-live="polite">${dlsHtml()}</div>${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Tidak pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi',ct&&wifiOnly,!ct)}
 <button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus semua unduhan</b><small id="offinfo">${nOff?`${nOff} file · ${mb(dlB)}`:'Belum ada unduhan'}</small></span></button><div class="pgsto" id="pgsto"></div>`)}
@@ -2286,7 +2286,7 @@ if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classLi
 $('pgback').onclick=()=>{if(pgSecOpen){if(topNav()?.t==='pgsec')history.back();else pgSec('');return}if(topNav()?.t==='prefs')history.back();else openAcct()};alSyncWire();$('pgw').querySelector('.pgm').onclick=e=>{const b=e.target.closest('[data-pgsec]');if(b){navPush({t:'pgsec'});pgSec(b.dataset.pgsec)}};$('pgdls').onclick=pgDlsClick;
 $('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);pgSet('tgsaver',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
 $('pgsst').onclick=e=>{const b=e.target.closest('[data-sst]');if(!b)return;const[k,v]=b.dataset.sst.split(':');subSt[k]=v;sv('lk2_subst',subSt);applySubSt();const y=$('sheet').scrollTop;$('pgsst').innerHTML=subStyleHtml()+sPrev();sPrevSet();$('sheet').scrollTop=y;$('pgsst').querySelector(`[data-sst="${k}:${v}"]`)?.focus()};sPrevSet();
-$('pgsr').onclick=()=>{srWant=!srWant;sv('lk2_sr',srWant);pgSet('pgsr',srWant);srBadE=null;srSync()};$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlStop();if(!trlOn)dtrStop('away')};
+$('pghdr').onclick=()=>{hdrWant=!hdrWant;sv('lk2_hdr',hdrWant);pgSet('pghdr',hdrWant);srBadE=null;srSync()};$('pgsr').onclick=()=>{srWant=!srWant;sv('lk2_sr',srWant);pgSet('pgsr',srWant);srBadE=null;srSync()};$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlStop();if(!trlOn)dtrStop('away')};
 $('pgsub').onclick=()=>{subOn=subOn?0:1;sv('lk2_sub',subOn);pgSet('pgsub',subOn);toast(subOn?'Subtitel otomatis nyala':'Subtitel tidak dinyalakan otomatis')};
 $('pgalcov').onclick=()=>{alCov=!alCov;sv('lk2_alcov',alCov);pgSet('pgalcov',alCov);renderHome();if(curView!=='home'&&curView!=='clip')showRaw(curView)};$('pgthm').onclick=()=>{$('thm').click();pgSet('pgthm',ld('lk2_theme','dark')==='light')};
 $('tgsafe').onclick=()=>{setSafe(!safe);pgSet('tgsafe',safe)};
@@ -3060,7 +3060,9 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDe
 // ---------- resolusi super: video diperbesar mengikuti arah garis lalu dipertajam di GPU (WebGL2), digambar di kanvas di atas video ----------
 // Video aslinya tetap jalan di bawah kanvas; kalau ada yang gagal (GPU, gambar tidak cocok, tersendat) kanvas disembunyikan saja,
 // jadi yang terlihat kembali video biasa. Tidak dipakai kalau videonya sudah setajam layar (mis. 4K).
-let srWant=ld('lk2_sr',false),srBadE=null;const SR={on:0,gl:null,h:0,n:0,cue:null,last:0,t0:0,c0:0};
+// Efek HDR (terpisah, lewat jalur yang sama): terang tiap area dibandingkan dengan rata-rata sekitarnya; bagian gelap diangkat, bagian
+// silau diturunkan, detail di antaranya dipertegas. Hitam pekat tetap hitam. Bukan HDR sungguhan: kecerahan layar tidak ikut naik.
+let srWant=ld('lk2_sr',false),hdrWant=ld('lk2_hdr',false),srBadE=null;const SR={on:0,gl:null,h:0,n:0,cue:null,last:0,t0:0,c0:0};
 const srSize=(vw,vh,bw,bh,cover)=>{if(!vw||!vh||!bw||!bh)return null;const k=(cover?Math.max:Math.min)(bw/vw,bh/vh);const z=Math.min(k,2560/vw,1600/vh,3);return z>1.04?[Math.round(vw*z),Math.round(vh*z)]:null};
 const SRV='#version 300 es\nin vec2 p;out vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0,1);}';
 // 1) perbesar: bobot Lanczos memanjang sepanjang garis, hasil dijepit ke warna sekitarnya supaya tidak ada bayangan ganda
@@ -3076,26 +3078,31 @@ vec3 r=vec3(0);float W=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 v=vec2(x
 r/=W;vec3 lo=min(min(c[5],c[6]),min(c[9],c[10])),hi=max(max(c[5],c[6]),max(c[9],c[10]));o=vec4(clamp(r,lo,hi),1);}`;
 // 2) pertajam: makin rata daerahnya makin kecil, jadi bintik kompresi di bidang polos tidak ikut menonjol
 const SRS=`#version 300 es
-precision highp float;uniform sampler2D t;uniform vec2 s;in vec2 u;out vec4 o;
+precision highp float;uniform sampler2D t,q;uniform vec2 s,k2;in vec2 u;out vec4 o;
+const vec3 LM=vec3(.299,.587,.114);
 void main(){ivec2 i=ivec2(u*s),m=ivec2(s)-1;
 #define P(x,y) texelFetch(t,clamp(i+ivec2(x,y),ivec2(0),m),0).rgb
 vec3 e=P(0,0),b=P(0,-1),d=P(-1,0),f=P(1,0),h=P(0,1);vec3 lo=min(e,min(min(b,d),min(f,h))),hi=max(e,max(max(b,d),max(f,h)));
 vec3 k=sqrt(clamp(min(lo,1.-hi)/max(hi,.001),0.,1.));vec3 r3=hi-lo;float r=max(r3.r,max(r3.g,r3.b));
-vec3 w=-k*.1*smoothstep(.015,.07,r);o=vec4(clamp((e+(b+d+f+h)*w)/(1.+4.*w),0.,1.),1);}`;
+vec3 w=-k*.1*k2.x*smoothstep(.015,.07,r);vec3 z=clamp((e+(b+d+f+h)*w)/(1.+4.*w),0.,1.);
+if(k2.y>0.){vec2 a=vec2(.045,.045*s.x/s.y);float M=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)M+=dot(textureLod(q,u+vec2(x,y)*a*.5,5.5).rgb,LM)*(3.-abs(float(x)))*(3.-abs(float(y)));M/=81.;
+float Y=dot(z,LM),D=Y-M;float up=.16*smoothstep(.0,.18,M)*(1.-smoothstep(.18,.6,M)),dn=.09*smoothstep(.55,.9,M);float N=M+up-dn+D*(1.+.38*exp(-D*D*30.));
+float g=clamp(max(N,0.)/max(Y,.004),.72,1.55);g=mix(1.,g,smoothstep(.0,.05,Y)*k2.y);vec3 c=z*g;float m2=max(c.r,max(c.g,c.b));if(m2>1.)c/=m2;z=clamp(c,0.,1.);}
+o=vec4(z,1);}`;
 function srInit(){if(SR.gl)return SR.gl;const cv=$('vsr'),gl=cv.getContext('webgl2',{alpha:true,antialias:false,depth:false,powerPreference:'high-performance'});if(!gl)return null;
-const mk=fs=>{const p=gl.createProgram();for(const[ty,src]of[[gl.VERTEX_SHADER,SRV],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(ty);gl.shaderSource(h,src);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('link');return{p,s:gl.getUniformLocation(p,'s')}};
+const mk=fs=>{const p=gl.createProgram();for(const[ty,src]of[[gl.VERTEX_SHADER,SRV],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(ty);gl.shaderSource(h,src);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('link');return{p,s:gl.getUniformLocation(p,'s'),k:gl.getUniformLocation(p,'k2'),q:gl.getUniformLocation(p,'q')}};
 const tx=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t};
 SR.up=mk(SRU);SR.sh=mk(SRS);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-SR.a=tx();SR.b=tx();SR.fb=gl.createFramebuffer();SR.w=0;SR.hh=0;return SR.gl=gl}
-function srDraw(sz){const gl=SR.gl,cv=$('vsr'),vw=V.videoWidth,vh=V.videoHeight;gl.bindTexture(gl.TEXTURE_2D,SR.a);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,V);
+SR.a=tx();SR.b=tx();SR.fb=gl.createFramebuffer();SR.w=0;SR.hh=0;SR.mp=null;return SR.gl=gl}
+function srDraw(sz){const gl=SR.gl,cv=$('vsr'),vw=V.videoWidth,vh=V.videoHeight;gl.bindTexture(gl.TEXTURE_2D,SR.a);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,V);if(hdrWant)gl.generateMipmap(gl.TEXTURE_2D);if(SR.mp!==hdrWant){SR.mp=hdrWant;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,hdrWant?gl.LINEAR_MIPMAP_LINEAR:gl.NEAREST)}
 if(SR.w!==sz[0]||SR.hh!==sz[1]){SR.w=cv.width=sz[0];SR.hh=cv.height=sz[1];gl.bindTexture(gl.TEXTURE_2D,SR.b);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,sz[0],sz[1],0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,SR.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,SR.b,0)}
 gl.viewport(0,0,sz[0],sz[1]);gl.bindFramebuffer(gl.FRAMEBUFFER,SR.fb);gl.useProgram(SR.up.p);gl.uniform2f(SR.up.s,vw,vh);gl.bindTexture(gl.TEXTURE_2D,SR.a);gl.drawArrays(gl.TRIANGLES,0,3);
-gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(SR.sh.p);gl.uniform2f(SR.sh.s,sz[0],sz[1]);gl.bindTexture(gl.TEXTURE_2D,SR.b);gl.drawArrays(gl.TRIANGLES,0,3)}
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(SR.sh.p);gl.uniform2f(SR.sh.s,sz[0],sz[1]);gl.uniform2f(SR.sh.k,srWant?1:0,hdrWant?1:0);gl.uniform1i(SR.sh.q,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,SR.a);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,SR.b);gl.drawArrays(gl.TRIANGLES,0,3)}
 // hasil kanvas harus mirip videonya; ada GPU yang memberi gambar hitam dari video tanpa melaporkan galat
 const srNear=(a,b)=>{let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);return d/(a.length*.75)<28};
 function srSame(){const px=el=>{const c=document.createElement('canvas');c.width=16;c.height=9;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(el,0,0,16,9);return x.getImageData(0,0,16,9).data};return srNear(px(V),px($('vsr')))}
-const srCan=()=>srWant&&curE&&!curE.yt&&srBadE!==curE&&!!V.requestVideoFrameCallback&&$('player').classList.contains('on')&&!$('player').classList.contains('ytm')&&V.readyState>=2;
-const srBox=()=>{const r=devicePixelRatio||1,b=$('vbox'),ft=getComputedStyle(V).objectFit,c=$('vsr');if(c.style.objectFit!==ft)c.style.objectFit=ft;return srSize(V.videoWidth,V.videoHeight,b.clientWidth*r,b.clientHeight*r,ft==='cover')};
+const srCan=()=>(srWant||hdrWant)&&curE&&!curE.yt&&srBadE!==curE&&!!V.requestVideoFrameCallback&&$('player').classList.contains('on')&&!$('player').classList.contains('ytm')&&V.readyState>=2;
+const srBox=()=>{const r=devicePixelRatio||1,b=$('vbox'),ft=getComputedStyle(V).objectFit,c=$('vsr');if(c.style.objectFit!==ft)c.style.objectFit=ft;const vw=V.videoWidth,vh=V.videoHeight,z=srWant&&srSize(vw,vh,b.clientWidth*r,b.clientHeight*r,ft==='cover');if(z||!hdrWant||!vw)return z||null;const m=Math.min(1,2560/vw);return[Math.round(vw*m),Math.round(vh*m)]};
 function srHide(){SR.on=0;$('vbox').classList.remove('sr');$('vcue').textContent='';SR.last='';clearInterval(SR.cue);SR.cue=null}
 function srOff(e){srBadE=e;srHide()}
 // subtitel dari file (.srt/.vtt) digambar browser di dalam video, jadi tertutup kanvas: teksnya disalin ke lapisan di atasnya
