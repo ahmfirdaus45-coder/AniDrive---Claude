@@ -172,7 +172,11 @@ public class PlayerActivity extends AppCompatActivity {
                 .setSeekBackIncrementMs(10_000)
                 .setSeekForwardIncrementMs(10_000)
                 // cadangan lebih panjang di depan, dan 15 detik ke belakang supaya mundur 10 detik tidak memuat ulang
-                .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 120_000, 1_500, 3_000).setBackBuffer(15_000, true).build())
+                // cadangan sampai 5 menit di depan (mesin Telegram asli mengisinya cepat) dan 60 detik ke belakang: mundur
+                // atau jaringan tersendat sebentar tidak membuat video berhenti
+                .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(45_000, 300_000, 1_000, 2_000)
+                        .setTargetBufferBytes(192 << 20).setPrioritizeTimeOverSizeThresholds(true)
+                        .setBackBuffer(60_000, true).build())
                 .build();
         ses = new MediaSession.Builder(this, player).setId("ani-" + System.nanoTime()).build();
         pv.setPlayer(player);

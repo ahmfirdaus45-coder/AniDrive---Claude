@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * dibongkar di utas pembaca, bukan di utas UI yang menggambar layar. Aplikasi meminta potongan berikutnya hanya kalau antrean longgar,
  * jadi memori tidak penuh walau file-nya besar.
  */
-final class Pump {
+public final class Pump {
     static final byte[] EOF = new byte[0];
     static final int WINDOW = 6;
     private static final AtomicInteger SEQ = new AtomicInteger(1);
@@ -33,6 +33,8 @@ final class Pump {
     volatile String type;
     volatile String err;
     private volatile boolean closed;
+    /** diisi mesin Telegram asli (Tg), bukan halaman: tidak ada izin kirim / tutup yang perlu dikabarkan ke halaman */
+    private volatile boolean nat;
     private int eaten;
     private static boolean told;
 
@@ -42,10 +44,27 @@ final class Pump {
     static Pump open(String src, long start, long end) {
         Pump p = new Pump();
         ALL.put(p.id, p);
+        long[] g = Tg.gOf(src);
+        if (g != null) {
+            p.nat = true;
+            Tg.pump(p, src, g, start, end);
+            return p;
+        }
+        jsOpen(p, src, start, end);
+        return p;
+    }
+
+    /** Mesin Telegram asli gagal sebelum ada data: aliran yang sama dilanjutkan lewat halaman (jalur lama). */
+    static void viaPage(Pump p, String src, long start, long end) {
+        if (!ALL.containsKey(p.id)) return;
+        p.nat = false;
+        jsOpen(p, src, start, end);
+    }
+
+    private static void jsOpen(Pump p, String src, long start, long end) {
         // halaman belum siap (baru dimulai ulang): langsung gagal supaya dicoba lagi, bukan menunggu sampai batas waktu
         Web.js("window.__aniNat?(__aniNat.open(" + p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW + "," + (Web.biner ? 1 : 0) + "),1):0",
                 v -> { if (!"1".equals(v)) onEnd(p.id, "Halaman AniDrive belum siap"); });
-        return p;
     }
 
     void awaitHead(long ms) throws IOException {
@@ -72,7 +91,8 @@ final class Pump {
             return EOF;
         }
         // izin kirim digabung per dua potongan: separuh lebih sedikit panggilan ke halaman
-        if (!closed && ++eaten % 2 == 0) Web.call("more", id + ",2");
+        if (b instanceof Raw) return ((Raw) b).b;
+        if (!closed && !nat && ++eaten % 2 == 0) Web.call("more", id + ",2");
         if (b instanceof String) return Base64.decode((String) b, Base64.DEFAULT);
         byte[] raw = (byte[]) b;
         return Arrays.copyOfRange(raw, 4, raw.length);
@@ -82,7 +102,7 @@ final class Pump {
         if (closed) return;
         closed = true;
         ALL.remove(id);
-        Web.call("close", String.valueOf(id));
+        if (!nat) Web.call("close", String.valueOf(id));
     }
 
     /** Halaman mati: semua aliran yang menunggu langsung gagal (lalu dicoba lagi), tidak menggantung sampai batas waktu. */
@@ -104,6 +124,22 @@ final class Pump {
         Pump p = ALL.get(id);
         if (p == null) return;
         p.q.offer(b64);
+    }
+
+    private static final class Raw { final byte[] b; Raw(byte[] b) { this.b = b; } }
+
+    /** Potongan dari mesin Telegram asli (tanpa awalan nomor aliran). */
+    static void offerRaw(int id, byte[] b) {
+        Pump p = ALL.get(id);
+        if (p != null && b.length > 0) p.q.offer(new Raw(b));
+    }
+
+    static boolean alive(int id) { return ALL.containsKey(id); }
+
+    /** Berapa potongan menunggu dibaca (mesin asli menahan diri kalau pemutar belum butuh). */
+    static int backlog(int id) {
+        Pump p = ALL.get(id);
+        return p == null ? 0 : p.q.size();
     }
 
     /** Potongan biner: 4 byte pertama nomor aliran (little endian), sisanya isi. */

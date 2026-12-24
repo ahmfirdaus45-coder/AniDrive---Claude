@@ -68,6 +68,14 @@ async function me() {
   const u = await client.getMe();
   return { name: [u?.firstName, u?.lastName].filter(Boolean).join(' '), user: u?.username || '' };
 }
+// Mesin Telegram asli di aplikasi Android AniDrive (3.0+) meminta login lewat tautan tg://login?token=... (seperti scan QR).
+// Halaman meneruskan tokennya ke sini dan sesi AniDrive ini menyetujuinya: tidak ada kode SMS, sesi ini sendiri tidak berubah.
+async function acceptLogin(token) {
+  const b64 = String(token || '').replace(/-/g, '+').replace(/_/g, '/');
+  if (!/^[A-Za-z0-9+/=]{8,}$/.test(b64)) throw new Error('token login tidak sah');
+  const r = await client.invoke(new Api.auth.AcceptLoginToken({ token: Buffer.from(b64, 'base64') }));
+  return { ok: true, dev: r?.deviceModel || '' };
+}
 async function logout() { try { await client.invoke(new Api.auth.LogOut()); } catch {} }
 
 // ---------- channel Awanku Drive ----------
@@ -433,7 +441,7 @@ async function thumb({ g, tm }) {
   return new Uint8Array(b);
 }
 
-const FN = { init, sendCode, signIn, signInPassword, me, logout, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut, wake, warm };
+const FN = { init, sendCode, signIn, signInPassword, me, logout, acceptLogin, open, scan, changed, stateGet, stateLatest, statePut, thumbPut, dataGet, dataPut, wake, warm };
 const out = (u) => (u.buffer.byteLength === u.byteLength && u.byteOffset === 0 ? u.buffer : u.slice().buffer);
 const errOut = (e) => ({ message: e?.message || String(e), errorMessage: e?.errorMessage || '', seconds: e?.seconds || 0, status: e?.status || 0, lost: isLost(e) });
 
