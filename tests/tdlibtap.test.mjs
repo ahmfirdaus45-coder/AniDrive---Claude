@@ -135,9 +135,9 @@ test('mesin Telegram asli yang lambat/gagal dijeda, gambar di 3.1 lewat GramJS, 
 
 test('3.3: jalur langsung mesin Telegram cepat menyerah (7 dtk potongan pertama, 20 dtk berikutnya) lalu jalur halaman', () => {
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
-  assert.match(tg, /withTimeoutOrNull\(7_000\) \{ read\(g, start, firstEnd, 32\) \}/);
-  assert.match(tg, /withTimeoutOrNull\(20_000\) \{ read\(g, pos/);
-  assert.match(tg, /if \(e !is Gone\) \{ lastErr = e\.message \?: e\.toString\(\); fail\(src\) \}/);
+  assert.match(tg, /withTimeoutOrNull\(if \(light\) 60_000 else 7_000\) \{ read\(g, start, firstEnd, prio, !light\) \}/);
+  assert.match(tg, /withTimeoutOrNull\(if \(light\) 60_000 else 20_000\) \{ read\(g, pos/);
+  assert.match(tg, /if \(e !is Gone && !light\) \{ lastErr = e\.message \?: e\.toString\(\); fail\(src\) \}/);
 });
 
 test('3.3: potongan dibaca langsung dari file sementara TDLib, salinan untuk halaman menahan laju', () => {
@@ -147,10 +147,11 @@ test('3.3: potongan dibaca langsung dari file sementara TDLib, salinan untuk hal
   assert.match(read('android/app/src/main/java/com/anidrive/app/Web.java'), /static int tapPending\(\)/);
 });
 
-test('3.3: isi di depan posisi baca terus ditambah (tidak menunggu pemutar menyentuh ujung), penyangga ExoPlayer min 60 dtk', () => {
+test('3.3: isi di depan posisi baca terus ditambah (tidak menunggu pemutar menyentuh ujung); 3.4 penyangga ExoPlayer maks 64 MB', () => {
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
-  assert.match(tg, /ahead\(c, f, off, have, prio\)/); assert.match(tg, /c\.downloadFile\(f\.id, prio, off \+ have, lim, false\)/);
-  assert.match(read('android/app/src/main/java/com/anidrive/app/Nv.kt'), /setBufferDurationsMs\(60_000, 180_000, 1_000, 2_000\)/);
+  assert.match(tg, /if \(win\) ahead\(c, f, off, have, prio\)/); assert.match(tg, /c\.downloadFile\(f\.id, prio, off \+ have, lim, false\)/);
+  const nv = read('android/app/src/main/java/com/anidrive/app/Nv.kt');
+  assert.match(nv, /setBufferDurationsMs\(40_000, 120_000, 1_000, 2_000\)/); assert.match(nv, /setTargetBufferBytes\(64 shl 20\)/); assert.match(nv, /setBackBuffer\(10_000, true\)/);
 });
 
 test('3.3: suara ExoPlayer dikuatkan (5.1 diturunkan ke stereo +9 dB, stereo +3 dB), dilepas saat pemutar dilepas', () => {
@@ -162,4 +163,38 @@ test('3.3: suara ExoPlayer dikuatkan (5.1 diturunkan ke stereo +9 dB, stereo +3 
   assert.match(nv, /sendTracks\(t\); boost\(t\)/);
   assert.match(nv, /onAudioSessionIdChanged\(id: Int\) \{ boost\(p\.currentTracks\) \}/);
   assert.match(nv, /try \{ loud\?\.release\(\) \} catch \(e: Exception\) \{\}\n        loud = null/);
+});
+
+test('3.4: unduhan TDLib yang tak dipakai lagi dibatalkan, thumbnail/pratinjau hanya rentang kecil, cadangan halaman tak bertanya ke mesin yang sama', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  // pemutar memegang file selama alirannya hidup, lalu dilepas 3 dtk; file lain yang tak dipegang dihentikan saat video baru dibuka
+  assert.match(tg, /hold\(ids\)\n\s*sweep\(c, ids\.toSet\(\)\)/);
+  assert.match(tg, /finally \{\n\s*if \(ids\.isNotEmpty\(\)\) release\(ids, 3_000\)/);
+  assert.match(tg, /c\.cancelDownloadFile\(id, false\)/);
+  assert.match(tg, /if \(!holds\.containsKey\(i\) && i != warmId\) stop\(c, i\)/);
+  assert.match(tg, /try \{ read\(g, start, end, 24\) \} finally \{ release\(ids, 20_000\) \}/);
+  // pembaca kecil: prioritas 8, tanpa jendela 48 MB, gagal tidak menjeda video itu
+  assert.match(tg, /val prio = if \(light\) 8 else 32/);
+  assert.match(tg, /steer\(c, f, off, prio, if \(win\) WINDOW else minOf\(f\.size - off, maxOf\(want, PIECE\)\), win\)/);
+  assert.match(tg, /if \(e !is Gone && !light\) \{ lastErr/);
+  // catatan waktu potongan pertama di laporan bug
+  assert.match(tg, /logFirst\(if \(first == null\) "7000\+\/\$others" else/);
+  assert.match(tg, /\.put\("act", activeOther\(emptySet\(\)\)\)\.put\("cx", nCancel\)/);
+  const th = read('android/app/src/main/java/com/anidrive/app/Thumb.java');
+  assert.match(th, /Pump\.readRange\(src, a, e, 60_000, true\)/); assert.match(th, /Pump\.open\(src, 0, BLK - 1, true\)/);
+  const pu = read('android/app/src/main/java/com/anidrive/app/Pump.java');
+  assert.match(pu, /Tg\.pump\(p, src, g, start, end, light\)/);
+  assert.match(pu, /jsOpen\(p, src, start, end, true\);/);
+  assert.match(h, /open\(id,src,a,b,w,bin,nt\)\{if\(nt\)\{const m=\/\\\/drive\\\/\(awk_\[\\w-\]\+\)\/\.exec\(src\);if\(m\)natTgBadSet\(m\[1\]\)\}/);
+  assert.match(h, /I\.ft\?/);
+});
+
+test('3.4: memori: tanpa setOffscreenPreRaster, sampul kartu maks 2x kepadatan layar', () => {
+  const wj = read('android/app/src/main/java/com/anidrive/app/Web.java');
+  assert.doesNotMatch(wj, /setOffscreenPreRaster\(true\)/);
+  assert.match(h, /u\+'\?w='\+Math\.round\(170\*Math\.min\(2,devicePixelRatio\|\|2\)\)/);
+});
+
+test('3.4: ambient ExoPlayer terlihat: kanvas setinggi tepi bawah video + 280px, masker dalam px dari tepi bawah video', () => {
+  assert.match(h, /html\.nvon \.player:not\(\.land\) canvas\.amb2\{height:calc\(var\(--vbb,62vw\) \+ 280px\);opacity:\.6;-webkit-mask-image:linear-gradient\(to bottom,#0000 0,#0000 calc\(var\(--vbb,56vw\) - 8px\),#000 calc\(var\(--vbb,56vw\) \+ 40px\),#000 calc\(var\(--vbb,56vw\) \+ 130px\),#0000 100%\)/);
 });

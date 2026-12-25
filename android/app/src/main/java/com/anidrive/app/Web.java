@@ -102,8 +102,10 @@ public final class Web {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        // bagian halaman di luar layar ikut digambar lebih dulu: gulir cepat tidak memperlihatkan area kosong
-        if (Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
+        // setOffscreenPreRaster TIDAK dinyalakan (dulu true): mode itu tetap menggambar seluruh tampilan saat WebView di luar
+        // layar (aplikasi di latar, pemutar layar penuh lama), jadi mesin tampilan memakai memori lebih besar persis saat
+        // Android sedang mencari proses untuk dimatikan ("Mesin tampilan dimatikan Android (memori)" berulang sejak 2.7).
+        // Gulir di layar tidak terpengaruh: mode ini hanya berlaku untuk WebView yang tidak terlihat.
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportMultipleWindows(false);

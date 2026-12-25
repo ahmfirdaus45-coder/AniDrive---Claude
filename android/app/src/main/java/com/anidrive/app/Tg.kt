@@ -95,6 +95,17 @@ object Tg {
     @Volatile private var lastErr = ""
     @Volatile private var lastMiss = ""
     @Volatile private var paramsSent: TdlClient? = null
+    /**
+     * Pembaca berat (pemutar / halaman) yang sedang memegang tiap file. Begitu tak ada yang memegang, unduhan file itu
+     * dibatalkan (seperti TdDataSource Awanku saat close): dulu unduhan 48 MB episode sebelumnya, posisi lama, dan
+     * thumbnail terus jalan di prioritas tertinggi dan merebut jatah unduhan video yang baru dibuka (laporan Iyos 25 Des
+     * 21.14: potongan pertama selalu lewat 7 detik).
+     */
+    private val holds = ConcurrentHashMap<Int, Int>()
+    @Volatile private var warmId = 0
+    @Volatile private var nCancel = 0
+    /** catatan potongan pertama terakhir: "ms/unduhan lain yang aktif", "+" = lewat batas waktu */
+    private val firstLog = java.util.ArrayDeque<String>()
 
     class Got(@JvmField val buf: ByteArray, @JvmField val size: Long)
     class Gone(msg: String) : IOException(msg)
@@ -177,6 +188,8 @@ object Tg {
     @JvmStatic fun info(): JSONObject {
         val o = JSONObject().put("st", st).put("ready", ready).put("files", map.size)
             .put("np", nDirect).put("na", nAsk).put("nf", nFall)
+            .put("act", activeOther(emptySet())).put("cx", nCancel)
+        synchronized(firstLog) { if (firstLog.isNotEmpty()) o.put("ft", firstLog.joinToString(" ")) }
         if (::app.isInitialized) { val p = prefs(); o.put("authed", p.getBoolean("authed", false)).put("on", p.getBoolean("on", true)) }
         if (lastErr.isNotEmpty()) o.put("err", lastErr)
         if (lastMiss.isNotEmpty()) o.put("miss", lastMiss)
@@ -389,6 +402,7 @@ object Tg {
                 val c = client ?: return@launch
                 val f = fileOf(c, g[0])
                 if (dls[f.id]?.off == 0L) return@launch
+                warmId = f.id
                 c.downloadFile(f.id, 2, 0, minOf(4L shl 20, f.size), false)
             } catch (e: Throwable) { Log.w(TAG, "baca duluan", e) }
         }
@@ -429,7 +443,7 @@ object Tg {
     }
 
     /** Byte [start, end] (inklusif) dari gabungan bagian-bagian file. */
-    private suspend fun read(g: LongArray, start: Long, end: Long, prio: Int): Got {
+    private suspend fun read(g: LongArray, start: Long, end: Long, prio: Int, win: Boolean = true): Got {
         val c = client ?: throw IOException("Mesin Telegram belum siap")
         val fs = g.map { fileOf(c, it) }
         val total = fs.sumOf { it.size }
@@ -442,7 +456,7 @@ object Tg {
             val pEnd = base + f.size - 1
             if (pos in base..pEnd && pos <= last) {
                 val n = minOf(last, pEnd) - pos + 1
-                val b = part(c, f, pos - base, n, prio)
+                val b = part(c, f, pos - base, n, prio, win)
                 out.write(b)
                 pos += b.size
                 if (b.size.toLong() < n) break
@@ -452,7 +466,7 @@ object Tg {
         return Got(out.toByteArray(), total)
     }
 
-    private suspend fun part(c: TdlClient, f: F, off: Long, n: Long, prio: Int): ByteArray {
+    private suspend fun part(c: TdlClient, f: F, off: Long, n: Long, prio: Int, win: Boolean = true): ByteArray {
         val want = minOf(n, f.size - off)
         if (want <= 0) return ByteArray(0)
         val until = SystemClock.elapsedRealtime() + 90_000
@@ -460,11 +474,11 @@ object Tg {
         while (true) {
             have = c.getFileDownloadedPrefixSize(f.id, off).ok().size
             if (have >= want) break
-            steer(c, f, off, prio)
+            steer(c, f, off, prio, if (win) WINDOW else minOf(f.size - off, maxOf(want, PIECE)), win)
             withTimeoutOrNull(400) { upd.first { it == f.id } }
             if (SystemClock.elapsedRealtime() > until) throw IOException("Telegram tidak mengirim data")
         }
-        ahead(c, f, off, have, prio)
+        if (win) ahead(c, f, off, have, prio)
         // Dibaca langsung dari file sementara TDLib (byte di posisi yang sama dengan file aslinya). readFilePart sering
         // menjawab "Failed to read the file" walau bagian itu sudah terunduh (laporan Iyos 25 Des).
         direct(c, f, off, want)?.let { return it }
@@ -513,11 +527,19 @@ object Tg {
      * baca masih di dalam rentang yang sedang diunduh, biarkan; kalau mendekati ujungnya, rentang digeser maju;
      * kalau di luar (lompat waktu), pindah ke sana. Dua pembaca di file yang sama tidak saling rebut tiap saat.
      */
-    private suspend fun steer(c: TdlClient, f: F, off: Long, prio: Int) {
+    private suspend fun steer(c: TdlClient, f: F, off: Long, prio: Int, want: Long = WINDOW, win: Boolean = true) {
         val d = dls.getOrPut(f.id) { Dl() }
         val now = SystemClock.elapsedRealtime()
         val active = latest[f.id]?.local?.isDownloadingActive == true
         val lim: Long
+        if (!win) {
+            // pembaca kecil: hanya rentangnya sendiri, tidak mengubah catatan jendela pemutar
+            synchronized(d) { if (active && now - d.at < 900) return; d.at = now }
+            val r = c.downloadFile(f.id, prio, off, want, false)
+            if (r is TdlResult.Success) latest[f.id] = r.result
+            else if (r is TdlResult.Failure) { delay(300); throw IOException("Telegram: ${r.message}") }
+            return
+        }
         synchronized(d) {
             val inside = d.off >= 0 && off >= d.off && off < d.off + d.lim
             if (inside && active && off < d.off + d.lim - REFILL) return
@@ -530,6 +552,38 @@ object Tg {
         if (r is TdlResult.Success) latest[f.id] = r.result
         else if (r is TdlResult.Failure) { delay(300); throw IOException("Telegram: ${r.message}") }
     }
+
+    /** Jumlah file lain (bukan [mine]) yang sedang diunduh mesin ini. */
+    private fun activeOther(mine: Set<Int>): Int = latest.values.count { it.local.isDownloadingActive && it.id !in mine }
+
+    private fun hold(ids: List<Int>) { for (i in ids) holds.merge(i, 1) { a, b -> a + b } }
+
+    /** Lepas pegangan; file yang tak dipegang lagi sesudah [grace] ms berhenti diunduh. */
+    private fun release(ids: List<Int>, grace: Long) {
+        for (i in ids) holds.computeIfPresent(i) { _, n -> if (n <= 1) null else n - 1 }
+        scope.launch {
+            delay(grace)
+            val c = client ?: return@launch
+            for (i in ids) if (!holds.containsKey(i) && i != warmId) stop(c, i)
+        }
+    }
+
+    private suspend fun stop(c: TdlClient, id: Int) {
+        if (latest[id]?.local?.isDownloadingActive != true) { dls.remove(id); return }
+        c.cancelDownloadFile(id, false)
+        dls.remove(id)
+        nCancel++
+    }
+
+    /** Video baru dibuka: unduhan file lain yang tidak dipegang siapa pun (sisa episode/posisi lama, thumbnail) dihentikan. */
+    private suspend fun sweep(c: TdlClient, mine: Set<Int>) {
+        for (f in latest.values.toList()) {
+            if (f.id in mine || f.id == warmId || holds.containsKey(f.id) || !f.local.isDownloadingActive) continue
+            stop(c, f.id)
+        }
+    }
+
+    private fun logFirst(t: String) = synchronized(firstLog) { firstLog.addLast(t); while (firstLog.size > 6) firstLog.removeFirst() }
 
     private suspend fun whole(c: TdlClient, f: File, prio: Int): ByteArray {
         if (f.local.isDownloadingCompleted) {
@@ -620,7 +674,13 @@ object Tg {
         scope.launch {
             try {
                 if (!ready) throw IOException("Mesin Telegram belum siap")
-                val r = if (th) thumb(g, tm) else if (img) image(g, w) else read(g, start, end, 24)
+                val r = if (th) thumb(g, tm) else if (img) image(g, w) else {
+                    val c = client ?: throw IOException("Mesin Telegram belum siap")
+                    val ids = g.map { fileOf(c, it).id }
+                    hold(ids)
+                    // halaman membaca berurutan per ~1 MB: jeda 20 dtk sebelum unduhannya dihentikan
+                    try { read(g, start, end, 24) } finally { release(ids, 20_000) }
+                }
                 nAsk++
                 Web.reply(id, 1, r.size.toDouble(), r.buf)
             } catch (e: Throwable) {
@@ -634,7 +694,7 @@ object Tg {
      * Pompa untuk pemutar asli, thumbnail, cast: byte langsung dari mesin ini ke antrean Pump, tanpa lewat halaman.
      * Gagal sebelum ada data -> jatuh ke jalur lama (halaman).
      */
-    @JvmStatic fun pump(p: Pump, src: String, g: LongArray, start: Long, end: Long) {
+    @JvmStatic fun pump(p: Pump, src: String, g: LongArray, start: Long, end: Long, light: Boolean) {
         val aid = idOf(src)
         val tee = aid != null && Regex("[?&]tap=1").containsMatchIn(src)
         fun send(off: Long, b: ByteArray) {
@@ -643,15 +703,27 @@ object Tg {
         }
         scope.launch {
             var head = false
+            var ids: List<Int> = emptyList()
+            val prio = if (light) 8 else 32
             try {
+                if (!light) {
+                    val c = client ?: throw IOException("Mesin Telegram belum siap")
+                    ids = g.map { fileOf(c, it).id }
+                    hold(ids)
+                    sweep(c, ids.toSet())
+                }
+                val others = activeOther(ids.toSet())
+                val t0 = SystemClock.elapsedRealtime()
                 val firstEnd = if (end >= 0) minOf(end, start + (256L shl 10) - 1) else start + (256L shl 10) - 1
                 // potongan pertama maks. 7 detik: lebih lama -> jalur halaman (dulu sampai 90 detik, jadi "menyiapkan
                 // pemutaran" terasa macet; laporan Iyos 25 Des)
-                val first = withTimeoutOrNull(7_000) { read(g, start, firstEnd, 32) } ?: throw IOException("Telegram lambat mengirim potongan pertama")
+                val first = withTimeoutOrNull(if (light) 60_000 else 7_000) { read(g, start, firstEnd, prio, !light) }
+                if (!light) logFirst(if (first == null) "7000+/$others" else "${SystemClock.elapsedRealtime() - t0}/$others")
+                if (first == null) throw IOException("Telegram lambat mengirim potongan pertama")
                 val total = first.size
                 if (start >= total) { Pump.onHead(p.id, 416, total, null); Pump.onEnd(p.id, ""); return@launch }
                 head = true
-                nDirect++
+                if (!light) nDirect++
                 Pump.onHead(p.id, 206, total, mimeOf(src))
                 val last = if (end >= 0) minOf(end, total - 1) else total - 1
                 var pos = start + first.buf.size
@@ -661,7 +733,7 @@ object Tg {
                     while (Pump.backlog(p.id) > 12 || (tee && Web.tapPending() > 6)) { if (!Pump.alive(p.id)) return@launch; delay(40) }
                     if (!Pump.alive(p.id)) return@launch
                     // potongan berikutnya maks. 20 detik; macet -> berhenti, pemutar menyambung lagi lewat jalur halaman
-                    val r = withTimeoutOrNull(20_000) { read(g, pos, minOf(last, pos + PIECE - 1), 32) } ?: throw IOException("Telegram berhenti mengirim data")
+                    val r = withTimeoutOrNull(if (light) 60_000 else 20_000) { read(g, pos, minOf(last, pos + PIECE - 1), prio, !light) } ?: throw IOException("Telegram berhenti mengirim data")
                     if (r.buf.isEmpty()) throw IOException("data kosong")
                     Pump.offerRaw(p.id, r.buf)
                     send(pos, r.buf)
@@ -670,9 +742,12 @@ object Tg {
                 Pump.onEnd(p.id, "")
             } catch (e: Throwable) {
                 Log.w(TAG, "pompa", e)
-                if (e !is Gone) { lastErr = e.message ?: e.toString(); fail(src) }
-                if (!head && e !is Gone) { nFall++; Pump.viaPage(p, src, start, end) }
+                // thumbnail/pratinjau yang gagal tidak membuat video itu dijeda dari mesin ini
+                if (e !is Gone && !light) { lastErr = e.message ?: e.toString(); fail(src) }
+                if (!head && e !is Gone) { if (!light) nFall++; Pump.viaPage(p, src, start, end) }
                 else Pump.onEnd(p.id, e.message ?: e.toString())
+            } finally {
+                if (ids.isNotEmpty()) release(ids, 3_000)
             }
         }
     }
