@@ -20,7 +20,7 @@ test('riwayat dari perangkat lain masuk: halaman judul yang terbuka digambar ula
   assert.match(m, /sheetKind==='series'&&curSid\)redraw\(\)/);
 });
 test('buka halaman judul mengambil riwayat terbaru (maks 1 menit sekali)', () => {
-  assert.match(src, /function openSeries\(id,np\)\{[^\n]*if\(!np\)setTimeout\(syncPeek,600\)/);
+  assert.match(src, /function openSeries\(id,np\)\{[^\n]*if\(!np\)\{setTimeout\(syncPeek,600\)/);
   let loads = 0; const app = { hidden: false };
   const f = new Function('syncCan', '$', 'syncLoad', 'Date', 'let syncAt=0;' + extractConst(src, 'syncPeek') + 'return{p:syncPeek,set at(v){syncAt=v}}');
   const now = 1e12, o = f(() => true, () => app, () => loads++, { now: () => now });
