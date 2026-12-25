@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>AniDrive</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -385,6 +385,7 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .player.land{overflow:hidden}
 .player.land .vbox{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;max-height:none;margin:0;z-index:5}
 @media (orientation:portrait){.player.land .vbox{width:100vh;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}}
+@media (orientation:landscape){html.nat .player.land .vbox{inset:0;width:auto;height:auto}}
 @media (orientation:landscape) and (max-height:600px){.vbox{aspect-ratio:auto;height:100vh;margin:0}.pinfo{display:none}}
 .pinfo{padding:14px 16px calc(24px + var(--sb))}
 .pinfo h3{font-size:21px;line-height:1.2;margin:2px 0 8px}
@@ -486,7 +487,7 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .aplay{width:56px;height:56px;border-width:2px;background:#0006;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}.aplay svg{width:26px;height:26px;margin-left:3px}
 .art.tall .aplay{top:auto;bottom:16%;transform:translateX(-50%)}
 .acts>*{white-space:nowrap}@media(max-width:480px){.acts>*{white-space:normal;text-align:center;line-height:1.15;min-width:0;padding-left:2px;padding-right:2px}}@media(max-width:759px){.art.tall{max-height:58vh}}.rbadge{font-size:14.5px;margin-top:10px}.rbadge span{width:24px;height:24px}.rbadge svg{width:16px;height:16px}
-.mpbot #mpdl{gap:5px}.player:not(.land) .ppanel{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:72vh;border-radius:16px 16px 0 0;transform:translateY(105%);padding-bottom:calc(20px + var(--sb));z-index:80;background:#121516;box-shadow:0 -10px 40px #000a}.player:not(.land) .ppanel.on{transform:none}.mpbot #mpdl.on{color:#1ed760}
+.mpbot #mpdl{gap:5px}.player:not(.land) .ppanel{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:72vh;border-radius:16px 16px 0 0;transform:translateY(calc(100% + 64px));padding-bottom:calc(20px + var(--sb));z-index:80;background:#121516;box-shadow:0 -10px 40px #000a}.player:not(.land) .ppanel.on{transform:none}.mpbot #mpdl.on{color:#1ed760}
 .pdim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 .pgi{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 10px;border-radius:14px;background:#000b;opacity:0;transition:opacity .2s;pointer-events:none}.pgi.on{opacity:1}.pgi.r{left:auto;right:14px}.pgi i svg{width:26px;height:26px;fill:#fff;display:block}.pgi span{width:6px;height:70px;border-radius:3px;background:#ffffff40;display:flex;align-items:flex-end;overflow:hidden}.pgi b{display:block;width:100%;background:#fff;border-radius:3px}
 .chips2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.pgsst{padding:4px 4px 10px}.pgsst h5{margin:12px 0 4px;font-size:13px;color:var(--mute);font-weight:600}html.light .pgsst .chips2 .chip{color:var(--ink);border-color:#0000002e;background:#0000000a}html.light .pgsst .chips2 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.sprev{margin-top:8px;border-radius:10px;min-height:88px;display:grid;place-items:end center;padding:12px;background:linear-gradient(135deg,#3a4a5c,#1b2430 60%,#0b0f14)}.sprev span{font-weight:600;line-height:1.3;padding:1px 6px;border-radius:3px;color:#fff;text-align:center}.chips2 .chip{min-height:32px;padding:0 12px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff10;font-size:13px;color:#fff}.chips2 .chip.on{background:#fff;color:#000;border-color:#fff}
@@ -3397,7 +3398,7 @@ let ambOn=ld('lk2_amb',true),ambI=0,ambBad=false;const AMB=$('amb'),ambX=AMB.get
 // HP tegak: cahaya kedua di belakang video, merembes ke bawah layar pemutar (seperti YouTube)
 function ambDraw(){if(nvA){nvAmbAsk();if(!nvAmbImg)return false;try{ambX.putImageData(nvAmbImg,0,0);if(!$('player').classList.contains('land'))amb2X.drawImage(AMB,0,0)}catch(x){}return true}try{if(V.readyState>=2&&V.videoWidth){ambX.drawImage(V,0,0,32,18);if(!$('player').classList.contains('land'))amb2X.drawImage(AMB,0,0);return true}}catch(e){ambBad=true;ambStop()}return false}
 function ambStop(){clearInterval(ambI);ambI=0}
-function ambSync(){const P=$('player'),ok=ambOn&&!ambBad&&P.classList.contains('on')&&!P.classList.contains('ytm')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;$('vbox').classList.toggle('amb',ok);P.classList.toggle('ambp',ok);
+function ambSync(){const P=$('player'),ok=ambOn&&!ambBad&&!nvA&&P.classList.contains('on')&&!P.classList.contains('ytm')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;$('vbox').classList.toggle('amb',ok);P.classList.toggle('ambp',ok);
 if(!ok){ambStop();return}ambDraw();if(!V.paused&&!ambI)ambI=setInterval(()=>{if(!$('player').classList.contains('on')||document.hidden){ambStop();return}ambDraw()},300);else if(V.paused)ambStop()}
 ['playing','pause','seeked','loadeddata','ended'].forEach(ev=>V.addEventListener(ev,ambSync));
 // ---------- cadangkan & pulihkan ----------
@@ -3620,13 +3621,15 @@ Object.defineProperty(V,'requestVideoFrameCallback',{configurable:true,get(){ret
 const atD=G('audioTracks');Object.defineProperty(V,'audioTracks',{configurable:true,get(){return nvA?nvAudList():atD.get?.call(V)}});
 new MutationObserver(()=>{if(nvA)nvFilter()}).observe(V,{attributes:true,attributeFilter:['style']});
 const kick=()=>{if(!nvA||nvRaf)return;nvRaf=requestAnimationFrame(()=>{nvRaf=0;nvRect()})};
-$('player').addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);try{new ResizeObserver(kick).observe($('vbox'))}catch(x){}
+$('player').addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);try{visualViewport.addEventListener('resize',kick);visualViewport.addEventListener('scroll',kick)}catch(x){}try{new ResizeObserver(kick).observe($('vbox'))}catch(x){}
 new MutationObserver(kick).observe($('player'),{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',kick)}
 function nvAudList(){const L=NVS.aud.map((a,i)=>{const o={label:a.l,language:a.lang};Object.defineProperty(o,'enabled',{get(){return!!NVS.aud[i]?.on},set(v){if(v){NVS.aud.forEach((x,j)=>x.on=j===i);natPost({t:'nv',k:'aud',i})}}});return o});return L}
 function nvVol(){natPost({t:'nv',k:'vol',v:NVS.vol,m:NVS.mu});nvFire('volumechange')}
 function nvFilter(){natPost({t:'nv',k:'filter',f:V.style.filter||''})}
 function nvRect(){if(!nvA)return;const P=$('player'),b=$('vbox').getBoundingClientRect(),vis=P.classList.contains('on')&&!P.classList.contains('ytm'),
-o={t:'nv',k:'rect',x:+b.left.toFixed(1),y:+b.top.toFixed(1),w:+b.width.toFixed(1),h:+b.height.toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);if(k===nvRectK)return;nvRectK=k;natPost(o)}
+vv=globalThis.visualViewport,z=vv&&vv.scale>0?vv.scale:1,ox=vv?vv.offsetLeft:0,oy=vv?vv.offsetTop:0,
+// WebView yang memperkecil/memperbesar halaman (skala layar != 1): kotak video ikut ukuran yang benar-benar digambar, bukan ukuran CSS
+o={t:'nv',k:'rect',x:+((b.left-ox)*z).toFixed(1),y:+((b.top-oy)*z).toFixed(1),w:+(b.width*z).toFixed(1),h:+(b.height*z).toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);if(k===nvRectK)return;nvRectK=k;natPost(o)}
 function nvLoad(e){nvHook();nvA=true;nvE=e;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
 Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0,h:0,k:-1,tf:0,df:0,aud:[],seeking:false,wsk:false,meta:false});
 nvScroll(1);document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
