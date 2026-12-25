@@ -68,12 +68,11 @@ test('laporan bug menyebut mesin yang dipakai', () => {
 test('gambar utuh diperkecil di aplikasi: service worker minta img:1, halaman meneruskan ke mesin, cadangan jalur biasa', () => {
   const sw = read('sw.js');
   assert.match(sw, /if \(img && !th\) \{/);
-  assert.match(sw, /awkAsk\(c, \{ id, img: 1 \}\)/);
-  assert.match(sw, /if \(d\.img && d\.buf && d\.buf\.byteLength\)/);
+    assert.match(sw, /if \(d\.img && d\.buf && d\.buf\.byteLength\)/);
   assert.match(h, /if\(d\.img\)\{if\(natTgUse\(d\.id\)&&\(NATV\?\.code\|\|0\)>=18/);
   assert.match(h, /p\.postMessage\(\{ok:true,img:0,buf:new ArrayBuffer\(0\),size:0\}\)/);
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
-  assert.match(tg, /IMG_MAX = 1280/); assert.match(tg, /else if \(img\) image\(g\)/); assert.match(tg, /bm\.hasAlpha\(\)/);
+  assert.match(tg, /IMG_MAX = 2048/); assert.match(tg, /else if \(img\) image\(g, w\)/); assert.match(tg, /bm\.hasAlpha\(\)/);
   assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /m\.optInt\("img"\) == 1/);
   assert.match(h, /function memText\(\)/);
 });
@@ -105,4 +104,13 @@ test('3.2: pratinjau adegan saat geser bilah waktu & Android TV', () => {
   assert.match(mf, /LEANBACK_LAUNCHER/); assert.match(mf, /android:banner="@drawable\/banner"/); assert.match(mf, /touchscreen" android:required="false"/);
   assert.match(read('android/app/src/main/java/com/anidrive/app/Web.java'), /AniDriveTV/);
   assert.match(h, /function tvNav\(e\)/);
+});
+
+test('sampul kartu diminta seukuran kartu, bilah atas judul tembus pandang, banner Klip tanpa gelap tebal', () => {
+  assert.match(h, /function cardImg\(u\)/); assert.match(h, /imgTag\(cardImg\(posterSrc\(s\)\)/);
+  const sw = read('sw.js');
+  assert.match(sw, /'\?z=1' \+ \(w \? '&w=' \+ w : ''\)/); assert.match(sw, /awkAsk\(c, \{ id, img: 1, w \}\)/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Tg.kt'), /if \(w in 64\.\.IMG_MAX\)/);
+  assert.match(h, /\.dtop::before\{background:color-mix\(in srgb,var\(--bg\) 62%,transparent\)!important\}/);
+  assert.match(h, /\.kp::after\{[^}]*#000000b3 0,#00000073 40%,#0000 70%/);
 });
