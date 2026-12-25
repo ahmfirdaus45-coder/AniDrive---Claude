@@ -89,7 +89,12 @@ test('cache video 3 GB di HP (bisa dikosongkan) dan baca duluan episode berikutn
 test('gulir lancar: tanpa animasi filter tanpa henti & kilau memuat; kartu aplikasi selalu digambar; cache video terhitung', () => {
   // animasi & efek kembali (Iyos 25 Des: "Semuanya, animasi dan efek"), dijeda hanya selama digulir
   assert.doesNotMatch(h, /\.logo b,\.dots button\.on::before,\.card \.nb,\.pbar i,[^{]*\{animation:none!important\}/);
-  assert.match(h, /html\.scr :is\([^)]*\.card \.nb[^)]*\)\{animation-play-state:paused!important\}/);
+  assert.match(h, /html\.scr :is\(\.tabs button\.on svg,[^)]*\.kbg i[^)]*\)\{animation-play-state:paused!important\}html\.scr :is\(\.dots button\.on::before,\.logo b::after\)\{animation-play-state:paused!important\}/);
+  // yang menggambar ulang tiap frame tetap tanpa animasi: kilau memuat, filter hue-rotate (logo pakai silang-pudar opacity)
+  assert.doesNotMatch(h, /animation:shim 1\.2s linear infinite\}\s*\/\* tanpa/);
+  assert.match(h, /\.eps \.th:has\(>img:not\(\.ok\)\)\{background:linear-gradient\([^)]*\) 0 0\/300% 100%\}/);
+  assert.doesNotMatch(h, /animation:wH|wH 7s/);
+  assert.match(h, /\.logo b::after\{content:'Drive';[^}]*opacity:0;will-change:opacity;animation:lgX 7s ease-in-out infinite alternate/);
   assert.match(h, /if\(!t\)H\.classList\.add\('scr'\);clearTimeout\(t\);t=setTimeout\(\(\)=>\{t=0;H\.classList\.remove\('scr'\)\},250\)/);
   assert.match(h, /html\.nat :is\(\.rail>\.card,\.grid>\.card,\.eps>li\)\{content-visibility:visible!important\}/);
   assert.match(h, /Cache video · \$\{fmtB\(tv\)\} \(maks 3 GB\)/);

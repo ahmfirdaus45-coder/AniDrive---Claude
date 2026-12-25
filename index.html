@@ -65,7 +65,7 @@ body{position:relative}html:not(.light) body{background:linear-gradient(180deg,#
 .fs{border:1.5px solid #ffffff38}.fin .b{border-radius:5px!important}.fin .b.p{background:#fff;color:#111}.fin .meta span+span::before{content:"\2022";margin-right:10px;color:#ffffff80}.alsc{color:#ffd166;font-weight:700}.gnr{text-align:center;color:var(--mute);font-size:12.5px;margin:-8px 0 12px}.fin .meta{gap:10px}
 .ccard{flex:none;width:clamp(118px,29vw,170px);scroll-snap-align:start}.cc{display:block;width:100%;padding:0;text-align:left}.cc .im{position:relative;display:block;aspect-ratio:2/3;border-radius:6px 6px 0 0;overflow:hidden;background:var(--card)}.cc .im img{width:100%;height:100%;object-fit:cover;display:block}
 .cc .pc{position:absolute;left:8px;bottom:12px;width:34px;height:34px;border-radius:50%;border:1.5px solid #fff;background:#0009;display:grid;place-items:center}.cc .pc svg{width:17px;height:17px;fill:#fff;margin-left:2px}
-.card .im:has(>img:not(.ok)),.cc .im:has(>img:not(.ok)),.eps .th:has(>img:not(.ok)){background:linear-gradient(100deg,#ffffff0c 30%,#ffffff1e 50%,#ffffff0c 70%) 0 0/300% 100%;animation:shim 1.2s linear infinite}
+.card .im:has(>img:not(.ok)),.cc .im:has(>img:not(.ok)),.eps .th:has(>img:not(.ok)){background:linear-gradient(100deg,#ffffff0c 30%,#ffffff1e 50%,#ffffff0c 70%) 0 0/300% 100%}/* tanpa animasi kilau: kilau background-position menggambar ulang tiap kartu yang sampulnya belum datang di setiap frame (uji gulir HP tiruan: 173 -> 114 frame/3 dtk) */
 /* Kartu & baris episode di luar layar tidak digambar (beranda bisa berisi ratusan kartu). Tanpa ini kilau "memuat" di tiap kartu
    yang gambarnya belum dimuat terus berjalan di luar layar dan membuat HP sibuk terus, jadi geser terasa patah-patah.
    Tinggi kartu = tinggi gambarnya (judul menimpa gambar), jadi aspect-ratio menjaga ukuran kartu yang sedang dilewati tetap pas. */
@@ -527,7 +527,7 @@ html.tv :focus-visible,html.tv :focus{outline:3px solid #fff!important;outline-o
 .pkv.img img{display:block}.pkv span{font:600 13px/1 system-ui,sans-serif;color:#fff;background:#000b;border-radius:6px;padding:4px 8px}
 /* Animasi warna & kilau tetap ada (Iyos 25 Des: "semuanya, animasi dan efek"), tapi berhenti sejenak selama layar
    digulir (html.scr), karena filter warna yang berjalan membuat halaman digambar ulang tiap frame saat digeser. */
-html.scr :is(.logo b,.tabs button.on svg,.dots button.on::before,.card .nb,.pbar i,.card .im,.cc .im,.eps .th,.lsk-h,.lsk-l,.lsk-r i,.kbg i,.fs .fimg img){animation-play-state:paused!important}
+html.scr :is(.tabs button.on svg,.lsk-h,.lsk-l,.lsk-r i,.kbg i,.fs .fimg img){animation-play-state:paused!important}html.scr :is(.dots button.on::before,.logo b::after){animation-play-state:paused!important}
 /* aplikasi: semua kartu & episode selalu digambar (katalog kecil); content-visibility membuat kartu kosong saat digeser cepat */
 html.nat :is(.rail>.card,.grid>.card,.eps>li){content-visibility:visible!important}
 .stl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0 14px}.stl span{display:inline-flex;align-items:center;gap:6px}.stl i{display:inline-block;width:10px;height:10px}
@@ -892,19 +892,19 @@ html.light :is(.pgx,.pgbx){box-shadow:var(--sh)}.pgx,.pgbx{animation:upIn .45s c
 @media(prefers-reduced-motion:no-preference){
 /* hue-rotate dikerjakan GPU (utas gambar), jadi tidak menyita prosesor: merah -> merah muda -> ungu -> biru -> balik lagi */
 @keyframes wH{from{filter:hue-rotate(0)}to{filter:hue-rotate(-145deg)}}
-.logo b{background:linear-gradient(90deg,#ff5a4e,#ff5f8a 55%,#ff6fc0);-webkit-background-clip:text;background-clip:text;color:transparent;animation:wH 7s ease-in-out infinite alternate}
-.tabs button.on svg{color:#ff5a4e;animation:tabPop .42s cubic-bezier(.34,1.6,.5,1),wH 7s ease-in-out infinite alternate}
-.dots button.on::before,.card .nb{background:#ff5a4e;animation:wH 7s ease-in-out infinite alternate}
-.pbar i{background:linear-gradient(90deg,#ff5a4e,#ff6fc0);animation:wH 7s ease-in-out infinite alternate}
+.logo b{position:relative;background:linear-gradient(90deg,#ff5a4e,#ff5f8a 55%,#ff6fc0);-webkit-background-clip:text;background-clip:text;color:transparent}.logo b::after{content:'Drive';position:absolute;inset:0;background:linear-gradient(90deg,#b46bff,#7d8bff 55%,#5fb4ff);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;will-change:opacity;animation:lgX 7s ease-in-out infinite alternate;pointer-events:none}@keyframes lgX{to{opacity:1}}/* warna logo berganti lewat silang-pudar opacity (dikerjakan GPU), bukan filter hue-rotate yang menggambar ulang bilah atas tiap frame */
+.tabs button.on svg{color:#ff5a4e;animation:tabPop .42s cubic-bezier(.34,1.6,.5,1)}
+.dots button.on::before,.card .nb{background:#ff5a4e}
+.pbar i{background:linear-gradient(90deg,#ff5a4e,#ff6fc0)}/* lencana Baru, titik banner & bilah progres tanpa animasi warna: puluhan filter yang berganti tiap frame membuat gulir patah (uji HP tiruan) */
 }
 /* HP dimiringkan: video di kiri, judul dan tombol di kanan. Tanpa ini tombolnya jatuh di bawah layar. */
 @media (max-height:520px) and (orientation:landscape){.cl.ctr:not(.csh){max-width:none}.cl.ctr:not(.csh) .ckd .cht b{-webkit-line-clamp:1}.cl.ctr:not(.csh){--lt:calc(env(safe-area-inset-top,0px) + 14px);--lw:min(54cqw,calc((100cqh - 112px)*1.7778));--lx:calc(var(--lw) + 32px)}
 .cl.ctr:not(.csh) .ybox{left:16px;right:auto;top:var(--lt);width:var(--lw)}.cl.ctr:not(.csh) .ckd{left:var(--lx);right:16px;top:var(--lt)}
 .cl.ctr:not(.csh) .cinfo{left:var(--lx);right:16px;top:calc(var(--lt) + 78px);bottom:92px;overflow:hidden}.cl.ctr:not(.csh) .cside{right:16px;top:calc(var(--lt) + 93px)}}
 /* Pemutar menutupi seluruh layar: hiasan di belakangnya berhenti, tenaganya untuk video */
-body:has(>#player.on) :is(.logo b,.tabs button.on svg,.dots button.on::before,.card .nb,.pbar i,.kbg i){animation-play-state:paused}
+body:has(>#player.on) .logo b::after,body:has(>#player.on) :is(.tabs button.on svg,.dots button.on::before,.card .nb,.pbar i,.kbg i){animation-play-state:paused}
 /* Mode ringan (otomatis saat HP keteteran, lihat rgSet) */
-.ringan :is(.logo b,.tabs button.on svg,.dots button.on::before,.card .nb,.pbar i,.mpbi,.mpctl .big::before){animation:none!important}
+.ringan .logo b::after,.ringan :is(.tabs button.on svg,.dots button.on::before,.card .nb,.pbar i,.mpbi,.mpctl .big::before){animation:none!important}
 .ringan .kbg{display:none}.ringan :is(.dbk,.fin .b,.aplay,.rnav){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .ringan .cl.ctr .cpo{filter:brightness(.35);transform:none}.ringan :is(.card .im,.cc .im,.ybox){box-shadow:none}
 </style>
