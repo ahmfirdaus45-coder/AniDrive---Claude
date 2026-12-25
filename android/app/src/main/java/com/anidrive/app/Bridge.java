@@ -58,7 +58,8 @@ final class Bridge {
             case "cfg": Tg.configure(m.optInt("apiId"), m.optString("apiHash"), m.optString("ch"), m.optBoolean("on", true)); break;
             case "map": { JSONObject o = m.optJSONObject("m"); if (o != null) Tg.setMap(o); break; }
             case "out": Tg.logOut(); break;
-            case "st": Web.call("tgSt", new JSONObject().put("st", Tg.status()).toString()); break;
+            case "st": Web.call("tgSt", Tg.info().toString()); break;
+            case "tap": Tg.tap(m.optString("id"), m.optBoolean("on", true)); break;
             default: break;
         }
     }

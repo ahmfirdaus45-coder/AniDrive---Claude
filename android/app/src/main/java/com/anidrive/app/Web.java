@@ -259,6 +259,23 @@ public final class Web {
         });
     }
 
+    /**
+     * Salinan byte video MKV yang diambil mesin Telegram asli untuk ExoPlayer, supaya halaman bisa memindai subtitel
+     * bawaannya: kepala 16 byte (minus nomor aliran, jenis 3, posisi byte), 2 byte panjang id file, id file, lalu isinya.
+     * Nomor negatif: halaman lama tidak pernah mengira ini jawaban permintaannya.
+     */
+    static void tap(int pid, String id, long off, byte[] body) {
+        if (!biner) return;
+        byte[] ib = id.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        main.post(() -> {
+            JavaScriptReplyProxy r = back;
+            if (r == null || view == null) return;
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(18 + ib.length + body.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            b.putInt(-pid).putInt(3).putDouble(off).putShort((short) ib.length).put(ib).put(body);
+            try { r.postMessage(b.array()); } catch (Exception e) { Log.w(TAG, "salinan biner gagal", e); }
+        });
+    }
+
     static void cb(int id, JSONObject o) {
         call("cb", id + "," + o.toString());
     }

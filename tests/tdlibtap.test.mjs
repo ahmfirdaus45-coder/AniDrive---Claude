@@ -1,0 +1,66 @@
+// 3.1: ExoPlayer mengambil MKV langsung dari mesin Telegram asli; salinan bytenya dioper ke halaman (natTap) dan dipindai
+// pemindai yang sama dengan service worker, supaya subtitel bawaan tetap terbaca. MKV tanpa trek teks: operan dihentikan.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { html, read } from './_util.mjs';
+
+const h = html();
+const code = h.slice(h.indexOf('const TAPS=new Map()'), h.indexOf('function tapNeed(')) + h.slice(h.indexOf('function tapNeed('), h.indexOf('\n', h.indexOf('function tapNeed(')));
+const G = { TextDecoder, Uint8Array, Set, Map, Math };
+G.self = G;
+new Function('self', read('mkvsub.js'))(G);
+
+function env(MK, mkMeta = {}) {
+  const posts = [], msgs = [];
+  const w = { MkvSub: G.MkvSub };
+  const api = new Function('window', 'MkvSub', 'MK', 'mkMeta', 'natPost', 'mkMsg', 'document', code + ';return {natTap,get bytes(){return tapBytes}}')(
+    w, G.MkvSub, MK, mkMeta, o => posts.push(o), d => msgs.push(d), {});
+  return { api, posts, msgs };
+}
+// pesan biner dari aplikasi tanpa kepala 16 byte: 2 byte panjang id, id, isi
+const pack = (id, b) => { const ib = Buffer.from(id); const u = new Uint8Array(2 + ib.length + b.length); u[0] = ib.length & 255; u[1] = ib.length >> 8; u.set(ib, 2); u.set(b, 2 + ib.length); return u; };
+
+let mkvSrt = null, mkvBare = null;
+try {
+  const d = mkdtempSync(join(tmpdir(), 'tap-'));
+  writeFileSync(join(d, 's.srt'), '1\n00:00:00,500 --> 00:00:01,500\nHalo dari TDLib\n\n2\n00:00:02,000 --> 00:00:03,000\nBaris kedua\n');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=blue:s=64x36:d=4', '-i', join(d, 's.srt'), '-c:v', 'mpeg4', '-c:s', 'srt', '-metadata:s:s:0', 'language=ind', join(d, 'a.mkv')]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=blue:s=64x36:d=2', '-c:v', 'mpeg4', join(d, 'b.mkv')]);
+  mkvSrt = new Uint8Array(readFileSync(join(d, 'a.mkv'))); mkvBare = new Uint8Array(readFileSync(join(d, 'b.mkv')));
+} catch (e) {}
+
+test('salinan byte dari mesin Telegram asli: trek & baris subtitel bawaan terbaca seperti di service worker', { skip: !mkvSrt && 'ffmpeg tak ada' }, () => {
+  const t = env({ id: 'awk_a', meta: null });
+  for (let i = 0; i < mkvSrt.length; i += 700) t.api.natTap(5, i, pack('awk_a', mkvSrt.subarray(i, i + 700)));
+  const head = t.msgs.find(m => m.type === 'mkvhead');
+  assert.ok(head && head.meta.tr.some(x => x.t === 'srt' && x.l === 'ind'));
+  const ev = t.msgs.filter(m => m.type === 'mkvsub').flatMap(m => m.ev).map(x => x.x);
+  assert.deepEqual(ev, ['Halo dari TDLib', 'Baris kedua']);
+  assert.equal(t.api.bytes, mkvSrt.length);
+  assert.ok(!t.posts.some(p => p.on === false), 'ada trek teks: tetap dioper');
+});
+
+test('aliran yang tidak menyambung / dari tengah tanpa info trek dilewati; video lain minta berhenti dioper', { skip: !mkvSrt && 'ffmpeg tak ada' }, () => {
+  const t = env({ id: 'awk_a', meta: null });
+  t.api.natTap(6, 5000, pack('awk_a', mkvSrt.subarray(5000, 6000)));
+  assert.equal(t.msgs.length, 0);
+  t.api.natTap(7, 0, pack('awk_lain', mkvSrt.subarray(0, 100)));
+  assert.deepEqual(t.posts, [{ t: 'tg', k: 'tap', id: 'awk_lain', on: false }]);
+});
+
+test('MKV tanpa trek teks: aplikasi diminta berhenti mengoper byte', { skip: !mkvBare && 'ffmpeg tak ada' }, () => {
+  const t = env({ id: 'awk_b', meta: null });
+  t.api.natTap(8, 0, pack('awk_b', mkvBare));
+  assert.ok(t.posts.some(p => p.k === 'tap' && p.id === 'awk_b' && p.on === false));
+});
+
+test('laporan bug menyebut mesin yang dipakai', () => {
+  assert.match(h, /function engText\(\)/);
+  assert.match(h, /TDLib langsung \$\{I\.np\?\?'-'\} aliran/);
+  assert.match(h, /natOn\(\)\?engText\(\):'Mesin: browser/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /case "st": Web\.call\("tgSt", Tg\.info\(\)\.toString\(\)\)/);
+});
