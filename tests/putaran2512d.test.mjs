@@ -54,6 +54,7 @@ test('panel bawah tertutup: bayangannya ikut di luar layar', () => {
   assert.ok(sh && 64 >= Math.abs(+sh[1]) + +sh[2], 'bayangan masih bisa terlihat');
 });
 
-test('ambient tidak jalan selama ExoPlayer memutar', () => {
-  assert.match(H, /function ambSync\(\)\{const P=\$\('player'\),ok=ambOn&&!ambBad&&!nvA&&/);
+test('ambient ExoPlayer hanya saat tegak (Iyos 25 Des: mode ambient hilang), diminta paling sering tiap 0,9 dtk', () => {
+  assert.match(H, /function ambSync\(\)\{const P=\$\('player'\),ok=ambOn&&!ambBad&&\(!nvA\|\|!P\.classList\.contains\('land'\)\)&&/);
+  assert.match(H, /ambDraw\(\)\},nvA\?900:300\)/);
 });

@@ -2,6 +2,7 @@ package com.anidrive.app
 
 import android.app.PictureInPictureParams
 import android.graphics.Bitmap
+import android.media.audiofx.LoudnessEnhancer
 import android.os.SystemClock
 import android.graphics.Color
 import android.graphics.ColorMatrix
@@ -56,6 +57,9 @@ import java.nio.ByteBuffer
 @UnstableApi
 object Nv {
     private const val TAG = "AniNv"
+    /** penguat suara (mB): 5.1/7.1 yang diturunkan Android ke stereo +9 dB, stereo +3 dB */
+    private const val LOUD_MULTI = 900
+    private const val LOUD_STEREO = 300
     private val h = Handler(Looper.getMainLooper())
     private var act: MainActivity? = null
     private var root: FrameLayout? = null
@@ -118,6 +122,8 @@ object Nv {
         if (act !== a) return
         stop(false)
         ses?.release(); ses = null
+        try { loud?.release() } catch (e: Exception) {}
+        loud = null; loudSes = 0; loudCh = -1
         ass?.release(); ass = null
         player?.release(); player = null
         (box?.parent as? FrameLayout)?.removeView(box)
@@ -142,8 +148,9 @@ object Nv {
             .setHandleAudioBecomingNoisy(true)
             // penyangga di memori dibatasi 96 MB (dulu 192 MB dan boleh lebih): mesin Telegram asli sudah menyimpan 48 MB
             // di depan posisi tonton di penyimpanan HP. Memori aplikasi yang besar ikut membuat Android mematikan mesin tampilan.
-            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 180_000, 1_000, 2_000)
-                .setTargetBufferBytes(96 shl 20).setPrioritizeTimeOverSizeThresholds(false)
+            // minimal 60 dtk di depan selalu diisi (dulu 30 dtk, berhenti di 96 MB); maks. 128 MB di memori
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(60_000, 180_000, 1_000, 2_000)
+                .setTargetBufferBytes(128 shl 20).setPrioritizeTimeOverSizeThresholds(true)
                 .setBackBuffer(30_000, true).build())
             .build()
         subs?.withAssSupport(handler)
@@ -166,7 +173,8 @@ object Nv {
                 vw = v.width; vh = v.height; par = if (v.pixelWidthHeightRatio > 0) v.pixelWidthHeightRatio else 1f
                 layout(); pipParams(); report(true)
             }
-            override fun onTracksChanged(t: Tracks) { applySub(); sendTracks(t) }
+            override fun onTracksChanged(t: Tracks) { applySub(); sendTracks(t); boost(t) }
+            override fun onAudioSessionIdChanged(id: Int) { boost(p.currentTracks) }
             override fun onCues(g: androidx.media3.common.text.CueGroup) { subs?.setCues(g.cues) }
             override fun onPlayerError(e: PlaybackException) { failed(e) }
         })
@@ -174,6 +182,31 @@ object Nv {
         ass = handler
         player = p
         return p
+    }
+
+    private var loud: LoudnessEnhancer? = null
+    private var loudSes = 0
+    private var loudCh = -1
+
+    /**
+     * Suara lebih keras (laporan Iyos 25 Des: "pelan banget padahal udah di full"). Audio 5.1/7.1 diturunkan Android ke
+     * 2 kanal dengan dinormalkan, jadi dialog jauh lebih pelan daripada di pemutar web; stereo juga sedikit dinaikkan.
+     * LoudnessEnhancer punya pembatas sendiri, jadi suara tidak pecah. Gagal dibuat = suara apa adanya.
+     */
+    private fun boost(t: Tracks) {
+        val p = player ?: return
+        var ch = 0
+        for (g in t.groups) if (g.type == C.TRACK_TYPE_AUDIO && g.isSelected)
+            for (i in 0 until g.length) if (g.isTrackSelected(i)) ch = g.getTrackFormat(i).channelCount
+        val sid = p.audioSessionId
+        if (sid == C.AUDIO_SESSION_ID_UNSET || ch <= 0) return
+        if (loud != null && loudSes == sid && loudCh == ch) return
+        try {
+            if (loud == null || loudSes != sid) { loud?.release(); loud = LoudnessEnhancer(sid); loudSes = sid }
+            loud?.setTargetGain(if (ch > 2) LOUD_MULTI else LOUD_STEREO)
+            loud?.enabled = true
+            loudCh = ch
+        } catch (e: Exception) { Log.w(TAG, "penguat suara", e); try { loud?.release() } catch (x: Exception) {}; loud = null; loudSes = 0 }
     }
 
     // ---------------- perintah dari halaman ----------------

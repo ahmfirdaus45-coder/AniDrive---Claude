@@ -41,7 +41,8 @@ test('nvLoad/nvOff memakai nvScroll; buka episode & layar penuh mengembalikan #p
   assert.match(H, /function goFull\(\)\{setTimeout\(applySubSt,50\);\$\('player'\)\.scrollTop=0;\$\('pinfo'\)\.scrollTop=0;/);
 });
 
-test('nvon: cahaya ambient #amb2 tidak tampil (dulu jadi pita buram di belakang judul di bawah video)', () => {
-  assert.match(css, /html\.nvon \.player canvas\.amb2\{display:none!important\}/);
-  assert.doesNotMatch(css, /html\.nvon canvas\.amb2\{[^}]*mask-image/);
+test('nvon: cahaya ambient #amb2 kembali, tapi kotak video bening dan tepinya pudar (dulu pita buram bertepi tajam)', () => {
+  assert.doesNotMatch(css, /html\.nvon \.player canvas\.amb2\{display:none!important\}/);
+  assert.match(css, /html\.nvon \.player canvas\.amb2\{-webkit-mask-image:linear-gradient\(to bottom,#0000 0,#0000 var\(--vbb,56vw\),#000 calc\(var\(--vbb,56vw\) \+ 56px\)/);
+  assert.match(H, /P\.style\.setProperty\('--vbb'/);
 });

@@ -87,7 +87,15 @@ test('cache video 3 GB di HP (bisa dikosongkan) dan baca duluan episode berikutn
 });
 
 test('gulir lancar: tanpa animasi filter tanpa henti & kilau memuat; kartu aplikasi selalu digambar; cache video terhitung', () => {
-  assert.match(h, /\.logo b,\.dots button\.on::before,\.card \.nb,\.pbar i,[^{]*\{animation:none!important\}/);
+  // animasi & efek kembali (Iyos 25 Des: "Semuanya, animasi dan efek"), dijeda hanya selama digulir
+  assert.doesNotMatch(h, /\.logo b,\.dots button\.on::before,\.card \.nb,\.pbar i,[^{]*\{animation:none!important\}/);
+  assert.match(h, /html\.scr :is\(\.tabs button\.on svg,[^)]*\.kbg i[^)]*\)\{animation-play-state:paused!important\}html\.scr :is\(\.dots button\.on::before,\.logo b::after\)\{animation-play-state:paused!important\}/);
+  // yang menggambar ulang tiap frame tetap tanpa animasi: kilau memuat, filter hue-rotate (logo pakai silang-pudar opacity)
+  assert.doesNotMatch(h, /animation:shim 1\.2s linear infinite\}\s*\/\* tanpa/);
+  assert.match(h, /\.eps \.th:has\(>img:not\(\.ok\)\)\{background:linear-gradient\([^)]*\) 0 0\/300% 100%\}/);
+  assert.doesNotMatch(h, /animation:wH|wH 7s/);
+  assert.match(h, /\.logo b::after\{content:'Drive';[^}]*opacity:0;will-change:opacity;animation:lgX 7s ease-in-out infinite alternate/);
+  assert.match(h, /if\(!t\)H\.classList\.add\('scr'\);clearTimeout\(t\);t=setTimeout\(\(\)=>\{t=0;H\.classList\.remove\('scr'\)\},250\)/);
   assert.match(h, /html\.nat :is\(\.rail>\.card,\.grid>\.card,\.eps>li\)\{content-visibility:visible!important\}/);
   assert.match(h, /Cache video · \$\{fmtB\(tv\)\} \(maks 3 GB\)/);
 });
@@ -123,4 +131,35 @@ test('mesin Telegram asli yang lambat/gagal dijeda, gambar di 3.1 lewat GramJS, 
   assert.match(read('sw.js'), /AWK_IMG_MAX = 2000/);
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
   assert.match(tg, /Semaphore\(2\)/); assert.match(tg, /if \(paramsSent === c\) return@withLock/); assert.match(tg, /Failed to read the file/);
+});
+
+test('3.3: jalur langsung mesin Telegram cepat menyerah (7 dtk potongan pertama, 20 dtk berikutnya) lalu jalur halaman', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /withTimeoutOrNull\(7_000\) \{ read\(g, start, firstEnd, 32\) \}/);
+  assert.match(tg, /withTimeoutOrNull\(20_000\) \{ read\(g, pos/);
+  assert.match(tg, /if \(e !is Gone\) \{ lastErr = e\.message \?: e\.toString\(\); fail\(src\) \}/);
+});
+
+test('3.3: potongan dibaca langsung dari file sementara TDLib, salinan untuk halaman menahan laju', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /direct\(c, f, off, want\)\?\.let \{ return it \}/); assert.match(tg, /RandomAccessFile\(path, "r"\)/);
+  assert.match(tg, /tee && Web\.tapPending\(\) > 6/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Web.java'), /static int tapPending\(\)/);
+});
+
+test('3.3: isi di depan posisi baca terus ditambah (tidak menunggu pemutar menyentuh ujung), penyangga ExoPlayer min 60 dtk', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /ahead\(c, f, off, have, prio\)/); assert.match(tg, /c\.downloadFile\(f\.id, prio, off \+ have, lim, false\)/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Nv.kt'), /setBufferDurationsMs\(60_000, 180_000, 1_000, 2_000\)/);
+});
+
+test('3.3: suara ExoPlayer dikuatkan (5.1 diturunkan ke stereo +9 dB, stereo +3 dB), dilepas saat pemutar dilepas', () => {
+  const nv = read('android/app/src/main/java/com/anidrive/app/Nv.kt');
+  assert.match(nv, /import android\.media\.audiofx\.LoudnessEnhancer/);
+  assert.match(nv, /LOUD_MULTI = 900/); assert.match(nv, /LOUD_STEREO = 300/);
+  assert.match(nv, /setTargetGain\(if \(ch > 2\) LOUD_MULTI else LOUD_STEREO\)/);
+  assert.match(nv, /if \(sid == C\.AUDIO_SESSION_ID_UNSET \|\| ch <= 0\) return/);
+  assert.match(nv, /sendTracks\(t\); boost\(t\)/);
+  assert.match(nv, /onAudioSessionIdChanged\(id: Int\) \{ boost\(p\.currentTracks\) \}/);
+  assert.match(nv, /try \{ loud\?\.release\(\) \} catch \(e: Exception\) \{\}\n        loud = null/);
 });
