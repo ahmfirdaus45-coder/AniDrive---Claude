@@ -101,7 +101,8 @@ final class Thumb {
         static final int BLK = 1 << 20;
         final String src;
         long size = -1;
-        final long deadline = System.currentTimeMillis() + 120_000;
+        /** batas waktu baca; Peek (retriever yang dipakai lama) memajukannya tiap permintaan */
+        volatile long deadline = System.currentTimeMillis() + 120_000;
         final Map<Long, byte[]> cache = new LinkedHashMap<Long, byte[]>(8, 0.75f, true) {
             @Override protected boolean removeEldestEntry(Map.Entry<Long, byte[]> e) { return size() > 8; }
         };

@@ -92,3 +92,17 @@ test('gulir lancar: tanpa animasi filter tanpa henti & kilau memuat; kartu aplik
   assert.match(h, /html\.nat :is\(\.rail>\.card,\.grid>\.card,\.eps>li\)\{content-visibility:visible!important\}/);
   assert.match(h, /Cache video · \$\{fmtB\(tv\)\} \(maks 3 GB\)/);
 });
+
+test('3.2: pratinjau adegan saat geser bilah waktu & Android TV', () => {
+  const pk = read('android/app/src/main/java/com/anidrive/app/Peek.java');
+  assert.match(pk, /getScaledFrameAtTime\(us, MediaMetadataRetriever\.OPTION_CLOSEST_SYNC, 320, 320\)/);
+  assert.match(pk, /SEQ\.get\(\) != n/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /case "peek": Peek\.ask/);
+  assert.match(h, /id="pkv" aria-hidden="true"><img id="pkvi"/);
+  assert.match(h, /pkvMove\(\);pkvAsk\(\+e\.target\.value\)/);
+  assert.match(h, /natAsk\(\{t:'peek',src:location\.origin\+dimg\(ep\),at:t\}/);
+  const mf = read('android/app/src/main/AndroidManifest.xml');
+  assert.match(mf, /LEANBACK_LAUNCHER/); assert.match(mf, /android:banner="@drawable\/banner"/); assert.match(mf, /touchscreen" android:required="false"/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Web.java'), /AniDriveTV/);
+  assert.match(h, /function tvNav\(e\)/);
+});

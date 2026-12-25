@@ -22,6 +22,8 @@ final class Bridge {
                 case "pe": Pump.onEnd(m.getInt("id"), m.optString("err")); break;
                 case "play": play(m); break;
                 case "bg": BgService.set(m.optString("k", "x"), m.optBoolean("on"), m.optString("text")); break;
+                case "peek": Peek.ask(m.getInt("cb"), m.getString("src"), m.optDouble("at", 0)); break;
+                case "peekx": Peek.close(); break;
                 case "thumb": Thumb.grab(m.getInt("cb"), m.getString("src"), m.optDouble("at", 0.3)); break;
                 case "upd": Updater.check(m.getInt("cb")); break;
                 case "inst": Updater.install(m.getInt("cb")); break;
