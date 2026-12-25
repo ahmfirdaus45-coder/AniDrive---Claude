@@ -520,6 +520,14 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .pspd{font-size:26px;font-weight:700;line-height:1.2}
 .pgsto{margin:4px 2px 0;font-size:13.5px;color:var(--mute)}.stbh{display:flex;justify-content:space-between;gap:10px;margin:0 14px}
 .stb{display:flex;height:6px;margin:8px 14px;border-radius:3px;overflow:hidden;background:#8884}.stb i{display:block;height:100%}.stb .a,.stl .a{background:var(--acc)}.stb .u,.stl .u{background:#7a7a7a}.stb .f,.stl .f{background:#c9c9c9}
+.stb .v,.stl .v{background:#4e9bff}
+/* Gulir patah-patah (Iyos 25 Des, rekaman layar: rak kosong sesaat saat digeser): animasi hue-rotate tanpa henti di logo,
+   ikon tab, lencana "Baru" di tiap kartu, titik slide, dan bilah progres memaksa halaman digambar ulang tiap frame (filter
+   tidak bisa dijalankan kartu grafis sendiri), begitu juga kilau gambar yang sedang dimuat. Semuanya diam sekarang. */
+.logo b,.dots button.on::before,.card .nb,.pbar i,.card .im:has(>img:not(.ok)),.cc .im:has(>img:not(.ok)),.eps .th:has(>img:not(.ok)),.lsk-h,.lsk-l,.lsk-r i{animation:none!important}
+.tabs button.on svg{animation:tabPop .42s cubic-bezier(.34,1.6,.5,1)!important}
+/* aplikasi: semua kartu & episode selalu digambar (katalog kecil); content-visibility membuat kartu kosong saat digeser cepat */
+html.nat :is(.rail>.card,.grid>.card,.eps>li){content-visibility:visible!important}
 .stl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0 14px}.stl span{display:inline-flex;align-items:center;gap:6px}.stl i{display:inline-block;width:10px;height:10px}
 .stats{background:var(--card);border-radius:12px;padding:14px}.st3{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st3 b{display:block;font-size:20px}.st3 small{color:var(--mute);font-size:12.5px}
 .sbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:86px;margin:14px 0 6px;align-items:end}.sb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.sb i{width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:var(--acc);opacity:.85}.sb small{font-size:11px;color:var(--mute)}.stop{margin:8px 0 0;font-size:13.5px;color:var(--mute)}.stop b{color:var(--ink)}
@@ -2482,10 +2490,12 @@ hc?`Prosesor: ${hc} inti${dm?' · RAM '+(dm>=8?'8 GB atau lebih':'±'+dm+' GB'):
 // versi Android/Windows & model yang sebenarnya (user agent Chrome sengaja menyamarkannya)
 async function pgDevHi(){if(pgHi||!navigator.userAgentData?.getHighEntropyValues)return;try{const h=await navigator.userAgentData.getHighEntropyValues(['platformVersion','model']),v=parseInt(h.platformVersion)||0,p=navigator.userAgentData.platform||'';
 pgHi={os:p==='Android'&&v?'Android '+v:p==='Windows'&&v?(v>=13?'Windows 11':'Windows 10'):p==='macOS'?'macOS':'',model:String(h.model||'').trim()};if(!pgHi.os)delete pgHi.os}catch(e){pgHi={}}const el=$('pgdev');if(el)el.innerHTML=pgDev()}
-async function pgSto(){const el=$('pgsto');if(!el)return;let est={},per=false;try{est=await navigator.storage.estimate()}catch(e){}try{per=await navigator.storage.persisted()}catch(e){}
+async function pgSto(){const el=$('pgsto');if(!el)return;let est={},per=false,tv=-1;try{est=await navigator.storage.estimate()}catch(e){}try{per=await navigator.storage.persisted()}catch(e){}
+// aplikasi 3.1+: cache video mesin Telegram asli disimpan aplikasi (bukan browser), dulu tidak terhitung di sini
+if(natTgCan()&&(NATV?.code||0)>=18)tv=await new Promise(r=>{const t=setTimeout(()=>r(-1),1500);natAsk({t:'tg',k:'csize'},o=>{clearTimeout(t);r(o?.size>=0?o.size:-1)})});
 const dl=Object.values(offl).reduce((a,b)=>a+b,0),use=est.usage||0,q=est.quota||0;if(!$('pgsto'))return;if(!q){el.innerHTML=`<div class="stbh"><span>Unduhan: ${fmtB(dl)}</span></div>`;return}const g=stoSeg(dl,use,q);
 el.innerHTML=`<div class="stbh"><span>Ruang penyimpanan AniDrive</span><span>${per?'Tersimpan permanen':'Bisa dihapus browser saat penuh'}</span></div><div class="stb" role="img" aria-label="Unduhan ${fmtB(dl)}, data aplikasi lain ${fmtB(use-Math.min(dl,use))}, kosong ${fmtB(q-use)}"><i class="a" style="width:${g.dl.toFixed(2)}%"></i><i class="u" style="width:${g.app.toFixed(2)}%"></i><i class="f" style="width:${g.free.toFixed(2)}%"></i></div>
-<div class="stl"><span><i class="a"></i>Unduhan · ${fmtB(dl)}</span><span><i class="u"></i>Cache app · ${fmtB(use-Math.min(dl,use))}</span><span><i class="f"></i>Kosong · ${fmtB(q-use)}</span></div>`}
+<div class="stl"><span><i class="a"></i>Unduhan · ${fmtB(dl)}</span><span><i class="u"></i>Cache app · ${fmtB(use-Math.min(dl,use))}</span>${tv>=0?`<span><i class="v"></i>Cache video · ${fmtB(tv)} (maks 3 GB)</span>`:''}<span><i class="f"></i>Kosong · ${fmtB(q-use)}</span></div>`}
 // notifikasi sistem hanya kalau AniDrive di latar belakang (saat terbuka, toast sudah cukup)
 async function sysNotify(title,body){if(!notifOn||!document.hidden||!('Notification'in window)||Notification.permission!=='granted')return;try{const r=await navigator.serviceWorker?.ready;if(r?.showNotification)await r.showNotification(title,{body,icon:'/ad-192.png?v=3',tag:'ad-dl',lang:'id'})}catch(e){}}
 async function pgNet(){const box=$('pgnetr'),btn=$('pgnet');if(btn.disabled)return;btn.disabled=true;box.hidden=false;const rows=[];

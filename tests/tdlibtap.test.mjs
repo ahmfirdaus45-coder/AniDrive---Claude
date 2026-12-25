@@ -86,3 +86,9 @@ test('cache video 3 GB di HP (bisa dikosongkan) dan baca duluan episode berikutn
   assert.match(h, /id="natcclr">Kosongkan</);
   assert.match(h, /if\(natTg&&!nvWarm&&o\.d>0&&o\.t>o\.d\*\.5\)/);
 });
+
+test('gulir lancar: tanpa animasi filter tanpa henti & kilau memuat; kartu aplikasi selalu digambar; cache video terhitung', () => {
+  assert.match(h, /\.logo b,\.dots button\.on::before,\.card \.nb,\.pbar i,[^{]*\{animation:none!important\}/);
+  assert.match(h, /html\.nat :is\(\.rail>\.card,\.grid>\.card,\.eps>li\)\{content-visibility:visible!important\}/);
+  assert.match(h, /Cache video · \$\{fmtB\(tv\)\} \(maks 3 GB\)/);
+});
