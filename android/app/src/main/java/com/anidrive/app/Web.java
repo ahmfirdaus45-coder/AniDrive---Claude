@@ -267,10 +267,14 @@ public final class Web {
      * bawaannya: kepala 16 byte (minus nomor aliran, jenis 3, posisi byte), 2 byte panjang id file, id file, lalu isinya.
      * Nomor negatif: halaman lama tidak pernah mengira ini jawaban permintaannya.
      */
+    private static final java.util.concurrent.atomic.AtomicInteger TAPQ = new java.util.concurrent.atomic.AtomicInteger();
+    static int tapPending() { return TAPQ.get(); }
     static void tap(int pid, String id, long off, byte[] body) {
         if (!biner) return;
         byte[] ib = id.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        TAPQ.incrementAndGet();
         main.post(() -> {
+            TAPQ.decrementAndGet();
             JavaScriptReplyProxy r = back;
             if (r == null || view == null) return;
             java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(18 + ib.length + body.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);

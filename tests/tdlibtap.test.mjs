@@ -124,3 +124,17 @@ test('mesin Telegram asli yang lambat/gagal dijeda, gambar di 3.1 lewat GramJS, 
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
   assert.match(tg, /Semaphore\(2\)/); assert.match(tg, /if \(paramsSent === c\) return@withLock/); assert.match(tg, /Failed to read the file/);
 });
+
+test('3.3: jalur langsung mesin Telegram cepat menyerah (7 dtk potongan pertama, 20 dtk berikutnya) lalu jalur halaman', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /withTimeoutOrNull\(7_000\) \{ read\(g, start, firstEnd, 32\) \}/);
+  assert.match(tg, /withTimeoutOrNull\(20_000\) \{ read\(g, pos/);
+  assert.match(tg, /if \(e !is Gone\) \{ lastErr = e\.message \?: e\.toString\(\); fail\(src\) \}/);
+});
+
+test('3.3: potongan dibaca langsung dari file sementara TDLib, salinan untuk halaman menahan laju', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /direct\(c, f, off, want\)\?\.let \{ return it \}/); assert.match(tg, /RandomAccessFile\(path, "r"\)/);
+  assert.match(tg, /tee && Web\.tapPending\(\) > 6/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Web.java'), /static int tapPending\(\)/);
+});

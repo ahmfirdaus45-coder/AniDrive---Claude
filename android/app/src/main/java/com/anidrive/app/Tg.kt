@@ -463,11 +463,28 @@ object Tg {
             withTimeoutOrNull(400) { upd.first { it == f.id } }
             if (SystemClock.elapsedRealtime() > until) throw IOException("Telegram tidak mengirim data")
         }
-        // "Failed to read the file" (laporan Iyos 25 Des): bagian itu hilang dari cache HP di tengah jalan; diunduh ulang sekali
+        // Dibaca langsung dari file sementara TDLib (byte di posisi yang sama dengan file aslinya). readFilePart sering
+        // menjawab "Failed to read the file" walau bagian itu sudah terunduh (laporan Iyos 25 Des).
+        direct(c, f, off, want)?.let { return it }
+        // cadangan: readFilePart, lalu bagian itu diunduh ulang sekali
         val r = c.readFilePart(f.id, off, want)
         if (r is TdlResult.Success && r.result.data.isNotEmpty()) return r.result.data
         c.downloadFile(f.id, prio, off, want, true)
         return c.readFilePart(f.id, off, want).ok().data
+    }
+
+    private suspend fun direct(c: TdlClient, f: F, off: Long, want: Long): ByteArray? {
+        return try {
+            var path = latest[f.id]?.local?.path ?: ""
+            if (path.isEmpty()) { val g = c.getFile(f.id); if (g is TdlResult.Success) { latest[f.id] = g.result; path = g.result.local.path } }
+            if (path.isEmpty()) return null
+            java.io.RandomAccessFile(path, "r").use { raf ->
+                if (raf.length() < off + want) return null
+                val b = ByteArray(want.toInt())
+                raf.seek(off); raf.readFully(b)
+                b
+            }
+        } catch (e: IOException) { null }
     }
 
     /**
@@ -607,7 +624,9 @@ object Tg {
             var head = false
             try {
                 val firstEnd = if (end >= 0) minOf(end, start + (256L shl 10) - 1) else start + (256L shl 10) - 1
-                val first = read(g, start, firstEnd, 32)
+                // potongan pertama maks. 7 detik: lebih lama -> jalur halaman (dulu sampai 90 detik, jadi "menyiapkan
+                // pemutaran" terasa macet; laporan Iyos 25 Des)
+                val first = withTimeoutOrNull(7_000) { read(g, start, firstEnd, 32) } ?: throw IOException("Telegram lambat mengirim potongan pertama")
                 val total = first.size
                 if (start >= total) { Pump.onHead(p.id, 416, total, null); Pump.onEnd(p.id, ""); return@launch }
                 head = true
@@ -617,9 +636,11 @@ object Tg {
                 var pos = start + first.buf.size
                 if (first.buf.isNotEmpty()) { Pump.offerRaw(p.id, first.buf); send(start, first.buf) }
                 while (pos <= last) {
-                    while (Pump.backlog(p.id) > 12) { if (!Pump.alive(p.id)) return@launch; delay(40) }
+                    // salinan untuk halaman yang belum terbaca ikut menahan laju (dulu menumpuk di memori aplikasi)
+                    while (Pump.backlog(p.id) > 12 || (tee && Web.tapPending() > 6)) { if (!Pump.alive(p.id)) return@launch; delay(40) }
                     if (!Pump.alive(p.id)) return@launch
-                    val r = read(g, pos, minOf(last, pos + PIECE - 1), 32)
+                    // potongan berikutnya maks. 20 detik; macet -> berhenti, pemutar menyambung lagi lewat jalur halaman
+                    val r = withTimeoutOrNull(20_000) { read(g, pos, minOf(last, pos + PIECE - 1), 32) } ?: throw IOException("Telegram berhenti mengirim data")
                     if (r.buf.isEmpty()) throw IOException("data kosong")
                     Pump.offerRaw(p.id, r.buf)
                     send(pos, r.buf)
@@ -628,8 +649,8 @@ object Tg {
                 Pump.onEnd(p.id, "")
             } catch (e: Throwable) {
                 Log.w(TAG, "pompa", e)
-                if (e !is Gone) lastErr = e.message ?: e.toString()
-                if (!head && e !is Gone) { nFall++; fail(src); Pump.viaPage(p, src, start, end) }
+                if (e !is Gone) { lastErr = e.message ?: e.toString(); fail(src) }
+                if (!head && e !is Gone) { nFall++; Pump.viaPage(p, src, start, end) }
                 else Pump.onEnd(p.id, e.message ?: e.toString())
             }
         }
