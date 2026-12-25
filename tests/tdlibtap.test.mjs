@@ -77,3 +77,12 @@ test('gambar utuh diperkecil di aplikasi: service worker minta img:1, halaman me
   assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /m\.optInt\("img"\) == 1/);
   assert.match(h, /function memText\(\)/);
 });
+
+test('cache video 3 GB di HP (bisa dikosongkan) dan baca duluan episode berikutnya', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /CACHE_MAX = 3L shl 30/); assert.match(tg, /fun cacheClear\(cb: Int\)/); assert.match(tg, /fun warm\(id: String\)/);
+  const br = read('android/app/src/main/java/com/anidrive/app/Bridge.java');
+  assert.match(br, /case "warm": Tg\.warm/); assert.match(br, /case "cclear": Tg\.cacheClear/);
+  assert.match(h, /id="natcclr">Kosongkan</);
+  assert.match(h, /if\(natTg&&!nvWarm&&o\.d>0&&o\.t>o\.d\*\.5\)/);
+});

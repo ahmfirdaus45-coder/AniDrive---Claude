@@ -3638,7 +3638,7 @@ if(natTgCan())setTimeout(()=>natPost({t:'tg',k:'st'}),1500);
 // (decoder HP + FFmpeg) yang digambar aplikasi di bawah halaman, subtitel ASS bawaan file oleh libass. Elemen <video>
 // (V) dibiarkan sebagai kotak, sifat-sifatnya (currentTime, paused, play(), ...) dibelokkan ke ExoPlayer selama nvA,
 // jadi kode pemutar yang lain tidak perlu tahu. Gagal -> nvFail memutar ulang lewat pemutar web di detik yang sama.
-const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='',nvShown=false;const nvBad=new Set();
+const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='',nvShown=false,nvWarm=0;const nvBad=new Set();
 const NVS={t:0,at:0,d:NaN,p:true,s:1,b:false,e:false,w:0,h:0,rate:1,vol:1,mu:false,k:0,tf:0,df:0,aud:[],seeking:false,meta:false};
 const nvCan=()=>nvOn&&natOn()&&(NATV?.code||0)>=NV_MIN;
 // aplikasi tertutup mendadak 2x berturut-turut saat ExoPlayer memutar: pemutar web dipakai lagi (sakelar di Pengaturan)
@@ -3677,7 +3677,7 @@ vv=globalThis.visualViewport,z=vv&&vv.scale>0?vv.scale:1,ox=vv?vv.offsetLeft:0,o
 // WebView yang memperkecil/memperbesar halaman (skala layar != 1): kotak video ikut ukuran yang benar-benar digambar, bukan ukuran CSS
 o={t:'nv',k:'rect',x:+((b.left-ox)*z).toFixed(1),y:+((b.top-oy)*z).toFixed(1),w:+(b.width*z).toFixed(1),h:+(b.height*z).toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);if(k===nvRectK)return;nvRectK=k;natPost(o)}
 // kotak video disembunyikan sampai video baru siap: TextureView masih menyimpan gambar terakhir video sebelumnya
-function nvLoad(e){nvHook();nvA=true;nvE=e;nvShown=false;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
+function nvLoad(e){nvHook();nvA=true;nvE=e;nvShown=false;nvWarm=0;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
 Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0,h:0,k:-1,tf:0,df:0,aud:[],seeking:false,wsk:false,meta:false});
 nvScroll(1);document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
 const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;if(mkv&&natTg)tapLoad().catch(()=>{});natPost({t:'tg',k:'tap',id:e.id,on:true});
@@ -3690,6 +3690,8 @@ function nvOff(){if(!nvA)return;nvA=false;nvShown=false;sv('lk2_nvrun',0);sv('lk
 // keadaan dari ExoPlayer (4x per detik): diubah jadi event <video> biasa
 function nvState(o){if(!nvA||!nvE||o.ep!==nvE.id)return;const was={...NVS},now=performance.now();
 if(!nvShown&&(o.s===3||o.e)){nvShown=true;nvRect()}
+// separuh episode: 4 MB pertama episode berikutnya disiapkan mesin Telegram asli (pindah episode langsung jalan)
+if(natTg&&!nvWarm&&o.d>0&&o.t>o.d*.5){nvWarm=1;const n=curS&&curE&&epNext(curS,curE);if(n&&!n.yt&&!n.aud)natPost({t:'tg',k:'warm',id:n.id})}
 const kc=o.k!==was.k&&was.k!==-1;if(kc)NVS.wsk=true;if(!NVS.seeking||kc)NVS.t=o.t;NVS.at=now;NVS.k=o.k;
 if(o.d>0&&!(NVS.d>0)){NVS.d=o.d;NVS.meta=true;NVS.w=o.w;NVS.h=o.h;nvFire('loadedmetadata');nvFire('durationchange');nvFire('loadeddata')}else if(o.d>0)NVS.d=o.d;
 if(o.w&&(o.w!==NVS.w||o.h!==NVS.h)){NVS.w=o.w;NVS.h=o.h;nvFire('resize')}
@@ -3743,8 +3745,11 @@ const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?.name||'audio'):''
 A.addEventListener('playing',()=>au(true));A.addEventListener('pause',()=>au(false));A.addEventListener('ended',()=>au(false))}
 function natDlHtml(){return natOn()?`${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh sendiri, dihapus sesudah ditonton',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}`:''}
 function natPrefsHtml(){return natOn()?`${natTgCan()?pgTg('pgtgnat',PI.gauge,'Mesin Telegram asli',natTgTxt(),natTgOn):''}${(NATV?.code||0)>=NV_MIN?pgTg('pgnv',PI.gauge,'Pemutar ExoPlayer','Gambar & suara video lewat ExoPlayer (tampilan pemutar tetap). Mati: pemutar web',nvOn):''}${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
+${natTgCan()&&(NATV?.code||0)>=18?`<div class="pr pri">${PI.gauge}<span class="tx"><b>Cache video</b><small id="natcsz" aria-live="polite">Bagian video yang sudah diambil disimpan di HP (maks 3 GB), jadi mundur & tonton ulang tak menunggu</small></span><button class="b pgout" id="natcclr">Kosongkan</button></div>`:''}
 <div class="pr pri">${PI.phone}<span class="tx"><b>Versi aplikasi ${esc(NATV?.name||'?')}</b><small id="natupd" aria-live="polite">Cek versi terbaru dari GitHub</small></span><button class="b pgout" id="natupdb">Cek update</button></div>`:''}
 function natPrefsBind(){if(!natOn()||!$('natupdb'))return;
+if($('natcclr')){const mb=o=>o?.size>=0?(o.size/1073741824>=1?(o.size/1073741824).toFixed(1)+' GB':Math.round(o.size/1048576)+' MB'):'?',show=o=>{const el=$('natcsz');if(el)el.textContent=`Terpakai ${mb(o)} dari 3 GB. Bagian video yang sudah diambil disimpan di HP, jadi mundur & tonton ulang tak menunggu`};
+natAsk({t:'tg',k:'csize'},show);$('natcclr').onclick=()=>{$('natcclr').disabled=true;natAsk({t:'tg',k:'cclear'},o=>{$('natcclr').disabled=false;show(o);toast('Cache video dikosongkan')})}}
 $('pgsdw').style.display=natSdOn?'':'none';$('pgsd').onclick=()=>{natSdOn=!natSdOn;sv('lk2_sdon',natSdOn);if(!natSdOn&&natSdNow)dlAbort(natSdNow);pgSet('pgsd',natSdOn);$('pgsdw').style.display=natSdOn?'':'none';toast(natSdOn?'Unduhan Pintar nyala':'Unduhan Pintar mati, unduhan otomatis dihapus');natSmartSoon()};
 $('pgsdw').onclick=()=>{natSdWifi=!natSdWifi;sv('lk2_sdwifi',natSdWifi);pgSet('pgsdw',natSdWifi);toast(natSdWifi?'Unduhan Pintar hanya lewat Wi-Fi':'Unduhan Pintar boleh pakai data seluler')};
 if($('pgnv'))$('pgnv').onclick=()=>{nvOn=!nvOn;sv('lk2_nv',nvOn);sv('lk2_nvuser',1);sv('lk2_nvauto',0);nvBad.clear();pgSet('pgnv',nvOn);toast(nvOn?'ExoPlayer jadi pemutar utama mulai video berikutnya':'Video berikutnya diputar pemutar web')};

@@ -339,14 +339,53 @@ object Tg {
         return false
     }
 
-    /** Cache di HP dibatasi: maks. 1/5 ruang kosong (0,5-4 GB), file yang tidak dibuka seminggu dibuang. */
+    /**
+     * Cache video di HP (bagian video yang sudah diambil mesin ini; mundur / lanjut tonton / tonton ulang tidak mengambil
+     * ulang dari Telegram): maks. 3 GB pilihan Iyos (25 Des), tidak lebih dari separuh ruang kosong; yang paling lama
+     * tidak dibuka dibuang lebih dulu, dan file yang 30 hari tidak dibuka.
+     */
+    private const val CACHE_MAX = 3L shl 30
     private fun tidy(c: TdlClient) {
         scope.launch {
             try {
                 val free = StatFs(app.cacheDir.path).availableBytes
-                val lim = (free / 5).coerceIn(512L shl 20, 4L shl 30)
-                c.optimizeStorage(lim, 7 * 86_400, -1, -1, arrayOf<FileType>(), LongArray(0), LongArray(0), false, 0)
+                val lim = minOf(CACHE_MAX, maxOf(256L shl 20, (free + used()) / 2))
+                c.optimizeStorage(lim, 30 * 86_400, -1, -1, arrayOf<FileType>(), LongArray(0), LongArray(0), false, 0)
             } catch (e: Throwable) { Log.w(TAG, "rapikan cache", e) }
+        }
+    }
+
+    private fun used(): Long = java.io.File(app.cacheDir, "td-files").walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    /** Pengaturan: ukuran cache video mesin ini (byte) lewat panggilan balik halaman. */
+    @JvmStatic fun cacheSize(cb: Int) {
+        scope.launch { val n = try { used() } catch (e: Throwable) { -1L }; Web.cb(cb, JSONObject().put("ok", true).put("size", n).put("max", CACHE_MAX)) }
+    }
+
+    /** Pengaturan: kosongkan cache video (file yang sedang diputar ikut dibuang; diambil ulang saat perlu). */
+    @JvmStatic fun cacheClear(cb: Int) {
+        scope.launch {
+            try {
+                val c = client
+                if (c != null) c.optimizeStorage(0, 0, 0, 0, arrayOf<FileType>(), LongArray(0), LongArray(0), false, 0)
+                else java.io.File(app.cacheDir, "td-files").walkBottomUp().filter { it.isFile }.forEach { it.delete() }
+                files.clear(); dls.clear()
+            } catch (e: Throwable) { Log.w(TAG, "kosongkan cache", e) }
+            cacheSize(cb)
+        }
+    }
+
+    /** Baca duluan 4 MB pertama episode berikutnya (prioritas rendah) selagi menonton: pindah episode langsung jalan. */
+    @JvmStatic fun warm(id: String) {
+        val g = if (ready) map[id]?.first else null
+        if (g == null || g.isEmpty()) return
+        scope.launch {
+            try {
+                val c = client ?: return@launch
+                val f = fileOf(c, g[0])
+                if (dls[f.id]?.off == 0L) return@launch
+                c.downloadFile(f.id, 2, 0, minOf(4L shl 20, f.size), false)
+            } catch (e: Throwable) { Log.w(TAG, "baca duluan", e) }
         }
     }
 
