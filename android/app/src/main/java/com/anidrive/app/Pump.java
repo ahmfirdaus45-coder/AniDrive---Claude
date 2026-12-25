@@ -41,13 +41,19 @@ public final class Pump {
     private Pump() { id = SEQ.getAndIncrement(); }
 
     /** end = byte terakhir yang diminta (inklusif), -1 = sampai akhir file. */
-    static Pump open(String src, long start, long end) {
+    static Pump open(String src, long start, long end) { return open(src, start, end, false); }
+
+    /**
+     * light = pembaca kecil (thumbnail, pratinjau adegan): mesin Telegram hanya mengunduh rentang yang diminta dengan
+     * prioritas rendah, bukan jendela 48 MB di depan seperti pemutar, supaya tidak merebut jatah unduhan video.
+     */
+    static Pump open(String src, long start, long end, boolean light) {
         Pump p = new Pump();
         ALL.put(p.id, p);
         long[] g = Tg.gOf(src);
         if (g != null) {
             p.nat = true;
-            Tg.pump(p, src, g, start, end);
+            Tg.pump(p, src, g, start, end, light);
             return p;
         }
         jsOpen(p, src, start, end);
@@ -58,12 +64,15 @@ public final class Pump {
     static void viaPage(Pump p, String src, long start, long end) {
         if (!ALL.containsKey(p.id)) return;
         p.nat = false;
-        jsOpen(p, src, start, end);
+        jsOpen(p, src, start, end, true);
     }
 
-    private static void jsOpen(Pump p, String src, long start, long end) {
+    private static void jsOpen(Pump p, String src, long start, long end) { jsOpen(p, src, start, end, false); }
+
+    /** nt = mesin Telegram asli baru gagal untuk aliran ini: halaman tidak bertanya lagi ke mesin yang sama. */
+    private static void jsOpen(Pump p, String src, long start, long end, boolean nt) {
         // halaman belum siap (baru dimulai ulang): langsung gagal supaya dicoba lagi, bukan menunggu sampai batas waktu
-        Web.js("window.__aniNat?(__aniNat.open(" + p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW + "," + (Web.biner ? 1 : 0) + "),1):0",
+        Web.js("window.__aniNat?(__aniNat.open(" + p.id + "," + Web.q(src) + "," + start + "," + end + "," + WINDOW + "," + (Web.biner ? 1 : 0) + "," + (nt ? 1 : 0) + "),1):0",
                 v -> { if (!"1".equals(v)) onEnd(p.id, "Halaman AniDrive belum siap"); });
     }
 
@@ -173,7 +182,11 @@ public final class Pump {
 
     /** Baca rentang [start, end] sampai habis (untuk blok kecil, misalnya thumbnail). */
     static byte[] readRange(String src, long start, long end, long timeoutMs) throws IOException {
-        Pump p = open(src, start, end);
+        return readRange(src, start, end, timeoutMs, false);
+    }
+
+    static byte[] readRange(String src, long start, long end, long timeoutMs, boolean light) throws IOException {
+        Pump p = open(src, start, end, light);
         try {
             p.awaitHead(timeoutMs);
             if (p.status >= 400) throw new IOException("HTTP " + p.status);

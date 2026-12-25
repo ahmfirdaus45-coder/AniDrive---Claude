@@ -115,7 +115,7 @@ final class Thumb {
             if (System.currentTimeMillis() > deadline) throw new IOException("waktu habis");
             long a = i * BLK, e = a + BLK - 1;
             if (size >= 0) e = Math.min(e, size - 1);
-            b = Pump.readRange(src, a, e, 60_000);
+            b = Pump.readRange(src, a, e, 60_000, true);
             cache.put(i, b);
             return b;
         }
@@ -142,7 +142,7 @@ final class Thumb {
         @Override
         public synchronized long getSize() throws IOException {
             if (size >= 0) return size;
-            Pump p = Pump.open(src, 0, BLK - 1);
+            Pump p = Pump.open(src, 0, BLK - 1, true);
             try {
                 p.awaitHead(60_000);
                 if (p.status >= 400) throw new IOException("HTTP " + p.status);
