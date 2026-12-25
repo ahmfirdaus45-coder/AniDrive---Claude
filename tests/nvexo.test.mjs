@@ -20,7 +20,7 @@ function env(over = {}) {
   const PV = {getVideoPlaybackQuality() { return {totalVideoFrames: 1}; }, requestVideoFrameCallback() {}};
   for (const k of ['videoWidth', 'videoHeight']) Object.defineProperty(PV, k, {get() { return 0; }, configurable: true});
   const cls = () => { const s = new Set(); return {add: c => s.add(c), remove: c => s.delete(c), contains: c => s.has(c)}; };
-  const els = {player: {classList: cls(), addEventListener() {}}, vbox: {classList: cls(), getBoundingClientRect: () => ({left: 0, top: 0, width: 360, height: 225})}, vcue: {innerHTML: ''}};
+  const els = {player: {classList: cls(), addEventListener() {}, scrollTop: 0}, pinfo: {scrollTop: 0}, vbox: {classList: cls(), getBoundingClientRect: () => ({left: 0, top: 0, width: 360, height: 225})}, vcue: {innerHTML: ''}};
   els.player.classList.add('on');
   const store = {};
   const e = {
