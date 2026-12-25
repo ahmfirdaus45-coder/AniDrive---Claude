@@ -87,7 +87,10 @@ test('cache video 3 GB di HP (bisa dikosongkan) dan baca duluan episode berikutn
 });
 
 test('gulir lancar: tanpa animasi filter tanpa henti & kilau memuat; kartu aplikasi selalu digambar; cache video terhitung', () => {
-  assert.match(h, /\.logo b,\.dots button\.on::before,\.card \.nb,\.pbar i,[^{]*\{animation:none!important\}/);
+  // animasi & efek kembali (Iyos 25 Des: "Semuanya, animasi dan efek"), dijeda hanya selama digulir
+  assert.doesNotMatch(h, /\.logo b,\.dots button\.on::before,\.card \.nb,\.pbar i,[^{]*\{animation:none!important\}/);
+  assert.match(h, /html\.scr :is\([^)]*\.card \.nb[^)]*\)\{animation-play-state:paused!important\}/);
+  assert.match(h, /if\(!t\)H\.classList\.add\('scr'\);clearTimeout\(t\);t=setTimeout\(\(\)=>\{t=0;H\.classList\.remove\('scr'\)\},250\)/);
   assert.match(h, /html\.nat :is\(\.rail>\.card,\.grid>\.card,\.eps>li\)\{content-visibility:visible!important\}/);
   assert.match(h, /Cache video · \$\{fmtB\(tv\)\} \(maks 3 GB\)/);
 });
@@ -143,4 +146,15 @@ test('3.3: isi di depan posisi baca terus ditambah (tidak menunggu pemutar menye
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
   assert.match(tg, /ahead\(c, f, off, have, prio\)/); assert.match(tg, /c\.downloadFile\(f\.id, prio, off \+ have, lim, false\)/);
   assert.match(read('android/app/src/main/java/com/anidrive/app/Nv.kt'), /setBufferDurationsMs\(60_000, 180_000, 1_000, 2_000\)/);
+});
+
+test('3.3: suara ExoPlayer dikuatkan (5.1 diturunkan ke stereo +9 dB, stereo +3 dB), dilepas saat pemutar dilepas', () => {
+  const nv = read('android/app/src/main/java/com/anidrive/app/Nv.kt');
+  assert.match(nv, /import android\.media\.audiofx\.LoudnessEnhancer/);
+  assert.match(nv, /LOUD_MULTI = 900/); assert.match(nv, /LOUD_STEREO = 300/);
+  assert.match(nv, /setTargetGain\(if \(ch > 2\) LOUD_MULTI else LOUD_STEREO\)/);
+  assert.match(nv, /if \(sid == C\.AUDIO_SESSION_ID_UNSET \|\| ch <= 0\) return/);
+  assert.match(nv, /sendTracks\(t\); boost\(t\)/);
+  assert.match(nv, /onAudioSessionIdChanged\(id: Int\) \{ boost\(p\.currentTracks\) \}/);
+  assert.match(nv, /try \{ loud\?\.release\(\) \} catch \(e: Exception\) \{\}\n        loud = null/);
 });
