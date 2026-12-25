@@ -3626,7 +3626,7 @@ function natAsk(o,on,multi){const id=++natCbN;natCbs.set(id,{on,multi});natPost(
 function natB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 // pemutar asli: file yang codec-nya sudah tercatat tidak didukung browser, atau semua video kalau "Selalu pakai pemutar asli"
 function natWant(e){if(!natOn()||!e||e.yt||e.aud)return false;if(natAlways)return true;const c=CD[e.id];if(!c||c.v!==CDV)return false;const b=cdBad(c);return b.v.length+b.a.length>0}
-function natItem(s,e,at){return{src:location.origin+dimg(e.id),title:s.eps.length===1?s.title:`${epLb(e)} · ${s.title}`,ep:e.id,at:Math.max(0,at||0),rate,subs:!!subOn,look:picLv(),hdr:!!hdrWant,files:natSubs(e),sst:{sz:subSt.sz,bg:subSt.bg,pos:subSt.pos,cl:subSt.cl},skip:natSkip(s,e)}}
+function natItem(s,e,at){return{src:location.origin+dimg(e.id)+(nvLocal(e.id)?'?mkv=1':''),title:s.eps.length===1?s.title:`${epLb(e)} · ${s.title}`,ep:e.id,at:Math.max(0,at||0),rate,subs:!!subOn,look:picLv(),hdr:!!hdrWant,files:natSubs(e),sst:{sz:subSt.sz,bg:subSt.bg,pos:subSt.pos,cl:subSt.cl},skip:natSkip(s,e)}}
 // penanda intro/rekap/outro untuk pemutar aplikasi (APK 2.5+): tanda buatanmu, data AniSkip, lalu izin menebak (g). Panjang video dicek di aplikasi
 function natSkip(s,e){const mal=alOf(s)?.mal,n=mal&&askEp(s,e),c=n?ASK[mal+':'+n]:null,im=intro[s.id];return{im:im?{s:im.s,e:im.e}:null,r:(c?.r||[]).filter(x=>x.e>x.s),g:!s.wide&&!MOVIE_CATS.includes((s.cat||'').trim().toLowerCase()),one:s.eps.length===1}}
 // data AniSkip belum ada saat mulai: diambil lalu disusulkan ke pemutar aplikasi, sekalian untuk episode berikutnya
@@ -3696,9 +3696,16 @@ const nvCan=()=>nvOn&&natOn()&&(NATV?.code||0)>=NV_MIN;
 // Dulu tiap mesin tampilan dimatikan Android ikut dihitung, jadi ExoPlayer mati sendiri dan video kembali ke pemutar web.
 // ExoPlayer yang dulu dimatikan otomatis (bukan lewat sakelar) dinyalakan lagi sekali.
 if(!ld('lk2_nvfix1',0)){sv('lk2_nvfix1',1);if(!nvOn&&!ld('lk2_nvuser',0)&&natOn()){nvOn=true;sv('lk2_nv',true);sv('lk2_nvcrash',0)}}
+// sekali lagi untuk yang dimatikan oleh hitungan yang salah itu (3.5 ke bawah)
+if(!ld('lk2_nvfix2',0)){sv('lk2_nvfix2',1);if(!nvOn&&ld('lk2_nvauto',0)&&!ld('lk2_nvuser',0)&&natOn()){nvOn=true;sv('lk2_nv',true);sv('lk2_nvcrash',0);sv('lk2_nvauto',0)}}
 {const run=ld('lk2_nvrun',0);if(run){sv('lk2_nvrun',0);const count=()=>{const n=ld('lk2_nvcrash',0)+1;sv('lk2_nvcrash',n);if(n>=2&&nvOn){nvOn=false;sv('lk2_nv',false);sv('lk2_nvcrash',0);sv('lk2_nvauto',Date.now());setTimeout(()=>toast('Aplikasi dua kali tertutup saat ExoPlayer memutar, jadi video kembali lewat pemutar web. Bisa dinyalakan lagi di Pengaturan'),4000)}};
-if(!natOn())count();else setTimeout(()=>natAsk({t:'crash'},o=>{if(!nvMemKill(String(o?.text||''),run))count()}),1500)}}
-function nvMemKill(txt,run){const y=new Date().getFullYear();for(const m of txt.matchAll(/^(\d{1,2})\/(\d{1,2}) (\d{1,2})\.(\d{2}) \([^)]*\) Mesin tampilan dimatikan Android/gm)){const t=new Date(y,+m[2]-1,+m[1],+m[3],+m[4]).getTime();if(t>=run-120000&&t<=Date.now()+60000)return true}return false}
+if(!natOn())count();else setTimeout(()=>natAsk({t:'crash'},o=>{if(nvCrashed(String(o?.text||''),run))count()}),1500)}}
+// Dihitung hanya kalau ada catatan galat sesudah video mulai: catatan aplikasi sendiri ("Berhenti mendadak") atau alasan dari Android.
+// Dulu menggeser aplikasi sampai tertutup dari daftar aplikasi terakhir ikut dihitung, jadi ExoPlayer mati sendiri.
+function nvCrashed(txt,run){const now=Date.now(),y=new Date().getFullYear();for(const m of txt.matchAll(/^(\d{1,2})\/(\d{1,2}) (\d{1,2})\.(\d{2}) (?:\([^)]*\) Berhenti mendadak|Android: (?:galat|macet))/gm)){let t=new Date(y,+m[2]-1,+m[1],+m[3],+m[4]).getTime();if(t>now+864e5)t=new Date(y-1,+m[2]-1,+m[1],+m[3],+m[4]).getTime();if(t>=run-60000&&t<=now+60000)return true}return false}
+// Sudah diunduh: alamat ?mkv=1 (tanpa tap=1) selalu lewat halaman -> service worker -> salinan di HP. Dulu tetap diminta ke mesin
+// Telegram dulu: tanpa internet menunggu ~24 dtk tiap buka, dan dengan internet kuotanya terpakai lagi.
+const nvLocal=id=>typeof offl!=='undefined'&&!!offl[id];
 function nvWant(e){return nvCan()&&!!e&&!e.yt&&!e.aud&&!nvBad.has(e.id)}
 function nvFire(n){try{V.dispatchEvent(new Event(n))}catch(x){}}
 function nvNow(){if(!nvA)return 0;let t=NVS.t;if(!NVS.p&&NVS.s===3&&!NVS.seeking)t+=(performance.now()-NVS.at)/1000*NVS.rate;return NVS.d>0?Math.min(t,NVS.d):t}
@@ -3739,7 +3746,7 @@ Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0
 nvScroll(1);document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
 const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;if(mkv&&natTg)tapLoad().catch(()=>{});natPost({t:'tg',k:'tap',id:e.id,on:true});
 // tunda sebentar: currentTime/playbackRate yang diatur play() sesudah ini ikut dalam satu perintah muat
-queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(mkv?'?mkv=1&tap=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
+queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(nvLocal(e.id)?'?mkv=1':mkv?'?mkv=1&tap=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
 ext:[]});nvFilter();nvRect()})}
 /* posisi gulir pindah antara #player (pemutar web) dan #pinfo (ExoPlayer) supaya halaman tak meloncat */
 function nvScroll(on,y){const P=$('player'),I=$('pinfo');if(on){if(document.documentElement.classList.contains('nvon'))return;y=P.scrollTop;P.scrollTop=0;requestAnimationFrame(()=>{I.scrollTop=y})}else{I.scrollTop=0;P.scrollTop=y||0}}

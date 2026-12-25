@@ -365,7 +365,14 @@ object Tg {
      * tidak dibuka dibuang lebih dulu, dan file yang 30 hari tidak dibuka.
      */
     private const val CACHE_MAX = 3L shl 30
+    @Volatile private var tidyAt = 0L
+    /** Sesudah video ditutup, paling sering tiap 15 menit: dulu hanya saat aplikasi dinyalakan, jadi nonton lama melewati batas. */
+    private fun tidySoon(c: TdlClient) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - tidyAt > 15 * 60_000) tidy(c)
+    }
     private fun tidy(c: TdlClient) {
+        tidyAt = SystemClock.elapsedRealtime()
         scope.launch {
             try {
                 val free = StatFs(app.cacheDir.path).availableBytes
@@ -582,6 +589,7 @@ object Tg {
             delay(grace)
             val c = client ?: return@launch
             for (i in ids) if (!holds.containsKey(i) && i != warmId) stop(c, i)
+            if (grace <= 3_000) tidySoon(c)
         }
     }
 
@@ -727,6 +735,8 @@ object Tg {
                     val c = client ?: throw IOException("Mesin Telegram belum siap")
                     ids = g.map { fileOf(c, it).id }
                     hold(ids)
+                    // episode yang dibaca duluan kini diputar: sesudah ditutup unduhannya ikut dihentikan seperti yang lain
+                    if (warmId in ids) warmId = 0
                     sweep(c, ids.toSet())
                 }
                 val others = activeOther(ids.toSet())
