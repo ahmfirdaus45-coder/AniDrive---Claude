@@ -456,13 +456,15 @@ object Tg {
         val want = minOf(n, f.size - off)
         if (want <= 0) return ByteArray(0)
         val until = SystemClock.elapsedRealtime() + 90_000
+        var have = 0L
         while (true) {
-            val have = c.getFileDownloadedPrefixSize(f.id, off).ok().size
+            have = c.getFileDownloadedPrefixSize(f.id, off).ok().size
             if (have >= want) break
             steer(c, f, off, prio)
             withTimeoutOrNull(400) { upd.first { it == f.id } }
             if (SystemClock.elapsedRealtime() > until) throw IOException("Telegram tidak mengirim data")
         }
+        ahead(c, f, off, have, prio)
         // Dibaca langsung dari file sementara TDLib (byte di posisi yang sama dengan file aslinya). readFilePart sering
         // menjawab "Failed to read the file" walau bagian itu sudah terunduh (laporan Iyos 25 Des).
         direct(c, f, off, want)?.let { return it }
@@ -471,6 +473,25 @@ object Tg {
         if (r is TdlResult.Success && r.result.data.isNotEmpty()) return r.result.data
         c.downloadFile(f.id, prio, off, want, true)
         return c.readFilePart(f.id, off, want).ok().data
+    }
+
+    /**
+     * Isi di depan posisi baca terus ditambah selagi masih ada data: dulu mesin berhenti mengunduh begitu 48 MB di depan
+     * terkumpul dan baru mulai lagi saat pemutar menyentuh ujungnya, jadi video sering jeda (laporan Iyos 25 Des).
+     */
+    private suspend fun ahead(c: TdlClient, f: F, off: Long, have: Long, prio: Int) {
+        if (have >= WINDOW - REFILL || off + have >= f.size) return
+        val d = dls.getOrPut(f.id) { Dl() }
+        val now = SystemClock.elapsedRealtime()
+        val lim: Long
+        synchronized(d) {
+            if (latest[f.id]?.local?.isDownloadingActive == true && now - d.at < 3000) return
+            if (now - d.at < 700) return
+            lim = minOf(WINDOW, f.size - off - have)
+            d.off = off; d.lim = have + lim; d.at = now
+        }
+        val r = c.downloadFile(f.id, prio, off + have, lim, false)
+        if (r is TdlResult.Success) latest[f.id] = r.result
     }
 
     private suspend fun direct(c: TdlClient, f: F, off: Long, want: Long): ByteArray? {

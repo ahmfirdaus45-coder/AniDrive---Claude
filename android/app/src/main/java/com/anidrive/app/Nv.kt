@@ -142,8 +142,9 @@ object Nv {
             .setHandleAudioBecomingNoisy(true)
             // penyangga di memori dibatasi 96 MB (dulu 192 MB dan boleh lebih): mesin Telegram asli sudah menyimpan 48 MB
             // di depan posisi tonton di penyimpanan HP. Memori aplikasi yang besar ikut membuat Android mematikan mesin tampilan.
-            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(30_000, 180_000, 1_000, 2_000)
-                .setTargetBufferBytes(96 shl 20).setPrioritizeTimeOverSizeThresholds(false)
+            // minimal 60 dtk di depan selalu diisi (dulu 30 dtk, berhenti di 96 MB); maks. 128 MB di memori
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(60_000, 180_000, 1_000, 2_000)
+                .setTargetBufferBytes(128 shl 20).setPrioritizeTimeOverSizeThresholds(true)
                 .setBackBuffer(30_000, true).build())
             .build()
         subs?.withAssSupport(handler)

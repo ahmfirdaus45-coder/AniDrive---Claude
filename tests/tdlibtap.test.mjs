@@ -138,3 +138,9 @@ test('3.3: potongan dibaca langsung dari file sementara TDLib, salinan untuk hal
   assert.match(tg, /tee && Web\.tapPending\(\) > 6/);
   assert.match(read('android/app/src/main/java/com/anidrive/app/Web.java'), /static int tapPending\(\)/);
 });
+
+test('3.3: isi di depan posisi baca terus ditambah (tidak menunggu pemutar menyentuh ujung), penyangga ExoPlayer min 60 dtk', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /ahead\(c, f, off, have, prio\)/); assert.match(tg, /c\.downloadFile\(f\.id, prio, off \+ have, lim, false\)/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Nv.kt'), /setBufferDurationsMs\(60_000, 180_000, 1_000, 2_000\)/);
+});
