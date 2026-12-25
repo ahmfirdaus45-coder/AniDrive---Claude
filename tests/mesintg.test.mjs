@@ -81,7 +81,7 @@ test('persetujuan gagal 3x: berhenti mencoba', async () => {
 
 test('service worker: mesin aplikasi dulu, GramJS cadangan', () => {
   const i = h.indexOf("if(d?.type!=='awk-read')return;");
-  const part = h.slice(i, i + 900);
+  const part = h.slice(i, i + 1800);
   assert.match(part, /natTgUse\(d\.id\)/);
   assert.match(part, /natTgBadSet\(d\.id\);awkRead\(d,p,x\)/);
   assert.match(h, /function awkRead\(d,p,x\)\{/);
@@ -98,7 +98,7 @@ test('worker: setujui login lewat token, sesi sendiri tidak berubah', () => {
 test('aplikasi: mesin TDLib, pompa asli, jawaban biner, buffer besar', () => {
   const g = read('android/app/build.gradle');
   assert.match(g, /dev\.g000sha256:tdl-coroutines/);
-  assert.match(g, /versionCode 17/);
+  assert.match(g, /versionCode (1[7-9]|[2-9]\d)/);
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
   assert.match(tg, /requestQrCodeAuthentication/);
   assert.match(tg, /Pump\.viaPage/);

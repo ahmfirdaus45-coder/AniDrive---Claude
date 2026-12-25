@@ -1075,6 +1075,8 @@ tgStart().then(r=>{if(r==='ok')return tgCall('warm',{g:x.g})}).catch(()=>WARM.de
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-play]');if(b)awkWarm(epById(b.dataset.play)?.[1])},{capture:true,passive:true});
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
+// gambar utuh diperkecil di aplikasi 3.1+ (mesin Telegram asli); selain itu img:0 dan service worker memakai jalur biasa
+if(d.img){if(natTgUse(d.id)&&(NATV?.code||0)>=18&&/^image\/(jpe?g|png|webp)/.test(x.m||''))natTgRead({g:x.g,start:0,end:0,th:0,tm:0,img:1}).then(r=>{NTS.ok++;p.postMessage({ok:true,img:1,buf:r.buf,size:r.size,mime:'image/jpeg'},[r.buf])},err=>{if(err.status===404){p.postMessage({ok:false,status:404,err:err.message});return}NTS.fail++;NTS.err=String(err?.message||err).slice(0,120);p.postMessage({ok:true,img:0,buf:new ArrayBuffer(0),size:0})});else p.postMessage({ok:true,img:0,buf:new ArrayBuffer(0),size:0});return}
 // aplikasi 3.0+: potongan diambil mesin Telegram asli (TDLib) di aplikasi; gagal -> jalur GramJS di bawah
 if(natTgUse(d.id)){natTgRead({g:x.g,start:d.start||0,end:d.end||0,th:d.th?1:0,tm:x.tm||0}).then(r=>{NTS.ok++;p.postMessage({ok:true,buf:r.buf,size:r.size,mime:d.th?'image/jpeg':x.m||''},[r.buf])},err=>{if(err.status===404&&!d.th){p.postMessage({ok:false,status:404,err:err.message});return}NTS.fail++;NTS.err=String(err?.message||err).slice(0,120);natTgBadSet(d.id);awkRead(d,p,x)});return}
 NTS.web++;awkRead(d,p,x)});
@@ -2458,7 +2460,7 @@ function bugText(){const on=$('player').classList.contains('on'),e=curE,c=e&&CD[
 return['Laporan bug AniDrive · '+new Date().toLocaleString('id-ID'),pgDev().replace(/<br>/g,'\n').replace(/&amp;/g,'&'),`Halaman: ${on?'pemutar':sheet==='series'?'judul "'+t+'"':sheet||curView}${on&&$('player').classList.contains('land')?' (layar penuh)':''}`,
 e?`Terakhir diputar: ${curS?.title||''} · ${epLb(e)}${e.yt?' (YouTube)':''}\nVideo: ${V.videoWidth||0}x${V.videoHeight||0} · ${(c?.k||[]).join('+')||'codec belum dicek'} · detik ${Math.round(V.currentTime||0)} · siap ${V.readyState}${V.error?' · error '+V.error.code:''}${q?.totalVideoFrames?` · gambar terbuang ${q.droppedVideoFrames}/${q.totalVideoFrames}`:''}${subCur?' · subtitel file':MK?.tr>=0?' · subtitel MKV':''}`:'',
 `Gambar: warna ${['asli','kuat','ekstra'][picLv()]}${vivOff&&vivOff===e?' (dimatikan, tersendat)':''} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on)}`,
-natOn()?engText():'Mesin: browser (tanpa mesin Telegram asli & ExoPlayer)',
+natOn()?engText():'Mesin: browser (tanpa mesin Telegram asli & ExoPlayer)',memText(),
 `Lain: mode ringan ${yn(document.documentElement.classList.contains('ringan'))} · ${navigator.onLine===false?'offline':'online'} · ${S.length} judul · ${Object.keys(offl).length} unduhan · tema ${ld('lk2_theme','dark')==='light'?'terang':'gelap'} · Telegram ${TG.ok?'tersambung':'belum'}`,
 'Catatan terakhir:\n'+(LG.length?LG.slice(-15).map(x=>`${x.w} ${x.k}: ${x.t}${x.n>1?' (x'+x.n+')':''}`).join('\n'):'tidak ada galat'),natCrash?'Aplikasi pernah berhenti:\n'+natCrash:''].filter(Boolean).join('\n')}
 // mesin yang dipakai: Telegram asli (TDLib) atau jalur halaman (GramJS), dan pemutar ExoPlayer atau web
@@ -2467,7 +2469,13 @@ return[`Mesin: aplikasi ${NATV?.name||'?'} (${NATV?.code||0}) · Telegram asli $
 `ExoPlayer ${on(nvOn)}${a?' (dimatikan otomatis '+new Date(a).toLocaleString('id-ID')+')':''}${nvA?' · sedang memutar'+(nvShown?'':' (memuat)'):''}${nvBad.size?' · gagal di '+nvBad.size+' video':''}`,
 `Data: TDLib langsung ${I.np??'-'} aliran${I.nf?' ('+I.nf+' balik ke halaman)':''} · TDLib lewat halaman ${NTS.ok} ok/${NTS.fail} gagal · jalur halaman ${NTS.web}${tapBytes?' · subtitel MKV dipindai '+Math.round(tapBytes/1048576)+' MB':''}`,
 [I.err?'galat mesin: '+I.err:'',I.miss?'tak pakai TDLib: '+I.miss:'',NTS.err?'galat lewat halaman: '+NTS.err:'',natQrErr?'login mesin gagal: '+natQrErr:''].filter(Boolean).join(' · ')].filter(Boolean).join('\n')}
-async function bugReport(){const t=bugText();try{await navigator.clipboard.writeText(t);toast('Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.')}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.':'Laporan tidak bisa disalin di perangkat ini')}}
+// memori HP & aplikasi (3.1+) dan tampilan: untuk mencari kenapa Android mematikan mesin tampilan
+let natMem=null;
+function memText(){const pm=performance.memory,M=natMem,mb=x=>Math.round(x/1048576);const a=[];
+if(M?.ok)a.push(`HP sisa ${mb(M.avail)} dari ${mb(M.total)} MB${M.low?' (memori rendah)':''} · aplikasi ${mb(M.pss)} MB${M.big?' · batas '+M.big+' MB':''}`);
+if(pm?.usedJSHeapSize)a.push(`tampilan JS ${mb(pm.usedJSHeapSize)}/${mb(pm.jsHeapSizeLimit)} MB`);
+a.push(`${document.images.length} gambar di halaman`);return'Memori: '+a.join(' · ')}
+async function bugReport(){if(natOn()&&(NATV?.code||0)>=18)await new Promise(r=>{const t=setTimeout(r,800);natAsk({t:'mem'},o=>{natMem=o;clearTimeout(t);r()})});const t=bugText();try{await navigator.clipboard.writeText(t);toast('Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.')}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.':'Laporan tidak bisa disalin di perangkat ini')}}
 function pgDev(){const ua=uaInfo(navigator.userAgent),d=devicePixelRatio||1,dm=navigator.deviceMemory,hc=navigator.hardwareConcurrency;
 return[`AniDrive versi ${esc(BUILD)} · ${pgApp()?'aplikasi terpasang':'browser'}`,`Browser: ${esc(ua.br)}`,`Sistem: ${esc(pgHi?.os||ua.os)}`,pgHi?.model?`Model: ${esc(pgHi.model)}`:'',`Layar: ${Math.round(screen.width*d)} × ${Math.round(screen.height*d)} px${matchMedia('(dynamic-range: high)').matches?' · HDR':''}`,
 hc?`Prosesor: ${hc} inti${dm?' · RAM '+(dm>=8?'8 GB atau lebih':'±'+dm+' GB'):''}`:'',`Service worker: ${navigator.serviceWorker?.controller?'aktif':'tidak aktif'}`].filter(Boolean).join('<br>')}
@@ -3615,7 +3623,7 @@ function natTgUse(id){return natTg&&natTgOn&&natTgCan()&&!(Date.now()-(NTB.get(i
 function natTgBadSet(id){NTB.set(id,Date.now())}
 function natTgBoot(){if(!natTgCan()||!isAwk())return;tgCfg().then(c=>natPost({t:'tg',k:'cfg',apiId:+c.apiId,apiHash:String(c.apiHash),ch:ld('lk2_tgc',''),on:natTgOn})).catch(()=>{})}
 function natTgMapSoon(){if(!natTgCan())return;clearTimeout(natTgMapT);natTgMapT=setTimeout(()=>{const m={};for(const[k,v]of Object.entries(AWM))if(v?.g?.length)m[k]={g:v.g,m:v.m||''};natPost({t:'tg',k:'map',m})},800)}
-function natTgRead(q){return new Promise((res,rej)=>{const id=++ntrN,t=setTimeout(()=>{NTR.delete(id);rej(new Error('Mesin Telegram tidak menjawab'))},q.th?30000:60000);NTR.set(id,{res,rej,t});natPost({t:'tgr',id,g:q.g,s:q.start,e:q.end,th:q.th,tm:q.tm})})}
+function natTgRead(q){return new Promise((res,rej)=>{const id=++ntrN,t=setTimeout(()=>{NTR.delete(id);rej(new Error('Mesin Telegram tidak menjawab'))},q.th?30000:60000);NTR.set(id,{res,rej,t});natPost({t:'tgr',id,g:q.g,s:q.start,e:q.end,th:q.th,tm:q.tm,img:q.img?1:0})})}
 // jawaban biner dari aplikasi: 16 byte kepala (nomor, jenis 1 isi / 2 galat, ukuran file atau kode galat) lalu isinya
 if(natTgCan()&&window.AniNative?.addEventListener)window.AniNative.addEventListener('message',ev=>{const d=ev.data;if(!(d instanceof ArrayBuffer)||d.byteLength<16)return;const v=new DataView(d),id=v.getInt32(0,true),k=v.getInt32(4,true),n=v.getFloat64(8,true);if(k===3){if(d.byteLength>18)natTap(-id,n,new Uint8Array(d,16));return}const r=NTR.get(id);if(!r)return;NTR.delete(id);clearTimeout(r.t);
 if(k===1)r.res({buf:d.slice(16),size:n});else r.rej(Object.assign(new Error(new TextDecoder().decode(new Uint8Array(d,16))||'gagal'),{status:n||502}))});

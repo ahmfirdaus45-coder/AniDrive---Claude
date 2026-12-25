@@ -64,3 +64,16 @@ test('laporan bug menyebut mesin yang dipakai', () => {
   assert.match(h, /natOn\(\)\?engText\(\):'Mesin: browser/);
   assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /case "st": Web\.call\("tgSt", Tg\.info\(\)\.toString\(\)\)/);
 });
+
+test('gambar utuh diperkecil di aplikasi: service worker minta img:1, halaman meneruskan ke mesin, cadangan jalur biasa', () => {
+  const sw = read('sw.js');
+  assert.match(sw, /if \(img && !th\) \{/);
+  assert.match(sw, /awkAsk\(c, \{ id, img: 1 \}\)/);
+  assert.match(sw, /if \(d\.img && d\.buf && d\.buf\.byteLength\)/);
+  assert.match(h, /if\(d\.img\)\{if\(natTgUse\(d\.id\)&&\(NATV\?\.code\|\|0\)>=18/);
+  assert.match(h, /p\.postMessage\(\{ok:true,img:0,buf:new ArrayBuffer\(0\),size:0\}\)/);
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /IMG_MAX = 1280/); assert.match(tg, /else if \(img\) image\(g\)/); assert.match(tg, /bm\.hasAlpha\(\)/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /m\.optInt\("img"\) == 1/);
+  assert.match(h, /function memText\(\)/);
+});
