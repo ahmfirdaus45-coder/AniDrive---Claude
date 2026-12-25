@@ -198,6 +198,4 @@ test('3.4: memori: tanpa setOffscreenPreRaster, sampul kartu maks 2x kepadatan l
   assert.match(h, /u\+'\?w='\+Math\.round\(170\*Math\.min\(2,devicePixelRatio\|\|2\)\)/);
 });
 
-test('3.4: ambient ExoPlayer terlihat: kanvas setinggi tepi bawah video + 280px, masker dalam px dari tepi bawah video', () => {
-  assert.match(h, /html\.nvon \.player:not\(\.land\) canvas\.amb2\{height:calc\(var\(--vbb,62vw\) \+ 280px\);opacity:\.6;-webkit-mask-image:linear-gradient\(to bottom,#0000 0,#0000 calc\(var\(--vbb,56vw\) - 8px\),#000 calc\(var\(--vbb,56vw\) \+ 40px\),#000 calc\(var\(--vbb,56vw\) \+ 130px\),#0000 100%\)/);
-});
+

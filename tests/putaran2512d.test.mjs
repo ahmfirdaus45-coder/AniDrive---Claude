@@ -14,7 +14,7 @@ const css = H.replace(/\/\*[\s\S]*?\*\//g, '');
 function rectWith(vv, box = { left: 0, top: 58, width: 390, height: 243.75 }) {
   const posts = [];
   const f = new Function('$', 'getComputedStyle', 'natPost', 'globalThis', 'devicePixelRatio',
-    'let nvA=true,nvRectK="",V={},nvShown=true;' + extractConst(H, 'nvRect') + ';return nvRect;')(
+    'let nvA=true,nvRectK="",V={},nvShown=true;const nvAmbBox=()=>{};' + extractConst(H, 'nvRect') + ';return nvRect;')(
     id => ({ player: { classList: { contains: c => c === 'on' } }, vbox: { getBoundingClientRect: () => box } })[id],
     () => ({ objectFit: 'contain', getPropertyValue: () => '#050b0d' }), o => posts.push(o), { visualViewport: vv }, 2.75);
   f();
@@ -54,7 +54,8 @@ test('panel bawah tertutup: bayangannya ikut di luar layar', () => {
   assert.ok(sh && 64 >= Math.abs(+sh[1]) + +sh[2], 'bayangan masih bisa terlihat');
 });
 
-test('ambient ExoPlayer hanya saat tegak (Iyos 25 Des: mode ambient hilang), diminta paling sering tiap 0,9 dtk', () => {
-  assert.match(H, /function ambSync\(\)\{const P=\$\('player'\),ok=ambOn&&!ambBad&&\(!nvA\|\|!P\.classList\.contains\('land'\)\)&&/);
+test('ambient ExoPlayer tegak & miring (Iyos 26 Des: isi sisi pemutar), diminta paling sering tiap 0,9 dtk', () => {
+  assert.match(H, /function ambSync\(\)\{const P=\$\('player'\),ok=ambOn&&!ambBad&&P\.classList\.contains\('on'\)/);
+  assert.match(H, /ambX\.putImageData\(nvAmbImg,0,0\);amb2X\.drawImage\(AMB,0,0\);nvAmbBox\(\)/);
   assert.match(H, /ambDraw\(\)\},nvA\?900:300\)/);
 });
