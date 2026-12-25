@@ -5,7 +5,7 @@ import { html } from './_util.mjs';
 const h = html();
 const src = h.slice(h.indexOf('function dlsHtml(){'), h.indexOf('function dlsPaint(){'));
 const run = (offl, S) => new Function('ld', 'offl', 'S', 'dcur', 'DQ', 'esc', 'fmtB', 'ring', 'epLb', 'DLOK',
-  'const epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]};' + src + 'return dlsHtml()')(() => ({}), offl, S, null, [], String, n => n + ' B', () => '', () => '', '');
+  'const SA=S,epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]},epByIdA=epById;' + src + 'return dlsHtml()')(() => ({}), offl, S, null, [], String, n => n + ' B', () => '', () => '', '');
 test('tetap terbuka dan bisa dihapus', () => {
   const o = run({ ada: 5, hilang: 7, hilang2: 3 }, [{ id: 's1', title: 'Judul', eps: [{ id: 'ada' }] }]);
   assert.match(o, /Judul[\s\S]*1 episode · 5 B/);
