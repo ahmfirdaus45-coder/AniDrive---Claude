@@ -65,7 +65,18 @@ test('muat: posisi & kecepatan dari play() ikut satu perintah; MP4 langsung, MKV
   // file .ass terpisah digambar halaman di #asub, tidak dikirim ke libass (25 Des)
   assert.deepEqual(ld.ext, []);
   assert.equal(t.posts.filter(p => p.k === 'seek' || p.k === 'rate' || p.k === 'play').length, 0);
-  assert.ok(t.posts.some(p => p.k === 'rect' && p.w === 360 && p.dpr === 2 && p.vis));
+  // kotak video baru tampil setelah ExoPlayer siap (laporan Iyos 25 Des: gambar video sebelumnya terlihat saat memuat)
+  assert.ok(t.posts.some(p => p.k === 'rect' && p.w === 360 && p.dpr === 2 && !p.vis));
+  assert.ok(!t.posts.some(p => p.k === 'rect' && p.vis));
+  t.api.nvState({ep: 'awk_mp4', t: 95, d: 1400, p: false, s: 2, b: true, e: false, w: 0, h: 0, k: 0});
+  assert.ok(!t.posts.some(p => p.k === 'rect' && p.vis), 'masih memuat: tetap tersembunyi');
+  t.api.nvState({ep: 'awk_old', t: 3, d: 1400, p: false, s: 3, b: false, e: false, w: 1920, h: 1080, k: 0});
+  assert.ok(!t.posts.some(p => p.k === 'rect' && p.vis), 'keadaan video lama tidak membuka kotak');
+  t.api.nvState({ep: 'awk_mp4', t: 95, d: 1400, p: false, s: 3, b: false, e: false, w: 1920, h: 1080, k: 0});
+  assert.ok(t.posts.some(p => p.k === 'rect' && p.w === 360 && p.vis));
+  // ganti video: tersembunyi lagi sampai siap
+  t.posts.length = 0; t.api.nvLoad({id: 'awk_mkv'}); await flush();
+  assert.ok(t.posts.some(p => p.k === 'rect' && !p.vis));
   const u = env();
   u.api.nvLoad({id: 'awk_mkv'});
   await flush();

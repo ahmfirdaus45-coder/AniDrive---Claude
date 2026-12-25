@@ -14,7 +14,7 @@ const css = H.replace(/\/\*[\s\S]*?\*\//g, '');
 function rectWith(vv, box = { left: 0, top: 58, width: 390, height: 243.75 }) {
   const posts = [];
   const f = new Function('$', 'getComputedStyle', 'natPost', 'globalThis', 'devicePixelRatio',
-    'let nvA=true,nvRectK="",V={};' + extractConst(H, 'nvRect') + ';return nvRect;')(
+    'let nvA=true,nvRectK="",V={},nvShown=true;' + extractConst(H, 'nvRect') + ';return nvRect;')(
     id => ({ player: { classList: { contains: c => c === 'on' } }, vbox: { getBoundingClientRect: () => box } })[id],
     () => ({ objectFit: 'contain', getPropertyValue: () => '#050b0d' }), o => posts.push(o), { visualViewport: vv }, 2.75);
   f();
