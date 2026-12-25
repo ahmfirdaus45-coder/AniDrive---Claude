@@ -195,7 +195,8 @@ async function awkServe(e, id, th) {
   // ?z=1: salinan gambar sejak 3.1 (diperkecil aplikasi); salinan lama ukuran penuh tidak dipakai lagi dan terbuang sendiri
   // ?w=: lebar gambar yang dibutuhkan kartu (aplikasi 3.2+ memperkecil sesuai lebar itu)
   const w = Math.min(2048, Math.max(0, parseInt(new URL(e.request.url).searchParams.get('w'), 10) || 0));
-  const key = '/drive/' + id + (th ? '?th=1' : '?z=1' + (w ? '&w=' + w : ''));
+  // salinan lama ukuran penuh tetap dipakai (dulu kuncinya diganti, jadi ratusan sampul diunduh ulang sekaligus)
+  const key = '/drive/' + id + (th ? '?th=1' : w ? '?w=' + w : '');
   if (img) { try { const hit = await (await caches.open(AWK_IMG)).match(key); if (hit) return hit; } catch (x) {} }
   const c = await awkClient(e);
   if (!c) return new Response('', { status: 503 });

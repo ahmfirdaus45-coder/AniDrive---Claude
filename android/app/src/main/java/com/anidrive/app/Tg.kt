@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -93,6 +94,7 @@ object Tg {
     @Volatile private var nFall = 0
     @Volatile private var lastErr = ""
     @Volatile private var lastMiss = ""
+    @Volatile private var paramsSent: TdlClient? = null
 
     class Got(@JvmField val buf: ByteArray, @JvmField val size: Long)
     class Gone(msg: String) : IOException(msg)
@@ -243,6 +245,8 @@ object Tg {
         val p = prefs()
         when (s) {
             is AuthorizationStateWaitTdlibParameters -> {
+                // status awal datang dua kali (jawaban getAuthorizationState + pembaruan): parameter dikirim sekali saja
+                if (paramsSent === c) return@withLock
                 val id = p.getInt("apiId", 0)
                 val hash = p.getString("apiHash", "") ?: ""
                 if (id <= 0 || hash.isEmpty()) { say("cfg"); return@withLock }
@@ -250,7 +254,8 @@ object Tg {
                 val fs = java.io.File(app.cacheDir, "td-files").apply { mkdirs() }
                 val r = c.setTdlibParameters(false, db.path, fs.path, ByteArray(0), true, true, true, false, id, hash,
                     "id", "AniDrive Android (" + Build.MODEL + ")", "Android " + Build.VERSION.RELEASE, BuildConfig.VERSION_NAME)
-                if (r is TdlResult.Failure) { Log.w(TAG, "parameter: ${r.message}"); say("err", r.message) }
+                if (r is TdlResult.Failure) { Log.w(TAG, "parameter: ${r.message}"); if (!r.message.contains("Unexpected")) say("err", r.message) }
+                else paramsSent = c
             }
             is AuthorizationStateWaitPhoneNumber -> {
                 ready = false
@@ -458,6 +463,10 @@ object Tg {
             withTimeoutOrNull(400) { upd.first { it == f.id } }
             if (SystemClock.elapsedRealtime() > until) throw IOException("Telegram tidak mengirim data")
         }
+        // "Failed to read the file" (laporan Iyos 25 Des): bagian itu hilang dari cache HP di tengah jalan; diunduh ulang sekali
+        val r = c.readFilePart(f.id, off, want)
+        if (r is TdlResult.Success && r.result.data.isNotEmpty()) return r.result.data
+        c.downloadFile(f.id, prio, off, want, true)
         return c.readFilePart(f.id, off, want).ok().data
     }
 
@@ -522,14 +531,17 @@ object Tg {
      * Gambar utuh (sampul, banner) diperkecil di sini: sisi terpanjang maks. 1280 px, JPEG. Poster besar (mis. 3000x4500)
      * dulu sampai utuh ke mesin tampilan dan memakan puluhan MB memori per gambar. Gambar yang sudah kecil dikirim apa adanya.
      */
-    private suspend fun image(g: LongArray, w: Int): Got {
-        val first = read(g, 0, (8L shl 20) - 1, 16)
+    /** gambar dikerjakan maks. 2 sekaligus dengan prioritas rendah: video tidak ikut antre di belakang ratusan sampul */
+    private val imgGate = kotlinx.coroutines.sync.Semaphore(2)
+    private suspend fun image(g: LongArray, w: Int): Got = imgGate.withPermit { imageNow(g, w) }
+    private suspend fun imageNow(g: LongArray, w: Int): Got {
+        val first = read(g, 0, (8L shl 20) - 1, 4)
         if (first.size > 24L shl 20) throw IOException("gambar terlalu besar")
         val out = ByteArrayOutputStream(first.size.toInt())
         out.write(first.buf)
         var pos = first.buf.size.toLong()
         while (pos < first.size) {
-            val r = read(g, pos, minOf(first.size - 1, pos + (8L shl 20) - 1), 16)
+            val r = read(g, pos, minOf(first.size - 1, pos + (8L shl 20) - 1), 4)
             if (r.buf.isEmpty()) throw IOException("data kosong")
             out.write(r.buf); pos += r.buf.size
         }
