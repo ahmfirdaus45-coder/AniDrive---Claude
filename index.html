@@ -3598,7 +3598,7 @@ if(natTgCan())setTimeout(()=>natPost({t:'tg',k:'st'}),1500);
 // (decoder HP + FFmpeg) yang digambar aplikasi di bawah halaman, subtitel ASS bawaan file oleh libass. Elemen <video>
 // (V) dibiarkan sebagai kotak, sifat-sifatnya (currentTime, paused, play(), ...) dibelokkan ke ExoPlayer selama nvA,
 // jadi kode pemutar yang lain tidak perlu tahu. Gagal -> nvFail memutar ulang lewat pemutar web di detik yang sama.
-const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='';const nvBad=new Set();
+const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='',nvShown=false;const nvBad=new Set();
 const NVS={t:0,at:0,d:NaN,p:true,s:1,b:false,e:false,w:0,h:0,rate:1,vol:1,mu:false,k:0,tf:0,df:0,aud:[],seeking:false,meta:false};
 const nvCan=()=>nvOn&&natOn()&&(NATV?.code||0)>=NV_MIN;
 // aplikasi tertutup mendadak 2x berturut-turut saat ExoPlayer memutar: pemutar web dipakai lagi (sakelar di Pengaturan)
@@ -3626,11 +3626,12 @@ new MutationObserver(kick).observe($('player'),{attributes:true,attributeFilter:
 function nvAudList(){const L=NVS.aud.map((a,i)=>{const o={label:a.l,language:a.lang};Object.defineProperty(o,'enabled',{get(){return!!NVS.aud[i]?.on},set(v){if(v){NVS.aud.forEach((x,j)=>x.on=j===i);natPost({t:'nv',k:'aud',i})}}});return o});return L}
 function nvVol(){natPost({t:'nv',k:'vol',v:NVS.vol,m:NVS.mu});nvFire('volumechange')}
 function nvFilter(){natPost({t:'nv',k:'filter',f:V.style.filter||''})}
-function nvRect(){if(!nvA)return;const P=$('player'),b=$('vbox').getBoundingClientRect(),vis=P.classList.contains('on')&&!P.classList.contains('ytm'),
+function nvRect(){if(!nvA)return;const P=$('player'),b=$('vbox').getBoundingClientRect(),vis=nvShown&&P.classList.contains('on')&&!P.classList.contains('ytm'),
 vv=globalThis.visualViewport,z=vv&&vv.scale>0?vv.scale:1,ox=vv?vv.offsetLeft:0,oy=vv?vv.offsetTop:0,
 // WebView yang memperkecil/memperbesar halaman (skala layar != 1): kotak video ikut ukuran yang benar-benar digambar, bukan ukuran CSS
 o={t:'nv',k:'rect',x:+((b.left-ox)*z).toFixed(1),y:+((b.top-oy)*z).toFixed(1),w:+(b.width*z).toFixed(1),h:+(b.height*z).toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);if(k===nvRectK)return;nvRectK=k;natPost(o)}
-function nvLoad(e){nvHook();nvA=true;nvE=e;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
+// kotak video disembunyikan sampai video baru siap: TextureView masih menyimpan gambar terakhir video sebelumnya
+function nvLoad(e){nvHook();nvA=true;nvE=e;nvShown=false;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
 Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0,h:0,k:-1,tf:0,df:0,aud:[],seeking:false,wsk:false,meta:false});
 nvScroll(1);document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
 const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;
@@ -3639,9 +3640,10 @@ queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;na
 ext:[]});nvFilter();nvRect()})}
 /* posisi gulir pindah antara #player (pemutar web) dan #pinfo (ExoPlayer) supaya halaman tak meloncat */
 function nvScroll(on,y){const P=$('player'),I=$('pinfo');if(on){if(document.documentElement.classList.contains('nvon'))return;y=P.scrollTop;P.scrollTop=0;requestAnimationFrame(()=>{I.scrollTop=y})}else{I.scrollTop=0;P.scrollTop=y||0}}
-function nvOff(){if(!nvA)return;nvA=false;sv('lk2_nvrun',0);sv('lk2_nvcrash',0);clearInterval(nvLoad.ci);nvE=null;nvPend=0;natPost({t:'nv',k:'stop'});const nvY=$('pinfo').scrollTop;document.documentElement.classList.remove('nvon');nvScroll(0,nvY);$('vbox').classList.remove('nvc');$('vcue').innerHTML='';nvRectK=''}
+function nvOff(){if(!nvA)return;nvA=false;nvShown=false;sv('lk2_nvrun',0);sv('lk2_nvcrash',0);clearInterval(nvLoad.ci);nvE=null;nvPend=0;natPost({t:'nv',k:'stop'});const nvY=$('pinfo').scrollTop;document.documentElement.classList.remove('nvon');nvScroll(0,nvY);$('vbox').classList.remove('nvc');$('vcue').innerHTML='';nvRectK=''}
 // keadaan dari ExoPlayer (4x per detik): diubah jadi event <video> biasa
 function nvState(o){if(!nvA||!nvE||o.ep!==nvE.id)return;const was={...NVS},now=performance.now();
+if(!nvShown&&(o.s===3||o.e)){nvShown=true;nvRect()}
 const kc=o.k!==was.k&&was.k!==-1;if(kc)NVS.wsk=true;if(!NVS.seeking||kc)NVS.t=o.t;NVS.at=now;NVS.k=o.k;
 if(o.d>0&&!(NVS.d>0)){NVS.d=o.d;NVS.meta=true;NVS.w=o.w;NVS.h=o.h;nvFire('loadedmetadata');nvFire('durationchange');nvFire('loadeddata')}else if(o.d>0)NVS.d=o.d;
 if(o.w&&(o.w!==NVS.w||o.h!==NVS.h)){NVS.w=o.w;NVS.h=o.h;nvFire('resize')}
