@@ -2159,9 +2159,11 @@ function subStyleHtml(){const o=(k,v,l)=>`<button class="chip${subSt[k]===v?' on
 $('ppanel').addEventListener('click',e=>{if(e.target.closest('[data-sgo]')){e.stopPropagation();subStylePanel();return}if(e.target.closest('[data-sback]')){e.stopPropagation();subPanel();return}const b=e.target.closest('[data-sst]');if(!b)return;e.stopPropagation();const[k,v]=b.dataset.sst.split(':');subSt[k]=v;sv('lk2_subst',subSt);applySubSt();subStylePanel();if(k==='lang'&&subTr&&subCur){const x=curE.subs.find(s=>s.id===subCur);if(x)loadSub(x,1)}},true);
 new MutationObserver(()=>{const h=$('ov').classList.contains('hide');if(h!==applySubSt._h){applySubSt._h=h;applySubSt()}}).observe($('ov'),{attributes:true,attributeFilter:['class']});
 V.textTracks.addEventListener('addtrack',e=>{e.track.addEventListener('cuechange',applySubSt);setTimeout(applySubSt,500)});applySubSt();
-function ass2vtt(t){t=t.replace(/^﻿/,'').replace(/\r/g,'');let inEv=false,fmt=null;const cues=[];
+// isi berkas menentukan formatnya: .ass berisi SRT (atau sebaliknya) dulu terpilih tapi tak tampil satu baris pun
+const subFmt=(t,d)=>{const s=String(t||'').replace(/^\uFEFF/,'');return/^\s*\[(script info|events|v4\+? styles)\]\s*$|^\s*dialogue\s*:/im.test(s)?'ass':/^\s*WEBVTT/.test(s)?'vtt':/\d+:\d+[,.]\d+\s*-->/.test(s)?'srt':d};
+function ass2vtt(t){t=t.replace(/^﻿/,'').replace(/\r/g,'');const noEv=!/^\s*\[events\]\s*$/im.test(t);let inEv=noEv,fmt=['layer','start','end','style','name','marginl','marginr','marginv','effect','text'];const cues=[];
 const tm=x=>{const m=/(\d+):(\d\d):(\d\d)[.:](\d+)/.exec(x.trim());if(!m)return null;const cs=(m[4]+'00').slice(0,3);return `${m[1].padStart(2,'0')}:${m[2]}:${m[3]}.${cs}`};
-for(const ln of t.split('\n')){const l=ln.trim();if(/^\[.*\]$/.test(l)){inEv=/^\[events\]$/i.test(l);continue}if(!inEv)continue;
+for(const ln of t.split('\n')){const l=ln.trim();if(/^\[.*\]$/.test(l)){inEv=noEv||/^\[events\]$/i.test(l);continue}if(!inEv)continue;
 if(/^format\s*:/i.test(l)){fmt=l.slice(l.indexOf(':')+1).split(',').map(x=>x.trim().toLowerCase());continue}
 if(!/^dialogue\s*:/i.test(l)||!fmt)continue;const parts=l.slice(l.indexOf(':')+1).split(',');const f={};fmt.forEach((k,i)=>{f[k]=i===fmt.length-1?parts.slice(i).join(','):(parts[i]||'').trim()});
 let x=f.text||'';if(/\{[^}]*\\p[1-9]/.test(x))continue;const top=/\{[^}]*\\an?[789]/.exec(x);
@@ -2205,7 +2207,7 @@ for(let a=0;a<cues.length;){let b=a,len=0;while(b<cues.length&&b-a<80&&len+cues[
 let res=await tr(part);if(!res){res=[];for(const c of part)res.push(((await tr([c]))||[c.txt])[0])}res.forEach((t,k)=>out[a+k]=t);a+=part.length;done=a;const p=$('subprog');if(p)p.textContent=Math.round(done/cues.length*100)+'%'}
 cues.forEach((c,k)=>{const t=(out[k]||c.txt).replace(/\s*⏎\s*/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');blocks[c.i]=c.head+'\n'+t});
 const res=blocks.join('\n\n');try{C&&await C.put('/tr/'+key,new Response(res))}catch(e){}if(isAwkId(key))awkTrPut('trsub-'+key+'.vtt',res,'text/vtt');return res}
-async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{let t=txtDec(await offSub(x.id)||await(await api('/'+x.id,{alt:'media'})).arrayBuffer());if(x.fmt==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(x.fmt==='srt')t=srt2vtt(t);else if(x.fmt==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
+async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{let t=txtDec(await offSub(x.id)||await(await api('/'+x.id,{alt:'media'})).arrayBuffer());const fm=subFmt(t,x.fmt);if(fm==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(fm==='srt')t=srt2vtt(t);else if(fm==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
 if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}nvCues=nvVtt(t);nvCueK='';const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null}}
 // ---------- subtitel bawaan MKV: blok ASS/SSA/SRT dibaca service worker dari aliran video (mkvsub.js), digambar sendiri di atas video ----------
 // Lapisan #asub dipasang pada kotak video "ukuran asli" (pas layar), bukan pada video yang di-zoom/dicubit, jadi posisinya tidak ikut bergeser.
@@ -2222,8 +2224,8 @@ if(!h.x&&!h.y){h.x=384;h.y=288}else if(!h.y)h.y=h.x===1280?1024:h.x*3/4;else if(
 function mkAssEv(x){const a=String(x).split(',');if(a.length<9)return{ro:0,l:0,st:'',ml:0,mr:0,mv:0,tx:String(x)};return{ro:+a[0]||0,l:+a[1]||0,st:a[2].trim().replace(/^\*/,'').toLowerCase(),ml:+a[4]||0,mr:+a[5]||0,mv:+a[6]||0,tx:a.slice(8).join(',')}}
 // file .ass/.ssa terpisah di Drive: digambar dengan cara yang sama (gaya ASS tetap, posisi tidak ikut zoom)
 const assT=v=>{const m=/(\d+):(\d+):(\d+)[.,](\d+)/.exec(v||'');return m?((+m[1]*60+ +m[2])*60+ +m[3])*1000+Math.round(+('0.'+m[4])*1000):NaN};
-function assFile(t){t=String(t).replace(/^\uFEFF/,'').replace(/\r/g,'');const hd=assHead(t),ev=[];let ev0=false,fm=null,ro=0;
-for(const ln of t.split('\n')){const l=ln.trim();if(/^\[.*\]$/.test(l)){ev0=/^\[events\]$/i.test(l);continue}if(!ev0)continue;const m=/^(format|dialogue):\s*(.*)$/i.exec(l);if(!m)continue;
+function assFile(t){t=String(t).replace(/^\uFEFF/,'').replace(/\r/g,'');const hd=assHead(t),ev=[];const noEv=!/^\s*\[events\]\s*$/im.test(t);let ev0=noEv,fm=null,ro=0;
+for(const ln of t.split('\n')){const l=ln.trim();if(/^\[.*\]$/.test(l)){ev0=noEv||/^\[events\]$/i.test(l);continue}if(!ev0)continue;const m=/^(format|dialogue):\s*(.*)$/i.exec(l);if(!m)continue;
 if(/^format$/i.test(m[1])){fm=m[2].split(',').map(x=>x.trim().toLowerCase());continue}const f=fm||['layer','start','end','style','name','marginl','marginr','marginv','effect','text'],a=m[2].split(','),o={};f.forEach((k,i)=>o[k]=i===f.length-1?a.slice(i).join(','):(a[i]||'').trim());
 const s=assT(o.start),e=assT(o.end);if(!(e>s))continue;ev.push({s,e,ro:ro++,l:+o.layer||0,st:(o.style||'').replace(/^\*/,'').toLowerCase(),ml:+o.marginl||0,mr:+o.marginr||0,mv:+o.marginv||0,tx:o.text||''})}
 ev.sort((p,q)=>p.s-q.s);return{hd,ev}}
@@ -3631,7 +3633,7 @@ nvScroll(1);document.documentElement.classList.add('nvon');$('vbox').classList.a
 const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;
 // tunda sebentar: currentTime/playbackRate yang diatur play() sesudah ini ikut dalam satu perintah muat
 queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(mkv?'?mkv=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
-ext:(e.subs||[]).filter(x=>x.fmt==='ass').slice(0,8).map(x=>({id:'x'+x.id,src:location.origin+'/drive/'+x.id,label:x.label||'Subtitel'}))});nvFilter();nvRect()})}
+ext:[]});nvFilter();nvRect()})}
 /* posisi gulir pindah antara #player (pemutar web) dan #pinfo (ExoPlayer) supaya halaman tak meloncat */
 function nvScroll(on,y){const P=$('player'),I=$('pinfo');if(on){if(document.documentElement.classList.contains('nvon'))return;y=P.scrollTop;P.scrollTop=0;requestAnimationFrame(()=>{I.scrollTop=y})}else{I.scrollTop=0;P.scrollTop=y||0}}
 function nvOff(){if(!nvA)return;nvA=false;sv('lk2_nvrun',0);sv('lk2_nvcrash',0);clearInterval(nvLoad.ci);nvE=null;nvPend=0;natPost({t:'nv',k:'stop'});const nvY=$('pinfo').scrollTop;document.documentElement.classList.remove('nvon');nvScroll(0,nvY);$('vbox').classList.remove('nvc');$('vcue').innerHTML='';nvRectK=''}
@@ -3655,8 +3657,10 @@ const ts=(h,mi,se,ms)=>(+h||0)*3600+ +mi*60+ +se+ +('0.'+ms),ln=/line:\s*(-?[\d.
 function nvCueTick(){if(!nvA||!nvCues)return;const t=nvNow(),L=nvCues.filter(c=>c.s<=t&&t<c.e),k=L.map(c=>c.s).join(',')+'|'+subSt.sz+subSt.pos;if(k===nvCueK)return;nvCueK=k;
 const st=x=>esc(x).replace(/&lt;(\/?)([ibu])(?:\.[\w.-]*)?&gt;/gi,'<$1$2>').replace(/&lt;[^&]*&gt;/g,'').replace(/&amp;(amp|lt|gt|nbsp|lrm|rlm);/g,'&$1;').replace(/\n/g,'<br>');
 $('vcue').innerHTML=[1,0].map(top=>`<div${top?' class="tp"':''}>${L.filter(x=>x.top===!!top).map(x=>`<span>${st(x.x)}</span>`).join('<br>')}</div>`).join('')}
-// subtitel ASS (bawaan MKV atau file .ass, tanpa terjemahan): digambar libass di aplikasi, lapisan #asub halaman dikosongkan
-function nvAssWant(){if(!nvA||!MK?.tr||MK.trOn)return null;if(MK.tr===-1)return subCur?'x'+subCur:null;const t=MK.meta?.tr.find(x=>x.n===MK.tr);return t?.t==='ass'?String(MK.tr):null}
+// subtitel ASS bawaan MKV (tanpa terjemahan): digambar libass di aplikasi, lapisan #asub halaman dikosongkan.
+// File .ass terpisah digambar halaman di #asub (lapisan paling atas): libass ada DI BAWAH WebView, jadi lapisan halaman
+// bisa menutupinya, dan file yang isinya bukan ASS (atau tanpa kepala) tidak tergambar sama sekali (25 Des, Iyos).
+function nvAssWant(){if(!nvA||!MK?.tr||MK.trOn||MK.tr===-1)return null;const t=MK.meta?.tr.find(x=>x.n===MK.tr);return t?.t==='ass'?String(MK.tr):null}
 function nvAssSync(){const w=nvAssWant();if(w!==nvSubLast){nvSubLast=w;nvSubOk=null;natPost({t:'nv',k:'sub',id:w})}return!!w&&nvSubOk!==false}
 function nvAmbAsk(){if(nvAmbBusy)return;nvAmbBusy=1;const id=++ntrN;const t=setTimeout(()=>{NTR.delete(id);nvAmbBusy=0},2000);NTR.set(id,{t,res:r=>{nvAmbBusy=0;try{nvAmbImg=new ImageData(new Uint8ClampedArray(r.buf),32,18)}catch(x){}},rej:()=>{nvAmbBusy=0}});natPost({t:'nv',k:'amb',id})}
 window.__aniNat={
