@@ -62,7 +62,8 @@ test('muat: posisi & kecepatan dari play() ikut satu perintah; MP4 langsung, MKV
   const ld = t.posts.find(p => p.k === 'load');
   assert.equal(ld.src, 'https://x/drive/awk_mp4');
   assert.equal(ld.at, 95); assert.equal(ld.rate, 1.5); assert.equal(ld.go, true);
-  assert.deepEqual(ld.ext.map(x => x.id), ['xawk_s']);
+  // file .ass terpisah digambar halaman di #asub, tidak dikirim ke libass (25 Des)
+  assert.deepEqual(ld.ext, []);
   assert.equal(t.posts.filter(p => p.k === 'seek' || p.k === 'rate' || p.k === 'play').length, 0);
   assert.ok(t.posts.some(p => p.k === 'rect' && p.w === 360 && p.dpr === 2 && p.vis));
   const u = env();
@@ -150,7 +151,7 @@ test('SRT/VTT (juga jam 1 digit, milidetik pendek, {\\an8} -> line:0) digambar d
   assert.equal(t.els.vcue.innerHTML, '<div class="tp"></div><div></div>');
 });
 
-test('ASS tanpa terjemahan: libass di aplikasi; tak ketemu -> halaman menggambar', async () => {
+test('ASS bawaan MKV tanpa terjemahan: libass di aplikasi; tak ketemu atau file .ass terpisah -> halaman menggambar', async () => {
   const t = env();
   t.api.nvLoad({id: 'awk_mkv'});
   await flush();
@@ -166,7 +167,7 @@ test('ASS tanpa terjemahan: libass di aplikasi; tak ketemu -> halaman menggambar
   assert.equal(t.api.nvAssWant(), null);
   t.api.setMK({tr: -1, trOn: 0});
   t.api.setSub('awk_s');
-  assert.equal(t.api.nvAssWant(), 'xawk_s');
+  assert.equal(t.api.nvAssWant(), null);
 });
 
 test('aplikasi: pemutar di bawah halaman, libass, cadangan, PiP', async () => {
