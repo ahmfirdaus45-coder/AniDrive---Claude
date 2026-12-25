@@ -38,6 +38,21 @@ public class App extends Application {
 
     private static String when(long t) { return new SimpleDateFormat("d/M HH.mm", Locale.ROOT).format(new Date(t)); }
 
+    /** Memori HP dan aplikasi ini (proses utama, tanpa mesin tampilan) untuk laporan bug. */
+    static org.json.JSONObject mem(Context c) {
+        org.json.JSONObject o = new org.json.JSONObject();
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            android.os.Debug.MemoryInfo dm = new android.os.Debug.MemoryInfo();
+            android.os.Debug.getMemoryInfo(dm);
+            o.put("ok", true).put("avail", mi.availMem).put("total", mi.totalMem).put("low", mi.lowMemory)
+                .put("pss", dm.getTotalPss() * 1024L).put("big", am.getLargeMemoryClass());
+        } catch (Exception e) { try { o.put("ok", false); } catch (Exception ignored) {} }
+        return o;
+    }
+
     /** Catatan terbaru di atas, dibatasi panjangnya. */
     static synchronized void note(Context c, String s) {
         try {

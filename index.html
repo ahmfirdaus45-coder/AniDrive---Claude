@@ -520,6 +520,14 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .pspd{font-size:26px;font-weight:700;line-height:1.2}
 .pgsto{margin:4px 2px 0;font-size:13.5px;color:var(--mute)}.stbh{display:flex;justify-content:space-between;gap:10px;margin:0 14px}
 .stb{display:flex;height:6px;margin:8px 14px;border-radius:3px;overflow:hidden;background:#8884}.stb i{display:block;height:100%}.stb .a,.stl .a{background:var(--acc)}.stb .u,.stl .u{background:#7a7a7a}.stb .f,.stl .f{background:#c9c9c9}
+.stb .v,.stl .v{background:#4e9bff}
+/* Gulir patah-patah (Iyos 25 Des, rekaman layar: rak kosong sesaat saat digeser): animasi hue-rotate tanpa henti di logo,
+   ikon tab, lencana "Baru" di tiap kartu, titik slide, dan bilah progres memaksa halaman digambar ulang tiap frame (filter
+   tidak bisa dijalankan kartu grafis sendiri), begitu juga kilau gambar yang sedang dimuat. Semuanya diam sekarang. */
+.logo b,.dots button.on::before,.card .nb,.pbar i,.card .im:has(>img:not(.ok)),.cc .im:has(>img:not(.ok)),.eps .th:has(>img:not(.ok)),.lsk-h,.lsk-l,.lsk-r i{animation:none!important}
+.tabs button.on svg{animation:tabPop .42s cubic-bezier(.34,1.6,.5,1)!important}
+/* aplikasi: semua kartu & episode selalu digambar (katalog kecil); content-visibility membuat kartu kosong saat digeser cepat */
+html.nat :is(.rail>.card,.grid>.card,.eps>li){content-visibility:visible!important}
 .stl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0 14px}.stl span{display:inline-flex;align-items:center;gap:6px}.stl i{display:inline-block;width:10px;height:10px}
 .stats{background:var(--card);border-radius:12px;padding:14px}.st3{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st3 b{display:block;font-size:20px}.st3 small{color:var(--mute);font-size:12.5px}
 .sbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:86px;margin:14px 0 6px;align-items:end}.sb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.sb i{width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:var(--acc);opacity:.85}.sb small{font-size:11px;color:var(--mute)}.stop{margin:8px 0 0;font-size:13.5px;color:var(--mute)}.stop b{color:var(--ink)}
@@ -1075,9 +1083,11 @@ tgStart().then(r=>{if(r==='ok')return tgCall('warm',{g:x.g})}).catch(()=>WARM.de
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-play]');if(b)awkWarm(epById(b.dataset.play)?.[1])},{capture:true,passive:true});
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
 if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
+// gambar utuh diperkecil di aplikasi 3.1+ (mesin Telegram asli); selain itu img:0 dan service worker memakai jalur biasa
+if(d.img){if(natTgUse(d.id)&&(NATV?.code||0)>=18&&/^image\/(jpe?g|png|webp)/.test(x.m||''))natTgRead({g:x.g,start:0,end:0,th:0,tm:0,img:1}).then(r=>{NTS.ok++;p.postMessage({ok:true,img:1,buf:r.buf,size:r.size,mime:'image/jpeg'},[r.buf])},err=>{if(err.status===404){p.postMessage({ok:false,status:404,err:err.message});return}NTS.fail++;NTS.err=String(err?.message||err).slice(0,120);p.postMessage({ok:true,img:0,buf:new ArrayBuffer(0),size:0})});else p.postMessage({ok:true,img:0,buf:new ArrayBuffer(0),size:0});return}
 // aplikasi 3.0+: potongan diambil mesin Telegram asli (TDLib) di aplikasi; gagal -> jalur GramJS di bawah
-if(natTgUse(d.id)){natTgRead({g:x.g,start:d.start||0,end:d.end||0,th:d.th?1:0,tm:x.tm||0}).then(r=>p.postMessage({ok:true,buf:r.buf,size:r.size,mime:d.th?'image/jpeg':x.m||''},[r.buf]),err=>{if(err.status===404&&!d.th){p.postMessage({ok:false,status:404,err:err.message});return}natTgBadSet(d.id);awkRead(d,p,x)});return}
-awkRead(d,p,x)});
+if(natTgUse(d.id)){natTgRead({g:x.g,start:d.start||0,end:d.end||0,th:d.th?1:0,tm:x.tm||0}).then(r=>{NTS.ok++;p.postMessage({ok:true,buf:r.buf,size:r.size,mime:d.th?'image/jpeg':x.m||''},[r.buf])},err=>{if(err.status===404&&!d.th){p.postMessage({ok:false,status:404,err:err.message});return}NTS.fail++;NTS.err=String(err?.message||err).slice(0,120);natTgBadSet(d.id);awkRead(d,p,x)});return}
+NTS.web++;awkRead(d,p,x)});
 function awkRead(d,p,x){
 if(!d.th&&!TG.ok)awkStage({s:'tg'});tgStart().then(r=>{TG.ok=r==='ok';if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});const q={t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0};if(d.th||/^image\//.test(x.m||''))imgAsk(q,p);else tgW().postMessage(q,[p])})
 .catch(err=>p.postMessage({ok:false,status:err.status||503,err:err.message||String(err)}))}
@@ -2256,9 +2266,22 @@ function mkPick(tr){const t=(tr||[]).filter(x=>x.t!=='img'&&!x.fo);const id=t.fi
 function mkWant(e){MK={id:e.id,meta:mkMeta[e.id]||null,tr:0,hd:null,ev:new Map(),arr:[],dirty:0,key:''};asubClear();navigator.serviceWorker?.controller?.postMessage({type:'mkvwant',id:e.id,meta:MK.meta})}
 function mkAuto(){if(!MK?.meta||!subOn)return;const x=subCur&&subAutoX;if(x?!mkIdHas(MK.meta)||(MK.tr&&MK.tr!==-1):subCur||MK.tr)return;const n=mkPick(MK.meta.tr);if(n)mkUse(n,subTrPref)}
 function mkUse(n,tr){clearSubs();if(!MK?.meta)return;const t=MK.meta.tr.find(x=>x.n===n);if(!t||t.t==='img')return;MK.tr=n;MK.trOn=tr&&!mkIsId(t)?1:0;MK.hd=t.t==='ass'?assHead(t.p):{x:384,y:288,wr:0,st:{}};MK.dirty=1;MK.key='';if(MK.trOn)mkTrStart();asubDraw()}
-navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type==='mkvask'){e.ports[0]?.postMessage(mkMeta[d.id]||null);return}if(!d||!MK||d.id!==MK.id)return;
+navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type==='mkvask'){e.ports[0]?.postMessage(mkMeta[d.id]||null);return}mkMsg(d)});
+function mkMsg(d){if(!d||!MK||d.id!==MK.id)return;
 if(d.type==='mkvhead'&&d.meta){mkMeta[d.id]=d.meta;const had=!!MK.meta;MK.meta=d.meta;if(!had)mkAuto();if($('ppanel').classList.contains('on')&&$('ppanel').querySelector('[data-sub]'))subPanel()}
-else if(d.type==='mkvsub'&&Array.isArray(d.ev)){for(const x of d.ev){let m=MK.ev.get(x.n);if(!m)MK.ev.set(x.n,m=new Map());m.set(x.s+'|'+x.x,x);if(MK.trOn&&x.n===MK.tr)mkTrQ(mkPlain(mkTrSrc(x)))}MK.dirty=1;asubDraw()}});
+else if(d.type==='mkvsub'&&Array.isArray(d.ev)){for(const x of d.ev){let m=MK.ev.get(x.n);if(!m)MK.ev.set(x.n,m=new Map());m.set(x.s+'|'+x.x,x);if(MK.trOn&&x.n===MK.tr)mkTrQ(mkPlain(mkTrSrc(x)))}MK.dirty=1;asubDraw()}}
+// Aplikasi 3.1+: ExoPlayer mengambil video MKV langsung dari mesin Telegram asli (tanpa lewat halaman & service worker).
+// Salinan bytenya dioper ke sini dan dipindai pemindai yang sama dengan service worker (mkvsub.js), supaya subtitel bawaan,
+// terjemahan, dan pilihan trek Indonesia tetap jalan. MKV tanpa trek teks: aplikasi diminta berhenti mengoper.
+const TAPS=new Map(),TAPQ=[];let tapLd=null,tapBytes=0;
+function tapLoad(){if(window.MkvSub)return Promise.resolve();return tapLd||(tapLd=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/mkvsub.js';sc.onload=()=>{res();const q=TAPQ.splice(0);for(const a of q)natTap(...a)};sc.onerror=()=>{tapLd=null;TAPQ.length=0;rej(new Error('mkvsub'))};document.head.appendChild(sc)}))}
+function natTap(pid,off,u){const n=u[0]|u[1]<<8,id=new TextDecoder().decode(u.subarray(2,2+n)),b=u.subarray(2+n);tapBytes+=b.length;
+if(!MK||MK.id!==id){natPost({t:'tg',k:'tap',id,on:false});return}
+if(!window.MkvSub){if(TAPQ.length<48)TAPQ.push([pid,off,u]);tapLoad().catch(()=>{});return}
+let t=TAPS.get(pid);if(!t||t.at!==off||t.sc.dead){const meta=mkMeta[id]||MK.meta||null;if(off>0&&!meta)return;
+t={at:off,sc:new MkvSub.Scan({start:off,meta,onHead:m=>{mkMsg({type:'mkvhead',id,meta:m});tapNeed(id,m)},onEv:ev=>mkMsg({type:'mkvsub',id,ev})})};TAPS.set(pid,t);while(TAPS.size>3)TAPS.delete(TAPS.keys().next().value);if(meta)tapNeed(id,meta)}
+try{t.sc.push(b)}catch(x){}t.at+=b.length}
+function tapNeed(id,m){if(!m?.tr?.some(x=>x.t!=='img'))natPost({t:'tg',k:'tap',id,on:false})}
 function mkList(){if(MK.fixed||!MK.dirty)return MK.arr;MK.dirty=0;const t=MK.meta?.tr.find(x=>x.n===MK.tr),ass=t?.t==='ass';
 const a=[...(MK.ev.get(MK.tr)?.values()||[])].sort((p,q)=>p.s-q.s);MK.arr=a.map((x,i)=>{let j=i+1;while(j<a.length&&a[j].s<=x.s)j++;const nx=a[j];const e=x.d!=null&&x.d>0?x.s+x.d:Math.min(nx?nx.s:x.s+4000,x.s+8000);return Object.assign(ass?mkAssEv(x.x):{ro:i,l:0,st:'',ml:0,mr:0,mv:0,tx:srtAss(x.x)},{s:x.s,e})});return MK.arr}
 // Terjemahan otomatis subtitel bawaan MKV ke Indonesia. Baris datang bertahap saat video dibaca (service worker), jadi
@@ -2445,19 +2468,34 @@ function bugText(){const on=$('player').classList.contains('on'),e=curE,c=e&&CD[
 return['Laporan bug AniDrive · '+new Date().toLocaleString('id-ID'),pgDev().replace(/<br>/g,'\n').replace(/&amp;/g,'&'),`Halaman: ${on?'pemutar':sheet==='series'?'judul "'+t+'"':sheet||curView}${on&&$('player').classList.contains('land')?' (layar penuh)':''}`,
 e?`Terakhir diputar: ${curS?.title||''} · ${epLb(e)}${e.yt?' (YouTube)':''}\nVideo: ${V.videoWidth||0}x${V.videoHeight||0} · ${(c?.k||[]).join('+')||'codec belum dicek'} · detik ${Math.round(V.currentTime||0)} · siap ${V.readyState}${V.error?' · error '+V.error.code:''}${q?.totalVideoFrames?` · gambar terbuang ${q.droppedVideoFrames}/${q.totalVideoFrames}`:''}${subCur?' · subtitel file':MK?.tr>=0?' · subtitel MKV':''}`:'',
 `Gambar: warna ${['asli','kuat','ekstra'][picLv()]}${vivOff&&vivOff===e?' (dimatikan, tersendat)':''} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on)}`,
+natOn()?engText():'Mesin: browser (tanpa mesin Telegram asli & ExoPlayer)',memText(),
 `Lain: mode ringan ${yn(document.documentElement.classList.contains('ringan'))} · ${navigator.onLine===false?'offline':'online'} · ${S.length} judul · ${Object.keys(offl).length} unduhan · tema ${ld('lk2_theme','dark')==='light'?'terang':'gelap'} · Telegram ${TG.ok?'tersambung':'belum'}`,
 'Catatan terakhir:\n'+(LG.length?LG.slice(-15).map(x=>`${x.w} ${x.k}: ${x.t}${x.n>1?' (x'+x.n+')':''}`).join('\n'):'tidak ada galat'),natCrash?'Aplikasi pernah berhenti:\n'+natCrash:''].filter(Boolean).join('\n')}
-async function bugReport(){const t=bugText();try{await navigator.clipboard.writeText(t);toast('Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.')}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.':'Laporan tidak bisa disalin di perangkat ini')}}
+// mesin yang dipakai: Telegram asli (TDLib) atau jalur halaman (GramJS), dan pemutar ExoPlayer atau web
+function engText(){const I=natTgInfo||{},a=ld('lk2_nvauto',0),on=x=>x?'nyala':'mati';
+return[`Mesin: aplikasi ${NATV?.name||'?'} (${NATV?.code||0}) · Telegram asli ${on(natTgOn)}, ${natTgSt==='ready'?'siap':'status '+natTgSt}${I.authed!=null?' · login '+(I.authed?'ya':'belum'):''}${I.files!=null?' · '+I.files+' file dikenal':''}`,
+`ExoPlayer ${on(nvOn)}${a?' (dimatikan otomatis '+new Date(a).toLocaleString('id-ID')+')':''}${nvA?' · sedang memutar'+(nvShown?'':' (memuat)'):''}${nvBad.size?' · gagal di '+nvBad.size+' video':''}`,
+`Data: TDLib langsung ${I.np??'-'} aliran${I.nf?' ('+I.nf+' balik ke halaman)':''} · TDLib lewat halaman ${NTS.ok} ok/${NTS.fail} gagal · jalur halaman ${NTS.web}${tapBytes?' · subtitel MKV dipindai '+Math.round(tapBytes/1048576)+' MB':''}`,
+[I.err?'galat mesin: '+I.err:'',I.miss?'tak pakai TDLib: '+I.miss:'',NTS.err?'galat lewat halaman: '+NTS.err:'',natQrErr?'login mesin gagal: '+natQrErr:''].filter(Boolean).join(' · ')].filter(Boolean).join('\n')}
+// memori HP & aplikasi (3.1+) dan tampilan: untuk mencari kenapa Android mematikan mesin tampilan
+let natMem=null;
+function memText(){const pm=performance.memory,M=natMem,mb=x=>Math.round(x/1048576);const a=[];
+if(M?.ok)a.push(`HP sisa ${mb(M.avail)} dari ${mb(M.total)} MB${M.low?' (memori rendah)':''} · aplikasi ${mb(M.pss)} MB${M.big?' · batas '+M.big+' MB':''}`);
+if(pm?.usedJSHeapSize)a.push(`tampilan JS ${mb(pm.usedJSHeapSize)}/${mb(pm.jsHeapSizeLimit)} MB`);
+a.push(`${document.images.length} gambar di halaman`);return'Memori: '+a.join(' · ')}
+async function bugReport(){if(natOn()&&(NATV?.code||0)>=18)await new Promise(r=>{const t=setTimeout(r,800);natAsk({t:'mem'},o=>{natMem=o;clearTimeout(t);r()})});const t=bugText();try{await navigator.clipboard.writeText(t);toast('Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.')}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Laporan tersalin. Tempel ke chat, lalu tulis apa yang aneh.':'Laporan tidak bisa disalin di perangkat ini')}}
 function pgDev(){const ua=uaInfo(navigator.userAgent),d=devicePixelRatio||1,dm=navigator.deviceMemory,hc=navigator.hardwareConcurrency;
 return[`AniDrive versi ${esc(BUILD)} · ${pgApp()?'aplikasi terpasang':'browser'}`,`Browser: ${esc(ua.br)}`,`Sistem: ${esc(pgHi?.os||ua.os)}`,pgHi?.model?`Model: ${esc(pgHi.model)}`:'',`Layar: ${Math.round(screen.width*d)} × ${Math.round(screen.height*d)} px${matchMedia('(dynamic-range: high)').matches?' · HDR':''}`,
 hc?`Prosesor: ${hc} inti${dm?' · RAM '+(dm>=8?'8 GB atau lebih':'±'+dm+' GB'):''}`:'',`Service worker: ${navigator.serviceWorker?.controller?'aktif':'tidak aktif'}`].filter(Boolean).join('<br>')}
 // versi Android/Windows & model yang sebenarnya (user agent Chrome sengaja menyamarkannya)
 async function pgDevHi(){if(pgHi||!navigator.userAgentData?.getHighEntropyValues)return;try{const h=await navigator.userAgentData.getHighEntropyValues(['platformVersion','model']),v=parseInt(h.platformVersion)||0,p=navigator.userAgentData.platform||'';
 pgHi={os:p==='Android'&&v?'Android '+v:p==='Windows'&&v?(v>=13?'Windows 11':'Windows 10'):p==='macOS'?'macOS':'',model:String(h.model||'').trim()};if(!pgHi.os)delete pgHi.os}catch(e){pgHi={}}const el=$('pgdev');if(el)el.innerHTML=pgDev()}
-async function pgSto(){const el=$('pgsto');if(!el)return;let est={},per=false;try{est=await navigator.storage.estimate()}catch(e){}try{per=await navigator.storage.persisted()}catch(e){}
+async function pgSto(){const el=$('pgsto');if(!el)return;let est={},per=false,tv=-1;try{est=await navigator.storage.estimate()}catch(e){}try{per=await navigator.storage.persisted()}catch(e){}
+// aplikasi 3.1+: cache video mesin Telegram asli disimpan aplikasi (bukan browser), dulu tidak terhitung di sini
+if(natTgCan()&&(NATV?.code||0)>=18)tv=await new Promise(r=>{const t=setTimeout(()=>r(-1),1500);natAsk({t:'tg',k:'csize'},o=>{clearTimeout(t);r(o?.size>=0?o.size:-1)})});
 const dl=Object.values(offl).reduce((a,b)=>a+b,0),use=est.usage||0,q=est.quota||0;if(!$('pgsto'))return;if(!q){el.innerHTML=`<div class="stbh"><span>Unduhan: ${fmtB(dl)}</span></div>`;return}const g=stoSeg(dl,use,q);
 el.innerHTML=`<div class="stbh"><span>Ruang penyimpanan AniDrive</span><span>${per?'Tersimpan permanen':'Bisa dihapus browser saat penuh'}</span></div><div class="stb" role="img" aria-label="Unduhan ${fmtB(dl)}, data aplikasi lain ${fmtB(use-Math.min(dl,use))}, kosong ${fmtB(q-use)}"><i class="a" style="width:${g.dl.toFixed(2)}%"></i><i class="u" style="width:${g.app.toFixed(2)}%"></i><i class="f" style="width:${g.free.toFixed(2)}%"></i></div>
-<div class="stl"><span><i class="a"></i>Unduhan · ${fmtB(dl)}</span><span><i class="u"></i>Cache app · ${fmtB(use-Math.min(dl,use))}</span><span><i class="f"></i>Kosong · ${fmtB(q-use)}</span></div>`}
+<div class="stl"><span><i class="a"></i>Unduhan · ${fmtB(dl)}</span><span><i class="u"></i>Cache app · ${fmtB(use-Math.min(dl,use))}</span>${tv>=0?`<span><i class="v"></i>Cache video · ${fmtB(tv)} (maks 3 GB)</span>`:''}<span><i class="f"></i>Kosong · ${fmtB(q-use)}</span></div>`}
 // notifikasi sistem hanya kalau AniDrive di latar belakang (saat terbuka, toast sudah cukup)
 async function sysNotify(title,body){if(!notifOn||!document.hidden||!('Notification'in window)||Notification.permission!=='granted')return;try{const r=await navigator.serviceWorker?.ready;if(r?.showNotification)await r.showNotification(title,{body,icon:'/ad-192.png?v=3',tag:'ad-dl',lang:'id'})}catch(e){}}
 async function pgNet(){const box=$('pgnetr'),btn=$('pgnet');if(btn.disabled)return;btn.disabled=true;box.hidden=false;const rows=[];
@@ -3589,31 +3627,38 @@ cid=natAsk({t:'thumb',src:location.origin+dimg(id),at:.3},o=>{clearTimeout(to);t
 // ---- 3.0: mesin Telegram asli (TDLib) di aplikasi ----
 // Isi file Awanku Drive (video, gambar, subtitel) diambil aplikasi lewat mesin Telegram resmi, bukan GramJS di halaman ini.
 // Mesin itu punya sesi Telegram sendiri yang disetujui otomatis oleh sesi AniDrive ini (seperti scan QR). Gagal -> GramJS.
-const NTG_MIN=17;let natTg=false,natTgOn=ld('lk2_tgnat',true),natTgSt='off',ntrN=0,natQrLast='',natQrFail=0,natTgMapT=0;const NTR=new Map(),NTB=new Map();
+const NTG_MIN=17;let natTgInfo={},natQrErr='',natQrAt=0;const NTS={ok:0,fail:0,web:0,err:''};let natTg=false,natTgOn=ld('lk2_tgnat',true),natTgSt='off',ntrN=0,natQrLast='',natQrFail=0,natTgMapT=0;const NTR=new Map(),NTB=new Map();
 const natTgCan=()=>natOn()&&(NATV?.code||0)>=NTG_MIN;
 function natTgUse(id){return natTg&&natTgOn&&natTgCan()&&!(Date.now()-(NTB.get(id)||0)<120000)}
 function natTgBadSet(id){NTB.set(id,Date.now())}
 function natTgBoot(){if(!natTgCan()||!isAwk())return;tgCfg().then(c=>natPost({t:'tg',k:'cfg',apiId:+c.apiId,apiHash:String(c.apiHash),ch:ld('lk2_tgc',''),on:natTgOn})).catch(()=>{})}
 function natTgMapSoon(){if(!natTgCan())return;clearTimeout(natTgMapT);natTgMapT=setTimeout(()=>{const m={};for(const[k,v]of Object.entries(AWM))if(v?.g?.length)m[k]={g:v.g,m:v.m||''};natPost({t:'tg',k:'map',m})},800)}
-function natTgRead(q){return new Promise((res,rej)=>{const id=++ntrN,t=setTimeout(()=>{NTR.delete(id);rej(new Error('Mesin Telegram tidak menjawab'))},q.th?30000:60000);NTR.set(id,{res,rej,t});natPost({t:'tgr',id,g:q.g,s:q.start,e:q.end,th:q.th,tm:q.tm})})}
+function natTgRead(q){return new Promise((res,rej)=>{const id=++ntrN,t=setTimeout(()=>{NTR.delete(id);rej(new Error('Mesin Telegram tidak menjawab'))},q.th?30000:60000);NTR.set(id,{res,rej,t});natPost({t:'tgr',id,g:q.g,s:q.start,e:q.end,th:q.th,tm:q.tm,img:q.img?1:0})})}
 // jawaban biner dari aplikasi: 16 byte kepala (nomor, jenis 1 isi / 2 galat, ukuran file atau kode galat) lalu isinya
-if(natTgCan()&&window.AniNative?.addEventListener)window.AniNative.addEventListener('message',ev=>{const d=ev.data;if(!(d instanceof ArrayBuffer)||d.byteLength<16)return;const v=new DataView(d),id=v.getInt32(0,true),k=v.getInt32(4,true),n=v.getFloat64(8,true),r=NTR.get(id);if(!r)return;NTR.delete(id);clearTimeout(r.t);
+if(natTgCan()&&window.AniNative?.addEventListener)window.AniNative.addEventListener('message',ev=>{const d=ev.data;if(!(d instanceof ArrayBuffer)||d.byteLength<16)return;const v=new DataView(d),id=v.getInt32(0,true),k=v.getInt32(4,true),n=v.getFloat64(8,true);if(k===3){if(d.byteLength>18)natTap(-id,n,new Uint8Array(d,16));return}const r=NTR.get(id);if(!r)return;NTR.delete(id);clearTimeout(r.t);
 if(k===1)r.res({buf:d.slice(16),size:n});else r.rej(Object.assign(new Error(new TextDecoder().decode(new Uint8Array(d,16))||'gagal'),{status:n||502}))});
 // mesin aplikasi minta disetujui: tautan tg://login?token=... diteruskan ke sesi AniDrive (GramJS) yang menyetujuinya
-function natTgQr(link){const m=/token=([\w-]+)/.exec(link||'');if(!m||m[1]===natQrLast||!natTgOn||natQrFail>=3)return;natQrLast=m[1];
-tgStart().then(r=>{if(r!=='ok')throw new Error('Telegram belum tersambung');return tgCall('acceptLogin',m[1])}).catch(e=>{natQrFail++;natQrLast='';console.warn('mesin Telegram: persetujuan gagal',e?.errorMessage||e?.message||e)})}
-function natTgTxt(){return!natTgOn?'Mati: isi Awanku Drive diambil lewat halaman':{ready:'Aktif: video & gambar diambil mesin Telegram resmi di aplikasi',qr:'Menyambungkan…',wait:'Menyambungkan…',cfg:'Menunggu Awanku Drive tersambung',pw:'Butuh sandi verifikasi dua langkah Telegram',revoked:'Sesinya dicabut di Telegram. Nyalakan lagi untuk menyambung ulang',err:'Belum bisa tersambung, dicoba lagi nanti',off:'Belum tersambung'}[natTgSt]||'Menyambungkan…'}
+// 3x gagal berturut-turut: berhenti dulu, dicoba lagi sesudah 10 menit (dulu berhenti sampai aplikasi ditutup)
+function natTgQr(link){const m=/token=([\w-]+)/.exec(link||'');if(natQrFail>=3&&Date.now()-natQrAt>600000)natQrFail=0;if(!m||m[1]===natQrLast||!natTgOn||natQrFail>=3)return;natQrLast=m[1];
+tgStart().then(r=>{if(r!=='ok')throw new Error('Telegram belum tersambung');return tgCall('acceptLogin',m[1])}).then(()=>{natQrFail=0;natQrErr=''}).catch(e=>{natQrFail++;natQrAt=Date.now();natQrLast='';natQrErr=String(e?.errorMessage||e?.message||e).slice(0,100);console.warn('mesin Telegram: persetujuan gagal',natQrErr)})}
+function natTgTxt(){return!natTgOn?'Mati: isi Awanku Drive diambil lewat halaman':{ready:'Aktif: video & gambar diambil mesin Telegram resmi di aplikasi'+(natTgInfo.np?` · ${natTgInfo.np} video langsung`:'')+(NTS.ok?` · ${NTS.ok} potongan lewat halaman`:''),qr:'Menyambungkan…',wait:'Menyambungkan…',cfg:'Menunggu Awanku Drive tersambung',pw:'Butuh sandi verifikasi dua langkah Telegram',revoked:'Sesinya dicabut di Telegram. Nyalakan lagi untuk menyambung ulang',err:'Belum bisa tersambung, dicoba lagi nanti',off:'Belum tersambung'}[natTgSt]||'Menyambungkan…'}
 if(natTgCan())setTimeout(()=>natPost({t:'tg',k:'st'}),1500);
 // ---- 3.0: ExoPlayer sebagai pemutar utama, di bawah tampilan pemutar web ----
 // Tombol, panel, gestur, subtitel halaman, Lewati Intro, dst. tetap halaman ini; gambar & suara dikerjakan ExoPlayer
 // (decoder HP + FFmpeg) yang digambar aplikasi di bawah halaman, subtitel ASS bawaan file oleh libass. Elemen <video>
 // (V) dibiarkan sebagai kotak, sifat-sifatnya (currentTime, paused, play(), ...) dibelokkan ke ExoPlayer selama nvA,
 // jadi kode pemutar yang lain tidak perlu tahu. Gagal -> nvFail memutar ulang lewat pemutar web di detik yang sama.
-const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='',nvShown=false;const nvBad=new Set();
+const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='',nvShown=false,nvWarm=0;const nvBad=new Set();
 const NVS={t:0,at:0,d:NaN,p:true,s:1,b:false,e:false,w:0,h:0,rate:1,vol:1,mu:false,k:0,tf:0,df:0,aud:[],seeking:false,meta:false};
 const nvCan=()=>nvOn&&natOn()&&(NATV?.code||0)>=NV_MIN;
 // aplikasi tertutup mendadak 2x berturut-turut saat ExoPlayer memutar: pemutar web dipakai lagi (sakelar di Pengaturan)
-{const run=ld('lk2_nvrun',0);if(run){const n=ld('lk2_nvcrash',0)+1;sv('lk2_nvrun',0);sv('lk2_nvcrash',n);if(n>=2&&nvOn){nvOn=false;sv('lk2_nv',false);sv('lk2_nvcrash',0);setTimeout(()=>toast('Aplikasi dua kali tertutup saat ExoPlayer memutar, jadi video kembali lewat pemutar web. Bisa dinyalakan lagi di Pengaturan'),4000)}}}
+// Tertutup saat ExoPlayer memutar: dihitung hanya kalau bukan karena Android mematikan mesin tampilan (memori HP).
+// Dulu tiap mesin tampilan dimatikan Android ikut dihitung, jadi ExoPlayer mati sendiri dan video kembali ke pemutar web.
+// ExoPlayer yang dulu dimatikan otomatis (bukan lewat sakelar) dinyalakan lagi sekali.
+if(!ld('lk2_nvfix1',0)){sv('lk2_nvfix1',1);if(!nvOn&&!ld('lk2_nvuser',0)&&natOn()){nvOn=true;sv('lk2_nv',true);sv('lk2_nvcrash',0)}}
+{const run=ld('lk2_nvrun',0);if(run){sv('lk2_nvrun',0);const count=()=>{const n=ld('lk2_nvcrash',0)+1;sv('lk2_nvcrash',n);if(n>=2&&nvOn){nvOn=false;sv('lk2_nv',false);sv('lk2_nvcrash',0);sv('lk2_nvauto',Date.now());setTimeout(()=>toast('Aplikasi dua kali tertutup saat ExoPlayer memutar, jadi video kembali lewat pemutar web. Bisa dinyalakan lagi di Pengaturan'),4000)}};
+if(!natOn())count();else setTimeout(()=>natAsk({t:'crash'},o=>{if(!nvMemKill(String(o?.text||''),run))count()}),1500)}}
+function nvMemKill(txt,run){const y=new Date().getFullYear();for(const m of txt.matchAll(/^(\d{1,2})\/(\d{1,2}) (\d{1,2})\.(\d{2}) \([^)]*\) Mesin tampilan dimatikan Android/gm)){const t=new Date(y,+m[2]-1,+m[1],+m[3],+m[4]).getTime();if(t>=run-120000&&t<=Date.now()+60000)return true}return false}
 function nvWant(e){return nvCan()&&!!e&&!e.yt&&!e.aud&&!nvBad.has(e.id)}
 function nvFire(n){try{V.dispatchEvent(new Event(n))}catch(x){}}
 function nvNow(){if(!nvA)return 0;let t=NVS.t;if(!NVS.p&&NVS.s===3&&!NVS.seeking)t+=(performance.now()-NVS.at)/1000*NVS.rate;return NVS.d>0?Math.min(t,NVS.d):t}
@@ -3642,12 +3687,12 @@ vv=globalThis.visualViewport,z=vv&&vv.scale>0?vv.scale:1,ox=vv?vv.offsetLeft:0,o
 // WebView yang memperkecil/memperbesar halaman (skala layar != 1): kotak video ikut ukuran yang benar-benar digambar, bukan ukuran CSS
 o={t:'nv',k:'rect',x:+((b.left-ox)*z).toFixed(1),y:+((b.top-oy)*z).toFixed(1),w:+(b.width*z).toFixed(1),h:+(b.height*z).toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);if(k===nvRectK)return;nvRectK=k;natPost(o)}
 // kotak video disembunyikan sampai video baru siap: TextureView masih menyimpan gambar terakhir video sebelumnya
-function nvLoad(e){nvHook();nvA=true;nvE=e;nvShown=false;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
+function nvLoad(e){nvHook();nvA=true;nvE=e;nvShown=false;nvWarm=0;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
 Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0,h:0,k:-1,tf:0,df:0,aud:[],seeking:false,wsk:false,meta:false});
 nvScroll(1);document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
-const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;
+const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;if(mkv&&natTg)tapLoad().catch(()=>{});natPost({t:'tg',k:'tap',id:e.id,on:true});
 // tunda sebentar: currentTime/playbackRate yang diatur play() sesudah ini ikut dalam satu perintah muat
-queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(mkv?'?mkv=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
+queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(mkv?'?mkv=1&tap=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
 ext:[]});nvFilter();nvRect()})}
 /* posisi gulir pindah antara #player (pemutar web) dan #pinfo (ExoPlayer) supaya halaman tak meloncat */
 function nvScroll(on,y){const P=$('player'),I=$('pinfo');if(on){if(document.documentElement.classList.contains('nvon'))return;y=P.scrollTop;P.scrollTop=0;requestAnimationFrame(()=>{I.scrollTop=y})}else{I.scrollTop=0;P.scrollTop=y||0}}
@@ -3655,6 +3700,8 @@ function nvOff(){if(!nvA)return;nvA=false;nvShown=false;sv('lk2_nvrun',0);sv('lk
 // keadaan dari ExoPlayer (4x per detik): diubah jadi event <video> biasa
 function nvState(o){if(!nvA||!nvE||o.ep!==nvE.id)return;const was={...NVS},now=performance.now();
 if(!nvShown&&(o.s===3||o.e)){nvShown=true;nvRect()}
+// separuh episode: 4 MB pertama episode berikutnya disiapkan mesin Telegram asli (pindah episode langsung jalan)
+if(natTg&&!nvWarm&&o.d>0&&o.t>o.d*.5){nvWarm=1;const n=curS&&curE&&epNext(curS,curE);if(n&&!n.yt&&!n.aud)natPost({t:'tg',k:'warm',id:n.id})}
 const kc=o.k!==was.k&&was.k!==-1;if(kc)NVS.wsk=true;if(!NVS.seeking||kc)NVS.t=o.t;NVS.at=now;NVS.k=o.k;
 if(o.d>0&&!(NVS.d>0)){NVS.d=o.d;NVS.meta=true;NVS.w=o.w;NVS.h=o.h;nvFire('loadedmetadata');nvFire('durationchange');nvFire('loadeddata')}else if(o.d>0)NVS.d=o.d;
 if(o.w&&(o.w!==NVS.w||o.h!==NVS.h)){NVS.w=o.w;NVS.h=o.h;nvFire('resize')}
@@ -3685,7 +3732,7 @@ nvFail(ep,t,why){nvFail(ep,t,why)},
 nvTracks(o){if(nvA)NVS.aud=Array.isArray(o?.aud)?o.aud:[]},
 nvSub(ok){nvSubOk=!!ok;if(MK)MK.key=''},
 nvShotFail(){toast('Adegan ini tidak bisa ditangkap')},
-tgSt(o){natTgSt=o?.st||'off';natTg=natTgSt==='ready';if(natTgSt==='qr')natTgQr(o.link);if(natTg)natTgMapSoon();if(natTgSt==='revoked'){natTgOn=false;sv('lk2_tgnat',false)}const el=$('pgtgnat')?.querySelector('small');if(el)el.textContent=natTgTxt()},
+tgSt(o){natTgSt=o?.st||'off';natTgInfo=o||{};natTg=natTgSt==='ready';if(natTgSt==='qr')natTgQr(o.link);if(natTg)natTgMapSoon();if(natTgSt==='revoked'){natTgOn=false;sv('lk2_tgnat',false)}const el=$('pgtgnat')?.querySelector('small');if(el)el.textContent=natTgTxt()},
 open(id,src,a,b,w,bin){natPump(id,src,a,b,w,bin)},
 more(id,k){const p=NP.get(id);if(p){p.want+=k;p.wake?.()}},
 close(id){const p=NP.get(id);if(p){NP.delete(id);try{p.ac.abort()}catch(x){}p.wake?.()}},
@@ -3708,11 +3755,14 @@ const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?.name||'audio'):''
 A.addEventListener('playing',()=>au(true));A.addEventListener('pause',()=>au(false));A.addEventListener('ended',()=>au(false))}
 function natDlHtml(){return natOn()?`${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh sendiri, dihapus sesudah ditonton',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}`:''}
 function natPrefsHtml(){return natOn()?`${natTgCan()?pgTg('pgtgnat',PI.gauge,'Mesin Telegram asli',natTgTxt(),natTgOn):''}${(NATV?.code||0)>=NV_MIN?pgTg('pgnv',PI.gauge,'Pemutar ExoPlayer','Gambar & suara video lewat ExoPlayer (tampilan pemutar tetap). Mati: pemutar web',nvOn):''}${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
+${natTgCan()&&(NATV?.code||0)>=18?`<div class="pr pri">${PI.gauge}<span class="tx"><b>Cache video</b><small id="natcsz" aria-live="polite">Bagian video yang sudah diambil disimpan di HP (maks 3 GB), jadi mundur & tonton ulang tak menunggu</small></span><button class="b pgout" id="natcclr">Kosongkan</button></div>`:''}
 <div class="pr pri">${PI.phone}<span class="tx"><b>Versi aplikasi ${esc(NATV?.name||'?')}</b><small id="natupd" aria-live="polite">Cek versi terbaru dari GitHub</small></span><button class="b pgout" id="natupdb">Cek update</button></div>`:''}
 function natPrefsBind(){if(!natOn()||!$('natupdb'))return;
+if($('natcclr')){const mb=o=>o?.size>=0?(o.size/1073741824>=1?(o.size/1073741824).toFixed(1)+' GB':Math.round(o.size/1048576)+' MB'):'?',show=o=>{const el=$('natcsz');if(el)el.textContent=`Terpakai ${mb(o)} dari 3 GB. Bagian video yang sudah diambil disimpan di HP, jadi mundur & tonton ulang tak menunggu`};
+natAsk({t:'tg',k:'csize'},show);$('natcclr').onclick=()=>{$('natcclr').disabled=true;natAsk({t:'tg',k:'cclear'},o=>{$('natcclr').disabled=false;show(o);toast('Cache video dikosongkan')})}}
 $('pgsdw').style.display=natSdOn?'':'none';$('pgsd').onclick=()=>{natSdOn=!natSdOn;sv('lk2_sdon',natSdOn);if(!natSdOn&&natSdNow)dlAbort(natSdNow);pgSet('pgsd',natSdOn);$('pgsdw').style.display=natSdOn?'':'none';toast(natSdOn?'Unduhan Pintar nyala':'Unduhan Pintar mati, unduhan otomatis dihapus');natSmartSoon()};
 $('pgsdw').onclick=()=>{natSdWifi=!natSdWifi;sv('lk2_sdwifi',natSdWifi);pgSet('pgsdw',natSdWifi);toast(natSdWifi?'Unduhan Pintar hanya lewat Wi-Fi':'Unduhan Pintar boleh pakai data seluler')};
-if($('pgnv'))$('pgnv').onclick=()=>{nvOn=!nvOn;sv('lk2_nv',nvOn);nvBad.clear();pgSet('pgnv',nvOn);toast(nvOn?'ExoPlayer jadi pemutar utama mulai video berikutnya':'Video berikutnya diputar pemutar web')};
+if($('pgnv'))$('pgnv').onclick=()=>{nvOn=!nvOn;sv('lk2_nv',nvOn);sv('lk2_nvuser',1);sv('lk2_nvauto',0);nvBad.clear();pgSet('pgnv',nvOn);toast(nvOn?'ExoPlayer jadi pemutar utama mulai video berikutnya':'Video berikutnya diputar pemutar web')};
 if($('pgtgnat'))$('pgtgnat').onclick=()=>{natTgOn=!natTgOn;sv('lk2_tgnat',natTgOn);natQrFail=0;pgSet('pgtgnat',natTgOn);if(!natTgOn)natTg=false;natTgBoot();const el=$('pgtgnat').querySelector('small');if(el)el.textContent=natTgTxt();toast(natTgOn?'Mesin Telegram asli nyala':'Mesin Telegram asli mati, isi Awanku Drive lewat halaman')};
 $('pgnatpl').onclick=()=>{natAlways=!natAlways;sv('lk2_natpl',natAlways);pgSet('pgnatpl',natAlways);toast(natAlways?'Semua video pakai pemutar asli':'Pemutar asli hanya untuk file yang nggak didukung')};
 let mode='cek';const say=t=>{const el=$('natupd');if(el)el.textContent=t},btn=$('natupdb');

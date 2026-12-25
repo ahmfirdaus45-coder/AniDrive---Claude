@@ -192,11 +192,24 @@ function awkEnd(pos, n) {
 async function awkServe(e, id, th) {
   const rg = e.request.headers.get('Range');
   const img = e.request.destination === 'image' && !rg;
-  const key = '/drive/' + id + (th ? '?th=1' : '');
+  // ?z=1: salinan gambar sejak 3.1 (diperkecil aplikasi); salinan lama ukuran penuh tidak dipakai lagi dan terbuang sendiri
+  const key = '/drive/' + id + (th ? '?th=1' : '?z=1');
   if (img) { try { const hit = await (await caches.open(AWK_IMG)).match(key); if (hit) return hit; } catch (x) {} }
   const c = await awkClient(e);
   if (!c) return new Response('', { status: 503 });
   try {
+    // aplikasi 3.1+: gambar (sampul, banner) diambil mesin Telegram asli dan diperkecil di aplikasi (maks. 1280 px) sebelum
+    // sampai ke tampilan, jadi poster besar tidak memakan memori mesin tampilan. Halaman yang tak bisa menjawab img:0 -> jalur biasa.
+    if (img && !th) {
+      try {
+        const d = await awkAsk(c, { id, img: 1 });
+        if (d.img && d.buf && d.buf.byteLength) {
+          const r = new Response(d.buf, { headers: { 'Content-Type': d.mime || 'image/jpeg', 'Content-Length': String(d.buf.byteLength) } });
+          e.waitUntil(awkKeep(key, r.clone()));
+          return r;
+        }
+      } catch (x) { if (x.status === 404) return new Response('', { status: 404 }); }
+    }
     if (th) {
       const d = await awkAsk(c, { id, th: 1 });
       const r = new Response(d.buf, { headers: { 'Content-Type': d.mime || 'image/jpeg', 'Content-Length': String(d.buf.byteLength) } });

@@ -65,6 +65,7 @@ object Tg {
     private const val WINDOW = 48L shl 20
     private const val REFILL = 16L shl 20
     private const val PIECE = 1L shl 20
+    private const val IMG_MAX = 1280
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val authLock = Mutex()
@@ -84,6 +85,14 @@ object Tg {
     private val upd = MutableSharedFlow<Int>(extraBufferCapacity = 512)
     /** id file halaman yang baru saja gagal lewat mesin ini: sementara pakai jalur lama */
     private val bad = ConcurrentHashMap<String, Long>()
+    /** MKV yang subtitel bawaannya tidak perlu dipindai halaman (tidak ada trek teks): bytenya tidak dioper ke halaman */
+    private val noTap = ConcurrentHashMap<String, Long>()
+    @Volatile private var qrLink: String? = null
+    @Volatile private var nDirect = 0
+    @Volatile private var nAsk = 0
+    @Volatile private var nFall = 0
+    @Volatile private var lastErr = ""
+    @Volatile private var lastMiss = ""
 
     class Got(@JvmField val buf: ByteArray, @JvmField val size: Long)
     class Gone(msg: String) : IOException(msg)
@@ -151,10 +160,26 @@ object Tg {
     /** Alamat /drive/awk_xxx yang bisa diambil mesin ini (null = jalur lama). */
     @JvmStatic fun gOf(src: String?): LongArray? {
         val id = idOf(src) ?: return null
-        if (!ready) return null
+        if (!ready) { lastMiss = "mesin belum siap ($st)"; return null }
         val t = bad[id]
-        if (t != null && SystemClock.elapsedRealtime() - t < 120_000) return null
-        return map[id]?.first
+        if (t != null && SystemClock.elapsedRealtime() - t < 120_000) { lastMiss = "baru gagal, jeda 2 menit"; return null }
+        val g = map[id]?.first
+        if (g == null) lastMiss = "file belum ada di daftar mesin (${map.size} file)"
+        return g
+    }
+
+    /** Halaman: subtitel bawaan MKV ini perlu (on) atau tidak perlu (off) dipindai, jadi byte videonya dioper atau tidak. */
+    @JvmStatic fun tap(id: String, on: Boolean) { if (id.isEmpty()) return; if (on) noTap.remove(id) else noTap[id] = SystemClock.elapsedRealtime() }
+
+    /** Keadaan mesin untuk halaman (Pengaturan, laporan bug). */
+    @JvmStatic fun info(): JSONObject {
+        val o = JSONObject().put("st", st).put("ready", ready).put("files", map.size)
+            .put("np", nDirect).put("na", nAsk).put("nf", nFall)
+        if (::app.isInitialized) { val p = prefs(); o.put("authed", p.getBoolean("authed", false)).put("on", p.getBoolean("on", true)) }
+        if (lastErr.isNotEmpty()) o.put("err", lastErr)
+        if (lastMiss.isNotEmpty()) o.put("miss", lastMiss)
+        if (st == "qr" && qrLink != null) o.put("link", qrLink)
+        return o
     }
 
     @JvmStatic fun mimeOf(src: String?): String? = idOf(src)?.let { map[it]?.second }?.takeIf { it.isNotEmpty() }
@@ -163,8 +188,11 @@ object Tg {
         if (src == null) return null
         // ?dl=1&n=... (tombol Download) boleh, gambar kecil (?th=1) lewat jalur lama
         val q = src.indexOf('?')
-        // mkv=1: aliran untuk pemutar ExoPlayer di bawah halaman, lewat halaman supaya subtitel bawaan MKV ikut terbaca
-        if (q >= 0 && Regex("[?&](th|mkv)=").containsMatchIn(src.substring(q))) return null
+        val qs = if (q >= 0) src.substring(q) else ""
+        if (Regex("[?&]th=").containsMatchIn(qs)) return null
+        // mkv=1: aliran untuk pemutar ExoPlayer. Halaman baru (&tap=1) menerima salinan bytenya untuk memindai subtitel
+        // bawaan MKV, jadi videonya boleh diambil langsung di sini; halaman lama: lewat halaman seperti dulu
+        if (Regex("[?&]mkv=").containsMatchIn(qs) && !Regex("[?&]tap=1").containsMatchIn(qs)) return null
         val path = if (q >= 0) src.substring(0, q) else src
         val i = path.indexOf("/drive/awk_")
         return if (i < 0) null else path.substring(i + 7).takeIf { Regex("awk_[\\w-]+").matches(it) }
@@ -311,21 +339,62 @@ object Tg {
         return false
     }
 
-    /** Cache di HP dibatasi: maks. 1/5 ruang kosong (0,5-4 GB), file yang tidak dibuka seminggu dibuang. */
+    /**
+     * Cache video di HP (bagian video yang sudah diambil mesin ini; mundur / lanjut tonton / tonton ulang tidak mengambil
+     * ulang dari Telegram): maks. 3 GB pilihan Iyos (25 Des), tidak lebih dari separuh ruang kosong; yang paling lama
+     * tidak dibuka dibuang lebih dulu, dan file yang 30 hari tidak dibuka.
+     */
+    private const val CACHE_MAX = 3L shl 30
     private fun tidy(c: TdlClient) {
         scope.launch {
             try {
                 val free = StatFs(app.cacheDir.path).availableBytes
-                val lim = (free / 5).coerceIn(512L shl 20, 4L shl 30)
-                c.optimizeStorage(lim, 7 * 86_400, -1, -1, arrayOf<FileType>(), LongArray(0), LongArray(0), false, 0)
+                val lim = minOf(CACHE_MAX, maxOf(256L shl 20, (free + used()) / 2))
+                c.optimizeStorage(lim, 30 * 86_400, -1, -1, arrayOf<FileType>(), LongArray(0), LongArray(0), false, 0)
             } catch (e: Throwable) { Log.w(TAG, "rapikan cache", e) }
+        }
+    }
+
+    private fun used(): Long = java.io.File(app.cacheDir, "td-files").walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    /** Pengaturan: ukuran cache video mesin ini (byte) lewat panggilan balik halaman. */
+    @JvmStatic fun cacheSize(cb: Int) {
+        scope.launch { val n = try { used() } catch (e: Throwable) { -1L }; Web.cb(cb, JSONObject().put("ok", true).put("size", n).put("max", CACHE_MAX)) }
+    }
+
+    /** Pengaturan: kosongkan cache video (file yang sedang diputar ikut dibuang; diambil ulang saat perlu). */
+    @JvmStatic fun cacheClear(cb: Int) {
+        scope.launch {
+            try {
+                val c = client
+                if (c != null) c.optimizeStorage(0, 0, 0, 0, arrayOf<FileType>(), LongArray(0), LongArray(0), false, 0)
+                else java.io.File(app.cacheDir, "td-files").walkBottomUp().filter { it.isFile }.forEach { it.delete() }
+                files.clear(); dls.clear()
+            } catch (e: Throwable) { Log.w(TAG, "kosongkan cache", e) }
+            cacheSize(cb)
+        }
+    }
+
+    /** Baca duluan 4 MB pertama episode berikutnya (prioritas rendah) selagi menonton: pindah episode langsung jalan. */
+    @JvmStatic fun warm(id: String) {
+        val g = if (ready) map[id]?.first else null
+        if (g == null || g.isEmpty()) return
+        scope.launch {
+            try {
+                val c = client ?: return@launch
+                val f = fileOf(c, g[0])
+                if (dls[f.id]?.off == 0L) return@launch
+                c.downloadFile(f.id, 2, 0, minOf(4L shl 20, f.size), false)
+            } catch (e: Throwable) { Log.w(TAG, "baca duluan", e) }
         }
     }
 
     private fun say(s: String, x: String? = null) {
         st = s
-        val o = JSONObject().put("st", s)
-        when (s) { "qr" -> o.put("link", x); else -> if (x != null) o.put("msg", x) }
+        if (s == "qr") qrLink = x
+        if (s == "err" && x != null) lastErr = x
+        val o = info()
+        if (s != "qr" && x != null) o.put("msg", x)
         Web.call("tgSt", o.toString())
     }
 
@@ -449,6 +518,43 @@ object Tg {
         return Got(b, b.size.toLong())
     }
 
+    /**
+     * Gambar utuh (sampul, banner) diperkecil di sini: sisi terpanjang maks. 1280 px, JPEG. Poster besar (mis. 3000x4500)
+     * dulu sampai utuh ke mesin tampilan dan memakan puluhan MB memori per gambar. Gambar yang sudah kecil dikirim apa adanya.
+     */
+    private suspend fun image(g: LongArray): Got {
+        val first = read(g, 0, (8L shl 20) - 1, 16)
+        if (first.size > 24L shl 20) throw IOException("gambar terlalu besar")
+        val out = ByteArrayOutputStream(first.size.toInt())
+        out.write(first.buf)
+        var pos = first.buf.size.toLong()
+        while (pos < first.size) {
+            val r = read(g, pos, minOf(first.size - 1, pos + (8L shl 20) - 1), 16)
+            if (r.buf.isEmpty()) throw IOException("data kosong")
+            out.write(r.buf); pos += r.buf.size
+        }
+        val raw = out.toByteArray()
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.size, o)
+        val big = maxOf(o.outWidth, o.outHeight)
+        if (big <= 0) throw IOException("bukan gambar")
+        if (big <= IMG_MAX && raw.size <= 600 shl 10) return Got(raw, raw.size.toLong())
+        var ss = 1
+        while (big / (ss * 2) >= IMG_MAX) ss *= 2
+        val bm = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.size,
+            android.graphics.BitmapFactory.Options().apply { inSampleSize = ss }) ?: throw IOException("gambar rusak")
+        // gambar tembus pandang (PNG logo) tidak dijadikan JPEG: latarnya akan jadi hitam
+        if (bm.hasAlpha() && o.outMimeType != "image/jpeg") { bm.recycle(); return Got(raw, raw.size.toLong()) }
+        val k = IMG_MAX.toFloat() / maxOf(bm.width, bm.height)
+        val sc = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(bm, maxOf(1, (bm.width * k).toInt()), maxOf(1, (bm.height * k).toInt()), true) else bm
+        val jo = ByteArrayOutputStream()
+        sc.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, jo)
+        if (sc !== bm) sc.recycle()
+        bm.recycle()
+        val b = jo.toByteArray()
+        return if (b.size < raw.size) Got(b, b.size.toLong()) else Got(raw, raw.size.toLong())
+    }
+
     // ---------------- dipakai dari Java ----------------
     /** Blocking (dipanggil dari utas pembaca ExoPlayer / pompa). */
     @JvmStatic @Throws(IOException::class)
@@ -458,13 +564,15 @@ object Tg {
      * Permintaan dari halaman (service worker -> halaman -> sini). Jawaban dikirim balik sebagai byte langsung
      * (WebView 113+) lewat Web.reply. th = gambar kecil.
      */
-    @JvmStatic fun ask(id: Int, g: LongArray, start: Long, end: Long, th: Boolean, tm: Long) {
+    @JvmStatic fun ask(id: Int, g: LongArray, start: Long, end: Long, th: Boolean, tm: Long, img: Boolean) {
         scope.launch {
             try {
                 if (!ready) throw IOException("Mesin Telegram belum siap")
-                val r = if (th) thumb(g, tm) else read(g, start, end, 24)
+                val r = if (th) thumb(g, tm) else if (img) image(g) else read(g, start, end, 24)
+                nAsk++
                 Web.reply(id, 1, r.size.toDouble(), r.buf)
             } catch (e: Throwable) {
+                if (e !is Gone) lastErr = e.message ?: e.toString()
                 Web.reply(id, 2, if (e is Gone) 404.0 else 502.0, (e.message ?: e.toString()).toByteArray())
             }
         }
@@ -475,6 +583,12 @@ object Tg {
      * Gagal sebelum ada data -> jatuh ke jalur lama (halaman).
      */
     @JvmStatic fun pump(p: Pump, src: String, g: LongArray, start: Long, end: Long) {
+        val aid = idOf(src)
+        val tee = aid != null && Regex("[?&]tap=1").containsMatchIn(src)
+        fun send(off: Long, b: ByteArray) {
+            val a = aid ?: return
+            if (tee && b.isNotEmpty() && !noTap.containsKey(a)) Web.tap(p.id, a, off, b)
+        }
         scope.launch {
             var head = false
             try {
@@ -483,22 +597,25 @@ object Tg {
                 val total = first.size
                 if (start >= total) { Pump.onHead(p.id, 416, total, null); Pump.onEnd(p.id, ""); return@launch }
                 head = true
+                nDirect++
                 Pump.onHead(p.id, 206, total, mimeOf(src))
                 val last = if (end >= 0) minOf(end, total - 1) else total - 1
                 var pos = start + first.buf.size
-                if (first.buf.isNotEmpty()) Pump.offerRaw(p.id, first.buf)
+                if (first.buf.isNotEmpty()) { Pump.offerRaw(p.id, first.buf); send(start, first.buf) }
                 while (pos <= last) {
                     while (Pump.backlog(p.id) > 12) { if (!Pump.alive(p.id)) return@launch; delay(40) }
                     if (!Pump.alive(p.id)) return@launch
                     val r = read(g, pos, minOf(last, pos + PIECE - 1), 32)
                     if (r.buf.isEmpty()) throw IOException("data kosong")
                     Pump.offerRaw(p.id, r.buf)
+                    send(pos, r.buf)
                     pos += r.buf.size
                 }
                 Pump.onEnd(p.id, "")
             } catch (e: Throwable) {
                 Log.w(TAG, "pompa", e)
-                if (!head && e !is Gone) { fail(src); Pump.viaPage(p, src, start, end) }
+                if (e !is Gone) lastErr = e.message ?: e.toString()
+                if (!head && e !is Gone) { nFall++; fail(src); Pump.viaPage(p, src, start, end) }
                 else Pump.onEnd(p.id, e.message ?: e.toString())
             }
         }

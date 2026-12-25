@@ -30,6 +30,7 @@ final class Bridge {
                 case "remind": if (Web.ctx != null) Remind.set(Web.ctx.getApplicationContext(), m.getJSONArray("list")); break;
                 case "skip": PlayerActivity.skipMarks(m.optString("ep"), m.optJSONObject("skip")); break;
                 case "crash": if (Web.ctx != null) Web.cb(m.getInt("cb"), new JSONObject().put("ok", true).put("text", App.report(Web.ctx.getApplicationContext()))); break;
+                case "mem": if (Web.ctx != null) Web.cb(m.getInt("cb"), App.mem(Web.ctx.getApplicationContext())); break;
                 case "hap": if (Web.view != null) Web.view.performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 23 ? android.view.HapticFeedbackConstants.CONTEXT_CLICK : android.view.HapticFeedbackConstants.VIRTUAL_KEY); break;
                 case "bgdone": CheckJob.done(); break;
                 case "orient": orient(m.optString("m")); break;
@@ -41,7 +42,7 @@ final class Bridge {
                     long[] a = new long[g == null ? 0 : g.length()];
                     for (int i = 0; i < a.length; i++) a[i] = g.optLong(i);
                     if (a.length == 0 || !Web.biner) Web.reply(m.optInt("id"), 2, 400, "kosong".getBytes());
-                    else Tg.ask(m.optInt("id"), a, m.optLong("s"), m.optLong("e"), m.optInt("th") == 1, m.optLong("tm"));
+                    else Tg.ask(m.optInt("id"), a, m.optLong("s"), m.optLong("e"), m.optInt("th") == 1, m.optLong("tm"), m.optInt("img") == 1);
                     break;
                 }
                 case "cont": if (Web.ctx != null) ContWidget.set(Web.ctx.getApplicationContext(), m.optString("ep"), m.optString("title"), m.optString("sub"), m.optInt("pct")); break;
@@ -58,7 +59,11 @@ final class Bridge {
             case "cfg": Tg.configure(m.optInt("apiId"), m.optString("apiHash"), m.optString("ch"), m.optBoolean("on", true)); break;
             case "map": { JSONObject o = m.optJSONObject("m"); if (o != null) Tg.setMap(o); break; }
             case "out": Tg.logOut(); break;
-            case "st": Web.call("tgSt", new JSONObject().put("st", Tg.status()).toString()); break;
+            case "st": Web.call("tgSt", Tg.info().toString()); break;
+            case "tap": Tg.tap(m.optString("id"), m.optBoolean("on", true)); break;
+            case "warm": Tg.warm(m.optString("id")); break;
+            case "csize": Tg.cacheSize(m.optInt("cb")); break;
+            case "cclear": Tg.cacheClear(m.optInt("cb")); break;
             default: break;
         }
     }
