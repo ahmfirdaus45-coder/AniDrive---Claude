@@ -556,7 +556,7 @@ object Tg {
     /** Jumlah file lain (bukan [mine]) yang sedang diunduh mesin ini. */
     private fun activeOther(mine: Set<Int>): Int = latest.values.count { it.local.isDownloadingActive && it.id !in mine }
 
-    private fun hold(ids: List<Int>) { for (i in ids) holds.merge(i, 1, Int::plus) }
+    private fun hold(ids: List<Int>) { for (i in ids) holds.merge(i, 1) { a, b -> a + b } }
 
     /** Lepas pegangan; file yang tak dipegang lagi sesudah [grace] ms berhenti diunduh. */
     private fun release(ids: List<Int>, grace: Long) {
