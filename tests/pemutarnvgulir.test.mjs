@@ -40,3 +40,8 @@ test('nvLoad/nvOff memakai nvScroll; buka episode & layar penuh mengembalikan #p
   assert.match(H, /renderPinfo\(\);\$\('player'\)\.scrollTop=0;\$\('pinfo'\)\.scrollTop=0;/);
   assert.match(H, /function goFull\(\)\{setTimeout\(applySubSt,50\);\$\('player'\)\.scrollTop=0;\$\('pinfo'\)\.scrollTop=0;/);
 });
+
+test('nvon: cahaya ambient #amb2 tidak tampil (dulu jadi pita buram di belakang judul di bawah video)', () => {
+  assert.match(css, /html\.nvon \.player canvas\.amb2\{display:none!important\}/);
+  assert.doesNotMatch(css, /html\.nvon canvas\.amb2\{[^}]*mask-image/);
+});
