@@ -81,9 +81,9 @@ test('persetujuan gagal 3x: berhenti mencoba', async () => {
 
 test('service worker: mesin aplikasi dulu, GramJS cadangan', () => {
   const i = h.indexOf("if(d?.type!=='awk-read')return;");
-  const part = h.slice(i, i + 1800);
+  const part = h.slice(i, i + 2200);
   assert.match(part, /natTgUse\(d\.id\)/);
-  assert.match(part, /natTgBadSet\(d\.id\);awkRead\(d,p,x\)/);
+  assert.match(part, /natTgBadSet\(d\.id\);natTgFail\(\);awkRead\(d,p,x\)/);
   assert.match(h, /function awkRead\(d,p,x\)\{/);
 });
 

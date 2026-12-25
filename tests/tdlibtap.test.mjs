@@ -68,12 +68,11 @@ test('laporan bug menyebut mesin yang dipakai', () => {
 test('gambar utuh diperkecil di aplikasi: service worker minta img:1, halaman meneruskan ke mesin, cadangan jalur biasa', () => {
   const sw = read('sw.js');
   assert.match(sw, /if \(img && !th\) \{/);
-  assert.match(sw, /awkAsk\(c, \{ id, img: 1 \}\)/);
-  assert.match(sw, /if \(d\.img && d\.buf && d\.buf\.byteLength\)/);
-  assert.match(h, /if\(d\.img\)\{if\(natTgUse\(d\.id\)&&\(NATV\?\.code\|\|0\)>=18/);
+    assert.match(sw, /if \(d\.img && d\.buf && d\.buf\.byteLength\)/);
+  assert.match(h, /if\(d\.img\)\{const d0=Date\.now\(\),run=\(\)=>\{if\(vidWait\(\)&&Date\.now\(\)-d0<15000\)\{setTimeout\(run,400\);return\}if\(natTgUse\(d\.id\)&&\(NATV\?\.code\|\|0\)>=19/);
   assert.match(h, /p\.postMessage\(\{ok:true,img:0,buf:new ArrayBuffer\(0\),size:0\}\)/);
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
-  assert.match(tg, /IMG_MAX = 1280/); assert.match(tg, /else if \(img\) image\(g\)/); assert.match(tg, /bm\.hasAlpha\(\)/);
+  assert.match(tg, /IMG_MAX = 2048/); assert.match(tg, /else if \(img\) image\(g, w\)/); assert.match(tg, /bm\.hasAlpha\(\)/);
   assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /m\.optInt\("img"\) == 1/);
   assert.match(h, /function memText\(\)/);
 });
@@ -91,4 +90,37 @@ test('gulir lancar: tanpa animasi filter tanpa henti & kilau memuat; kartu aplik
   assert.match(h, /\.logo b,\.dots button\.on::before,\.card \.nb,\.pbar i,[^{]*\{animation:none!important\}/);
   assert.match(h, /html\.nat :is\(\.rail>\.card,\.grid>\.card,\.eps>li\)\{content-visibility:visible!important\}/);
   assert.match(h, /Cache video · \$\{fmtB\(tv\)\} \(maks 3 GB\)/);
+});
+
+test('3.2: pratinjau adegan saat geser bilah waktu & Android TV', () => {
+  const pk = read('android/app/src/main/java/com/anidrive/app/Peek.java');
+  assert.match(pk, /getScaledFrameAtTime\(us, MediaMetadataRetriever\.OPTION_CLOSEST_SYNC, 320, 320\)/);
+  assert.match(pk, /SEQ\.get\(\) != n/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /case "peek": Peek\.ask/);
+  assert.match(h, /id="pkv" aria-hidden="true"><img id="pkvi"/);
+  assert.match(h, /pkvMove\(\);pkvAsk\(\+e\.target\.value\)/);
+  assert.match(h, /natAsk\(\{t:'peek',src:location\.origin\+dimg\(ep\),at:t\}/);
+  const mf = read('android/app/src/main/AndroidManifest.xml');
+  assert.match(mf, /LEANBACK_LAUNCHER/); assert.match(mf, /android:banner="@drawable\/banner"/); assert.match(mf, /touchscreen" android:required="false"/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Web.java'), /AniDriveTV/);
+  assert.match(h, /function tvNav\(e\)/);
+});
+
+test('sampul kartu diminta seukuran kartu, bilah atas judul tembus pandang, banner Klip tanpa gelap tebal', () => {
+  assert.match(h, /function cardImg\(u\)/); assert.match(h, /imgTag\(cardImg\(posterSrc\(s\)\)/);
+  const sw = read('sw.js');
+  assert.match(sw, /awkAsk\(c, \{ id, img: 1, w \}\)/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Tg.kt'), /if \(w in 64\.\.IMG_MAX\)/);
+  assert.match(h, /\.dtop::before\{background:color-mix\(in srgb,var\(--bg\) 62%,transparent\)!important\}/);
+  assert.match(h, /\.kp::after\{[^}]*#000000b3 0,#00000073 40%,#0000 70%/);
+});
+
+test('mesin Telegram asli yang lambat/gagal dijeda, gambar di 3.1 lewat GramJS, salinan sampul lama tetap dipakai', () => {
+  assert.match(h, /function natTgFail\(\)/); assert.match(h, /natTgDown=n\+600000/);
+  assert.match(h, /Date\.now\(\)>natTgDown&&/);
+  assert.match(h, /q\.th\|\|q\.img\?20000:15000/);
+  assert.match(h, /&&!\(\(d\.th\|\|\/\^image\\\/\/\.test\(x\.m\|\|''\)\)&&\(NATV\?\.code\|\|0\)<19\)/);
+  assert.match(read('sw.js'), /AWK_IMG_MAX = 2000/);
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /Semaphore\(2\)/); assert.match(tg, /if \(paramsSent === c\) return@withLock/); assert.match(tg, /Failed to read the file/);
 });

@@ -111,7 +111,10 @@ public final class Web {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " AniDriveApp/" + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");
+        // Android TV: halaman memakai navigasi panah remote (kelas html.tv)
+        android.app.UiModeManager um = (android.app.UiModeManager) base.getSystemService(Context.UI_MODE_SERVICE);
+        boolean tv = um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
+        s.setUserAgentString(s.getUserAgentString() + " AniDriveApp/" + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")" + (tv ? " AniDriveTV" : ""));
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         if (Build.VERSION.SDK_INT >= 26) w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);

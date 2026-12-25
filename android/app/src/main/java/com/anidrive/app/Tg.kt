@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -65,7 +66,7 @@ object Tg {
     private const val WINDOW = 48L shl 20
     private const val REFILL = 16L shl 20
     private const val PIECE = 1L shl 20
-    private const val IMG_MAX = 1280
+    private const val IMG_MAX = 2048
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val authLock = Mutex()
@@ -93,6 +94,7 @@ object Tg {
     @Volatile private var nFall = 0
     @Volatile private var lastErr = ""
     @Volatile private var lastMiss = ""
+    @Volatile private var paramsSent: TdlClient? = null
 
     class Got(@JvmField val buf: ByteArray, @JvmField val size: Long)
     class Gone(msg: String) : IOException(msg)
@@ -243,6 +245,8 @@ object Tg {
         val p = prefs()
         when (s) {
             is AuthorizationStateWaitTdlibParameters -> {
+                // status awal datang dua kali (jawaban getAuthorizationState + pembaruan): parameter dikirim sekali saja
+                if (paramsSent === c) return@withLock
                 val id = p.getInt("apiId", 0)
                 val hash = p.getString("apiHash", "") ?: ""
                 if (id <= 0 || hash.isEmpty()) { say("cfg"); return@withLock }
@@ -250,7 +254,8 @@ object Tg {
                 val fs = java.io.File(app.cacheDir, "td-files").apply { mkdirs() }
                 val r = c.setTdlibParameters(false, db.path, fs.path, ByteArray(0), true, true, true, false, id, hash,
                     "id", "AniDrive Android (" + Build.MODEL + ")", "Android " + Build.VERSION.RELEASE, BuildConfig.VERSION_NAME)
-                if (r is TdlResult.Failure) { Log.w(TAG, "parameter: ${r.message}"); say("err", r.message) }
+                if (r is TdlResult.Failure) { Log.w(TAG, "parameter: ${r.message}"); if (!r.message.contains("Unexpected")) say("err", r.message) }
+                else paramsSent = c
             }
             is AuthorizationStateWaitPhoneNumber -> {
                 ready = false
@@ -458,6 +463,10 @@ object Tg {
             withTimeoutOrNull(400) { upd.first { it == f.id } }
             if (SystemClock.elapsedRealtime() > until) throw IOException("Telegram tidak mengirim data")
         }
+        // "Failed to read the file" (laporan Iyos 25 Des): bagian itu hilang dari cache HP di tengah jalan; diunduh ulang sekali
+        val r = c.readFilePart(f.id, off, want)
+        if (r is TdlResult.Success && r.result.data.isNotEmpty()) return r.result.data
+        c.downloadFile(f.id, prio, off, want, true)
         return c.readFilePart(f.id, off, want).ok().data
     }
 
@@ -522,14 +531,17 @@ object Tg {
      * Gambar utuh (sampul, banner) diperkecil di sini: sisi terpanjang maks. 1280 px, JPEG. Poster besar (mis. 3000x4500)
      * dulu sampai utuh ke mesin tampilan dan memakan puluhan MB memori per gambar. Gambar yang sudah kecil dikirim apa adanya.
      */
-    private suspend fun image(g: LongArray): Got {
-        val first = read(g, 0, (8L shl 20) - 1, 16)
+    /** gambar dikerjakan maks. 2 sekaligus dengan prioritas rendah: video tidak ikut antre di belakang ratusan sampul */
+    private val imgGate = kotlinx.coroutines.sync.Semaphore(2)
+    private suspend fun image(g: LongArray, w: Int): Got = imgGate.withPermit { imageNow(g, w) }
+    private suspend fun imageNow(g: LongArray, w: Int): Got {
+        val first = read(g, 0, (8L shl 20) - 1, 4)
         if (first.size > 24L shl 20) throw IOException("gambar terlalu besar")
         val out = ByteArrayOutputStream(first.size.toInt())
         out.write(first.buf)
         var pos = first.buf.size.toLong()
         while (pos < first.size) {
-            val r = read(g, pos, minOf(first.size - 1, pos + (8L shl 20) - 1), 16)
+            val r = read(g, pos, minOf(first.size - 1, pos + (8L shl 20) - 1), 4)
             if (r.buf.isEmpty()) throw IOException("data kosong")
             out.write(r.buf); pos += r.buf.size
         }
@@ -538,17 +550,19 @@ object Tg {
         android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.size, o)
         val big = maxOf(o.outWidth, o.outHeight)
         if (big <= 0) throw IOException("bukan gambar")
-        if (big <= IMG_MAX && raw.size <= 600 shl 10) return Got(raw, raw.size.toLong())
+        // w: lebar kartu (px layar); tanpa w: sisi terpanjang maks. IMG_MAX (banner tetap tajam)
+        val lim = if (w in 64..IMG_MAX) maxOf(w, (w.toLong() * o.outHeight / maxOf(1, o.outWidth)).toInt()).coerceAtMost(IMG_MAX) else IMG_MAX
+        if (big <= lim && raw.size <= 600 shl 10) return Got(raw, raw.size.toLong())
         var ss = 1
-        while (big / (ss * 2) >= IMG_MAX) ss *= 2
+        while (big / (ss * 2) >= lim) ss *= 2
         val bm = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.size,
             android.graphics.BitmapFactory.Options().apply { inSampleSize = ss }) ?: throw IOException("gambar rusak")
         // gambar tembus pandang (PNG logo) tidak dijadikan JPEG: latarnya akan jadi hitam
         if (bm.hasAlpha() && o.outMimeType != "image/jpeg") { bm.recycle(); return Got(raw, raw.size.toLong()) }
-        val k = IMG_MAX.toFloat() / maxOf(bm.width, bm.height)
+        val k = lim.toFloat() / maxOf(bm.width, bm.height)
         val sc = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(bm, maxOf(1, (bm.width * k).toInt()), maxOf(1, (bm.height * k).toInt()), true) else bm
         val jo = ByteArrayOutputStream()
-        sc.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, jo)
+        sc.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, jo)
         if (sc !== bm) sc.recycle()
         bm.recycle()
         val b = jo.toByteArray()
@@ -564,11 +578,11 @@ object Tg {
      * Permintaan dari halaman (service worker -> halaman -> sini). Jawaban dikirim balik sebagai byte langsung
      * (WebView 113+) lewat Web.reply. th = gambar kecil.
      */
-    @JvmStatic fun ask(id: Int, g: LongArray, start: Long, end: Long, th: Boolean, tm: Long, img: Boolean) {
+    @JvmStatic fun ask(id: Int, g: LongArray, start: Long, end: Long, th: Boolean, tm: Long, img: Boolean, w: Int) {
         scope.launch {
             try {
                 if (!ready) throw IOException("Mesin Telegram belum siap")
-                val r = if (th) thumb(g, tm) else if (img) image(g) else read(g, start, end, 24)
+                val r = if (th) thumb(g, tm) else if (img) image(g, w) else read(g, start, end, 24)
                 nAsk++
                 Web.reply(id, 1, r.size.toDouble(), r.buf)
             } catch (e: Throwable) {

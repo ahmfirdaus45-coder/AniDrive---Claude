@@ -22,6 +22,8 @@ final class Bridge {
                 case "pe": Pump.onEnd(m.getInt("id"), m.optString("err")); break;
                 case "play": play(m); break;
                 case "bg": BgService.set(m.optString("k", "x"), m.optBoolean("on"), m.optString("text")); break;
+                case "peek": Peek.ask(m.getInt("cb"), m.getString("src"), m.optDouble("at", 0)); break;
+                case "peekx": Peek.close(); break;
                 case "thumb": Thumb.grab(m.getInt("cb"), m.getString("src"), m.optDouble("at", 0.3)); break;
                 case "upd": Updater.check(m.getInt("cb")); break;
                 case "inst": Updater.install(m.getInt("cb")); break;
@@ -42,7 +44,7 @@ final class Bridge {
                     long[] a = new long[g == null ? 0 : g.length()];
                     for (int i = 0; i < a.length; i++) a[i] = g.optLong(i);
                     if (a.length == 0 || !Web.biner) Web.reply(m.optInt("id"), 2, 400, "kosong".getBytes());
-                    else Tg.ask(m.optInt("id"), a, m.optLong("s"), m.optLong("e"), m.optInt("th") == 1, m.optLong("tm"), m.optInt("img") == 1);
+                    else Tg.ask(m.optInt("id"), a, m.optLong("s"), m.optLong("e"), m.optInt("th") == 1, m.optLong("tm"), m.optInt("img") == 1, m.optInt("w"));
                     break;
                 }
                 case "cont": if (Web.ctx != null) ContWidget.set(Web.ctx.getApplicationContext(), m.optString("ep"), m.optString("title"), m.optString("sub"), m.optInt("pct")); break;
