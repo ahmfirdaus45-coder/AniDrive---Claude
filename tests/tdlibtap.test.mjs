@@ -171,10 +171,11 @@ test('3.3: suara ExoPlayer dikuatkan (5.1 diturunkan ke stereo +9 dB, stereo +3 
 test('3.4: unduhan TDLib yang tak dipakai lagi dibatalkan, thumbnail/pratinjau hanya rentang kecil, cadangan halaman tak bertanya ke mesin yang sama', () => {
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
   // pemutar memegang file selama alirannya hidup, lalu dilepas 3 dtk; file lain yang tak dipegang dihentikan saat video baru dibuka
-  assert.match(tg, /hold\(ids\)\n\s*sweep\(c, ids\.toSet\(\)\)/);
+  assert.match(tg, /hold\(ids\)[\s\S]{0,160}if \(warmId in ids\) warmId = 0\n\s*sweep\(c, ids\.toSet\(\)\)/);
   assert.match(tg, /finally \{\n\s*if \(ids\.isNotEmpty\(\)\) release\(ids, 3_000\)/);
   assert.match(tg, /c\.cancelDownloadFile\(id, false\)/);
   assert.match(tg, /if \(!holds\.containsKey\(i\) && i != warmId\) stop\(c, i\)/);
+  assert.match(tg, /tidySoon\(c\)/);
   assert.match(tg, /try \{ read\(g, start, end, 24\) \} finally \{ release\(ids, 20_000\) \}/);
   // pembaca kecil: prioritas 8, tanpa jendela 48 MB, gagal tidak menjeda video itu
   assert.match(tg, /val prio = if \(light\) 8 else 32/);

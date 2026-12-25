@@ -199,12 +199,12 @@ test('aplikasi: pemutar di bawah halaman, libass, cadangan, PiP', async () => {
 });
 
 test('aplikasi tertutup 2x saat ExoPlayer memutar: kembali ke pemutar web', async () => {
-  const store = {lk2_nvrun: 123, lk2_nvcrash: 1, lk2_nvfix1: 1};
-  const t = env({ld: (k, d) => (k in store ? store[k] : d), sv: (k, v) => { store[k] = v; }, setTimeout: f => f(), natAsk: (o, cb) => cb({text: ''})});
+  const store = {lk2_nvrun: 123, lk2_nvcrash: 1, lk2_nvfix1: 1}, z = new Date(), galat = `${z.getDate()}/${z.getMonth() + 1} ${z.getHours()}.${String(z.getMinutes()).padStart(2, '0')} (3.0) Berhenti mendadak di main`;
+  const t = env({ld: (k, d) => (k in store ? store[k] : d), sv: (k, v) => { store[k] = v; }, setTimeout: f => f(), natAsk: (o, cb) => cb({text: galat})});
   assert.equal(t.api.nvWant({id: 'awk_mp4'}), false);
   assert.equal(store.lk2_nv, false); assert.ok(store.lk2_nvauto > 0);
   const s2 = {lk2_nvrun: 123, lk2_nvfix1: 1};
-  const u = env({ld: (k, d) => (k in s2 ? s2[k] : d), sv: (k, v) => { s2[k] = v; }, setTimeout: f => f(), natAsk: (o, cb) => cb({text: ''})});
+  const u = env({ld: (k, d) => (k in s2 ? s2[k] : d), sv: (k, v) => { s2[k] = v; }, setTimeout: f => f(), natAsk: (o, cb) => cb({text: galat})});
   assert.equal(u.api.nvWant({id: 'awk_mp4'}), true);
   assert.equal(s2.lk2_nvcrash, 1);
   u.api.nvLoad({id: 'awk_mp4'});
@@ -214,17 +214,27 @@ test('aplikasi tertutup 2x saat ExoPlayer memutar: kembali ke pemutar web', asyn
   assert.equal(s2.lk2_nvrun, 0); assert.equal(s2.lk2_nvcrash, 0);
 });
 
-test('mesin tampilan dimatikan Android (memori) saat ExoPlayer memutar: tidak dihitung tertutup', () => {
-  const run = Date.now() - 30000, d = new Date(run + 20000), p = n => String(n).padStart(2, '0');
-  const txt = `${d.getDate()}/${d.getMonth() + 1} ${p(d.getHours())}.${p(d.getMinutes())} (3.0) Mesin tampilan dimatikan Android (memori), dimulai ulang\n`;
-  const store = {lk2_nvrun: run, lk2_nvcrash: 1, lk2_nvfix1: 1};
-  const t = env({ld: (k, d) => (k in store ? store[k] : d), sv: (k, v) => { store[k] = v; }, setTimeout: f => f(), natAsk: (o, cb) => cb({text: txt})});
-  assert.equal(t.api.nvWant({id: 'awk_mp4'}), true);
-  assert.equal(store.lk2_nvcrash, 1); assert.equal(store.lk2_nvrun, 0);
-  // catatan lama (sebelum mulai memutar) tidak dihitung sebagai pembebas
-  const old = {lk2_nvrun: run, lk2_nvcrash: 1, lk2_nvfix1: 1};
-  env({ld: (k, d) => (k in old ? old[k] : d), sv: (k, v) => { old[k] = v; }, setTimeout: f => f(), natAsk: (o, cb) => cb({text: '1/1 00.00 (3.0) Mesin tampilan dimatikan Android (memori), dimulai ulang'})});
-  assert.equal(old.lk2_nv, false);
+test('tertutup saat ExoPlayer memutar: hanya galat sungguhan yang dihitung', () => {
+  const run = Date.now() - 120000, d = new Date(run + 60000), p = n => String(n).padStart(2, '0');
+  const at = `${d.getDate()}/${d.getMonth() + 1} ${p(d.getHours())}.${p(d.getMinutes())}`;
+  const go = text => { const o = {lk2_nvrun: run, lk2_nvcrash: 1, lk2_nvfix1: 1, lk2_nvfix2: 1};
+    env({ld: (k, x) => (k in o ? o[k] : x), sv: (k, v) => { o[k] = v; }, setTimeout: f => f(), natAsk: (q, cb) => cb({text})}); return o; };
+  // digeser tutup dari daftar aplikasi terakhir (tak ada catatan), memori, dan galat lama: ExoPlayer tetap nyala
+  for (const t of ['', `${at} (3.5) Mesin tampilan dimatikan Android (memori), dimulai ulang`, `${at} Android: memori HP habis, memori 400 MB`, '1/3 00.00 (3.0) Berhenti mendadak di main'])
+    { const o = go(t); assert.notEqual(o.lk2_nv, false, t); assert.equal(o.lk2_nvcrash, 1); assert.equal(o.lk2_nvrun, 0); }
+  for (const t of [`${at} (3.5) Berhenti mendadak di main`, `${at} Android: galat kode asli, memori 400 MB`, `${at} Android: macet, tidak merespons, memori 1 MB`]) assert.equal(go(t).lk2_nv, false, t);
+});
+
+test('ExoPlayer yang dimatikan hitungan salah menyala lagi sekali', () => {
+  const o = {lk2_nv: false, lk2_nvfix1: 1, lk2_nvauto: 5};
+  env({ld: (k, x) => (k in o ? o[k] : x), sv: (k, v) => { o[k] = v; }});
+  assert.equal(o.lk2_nv, true); assert.equal(o.lk2_nvfix2, 1);
+});
+
+test('episode yang sudah diunduh diputar dari HP, bukan diminta ke mesin Telegram', async () => {
+  const t = env({offl: {awk_mkv: 9, awk_mp4: 9}});
+  for (const id of ['awk_mkv', 'awk_mp4']) { t.posts.length = 0; t.api.nvLoad({id}); await flush(); assert.equal(t.posts.find(p => p.k === 'load').src, `https://x/drive/${id}?mkv=1`); }
+  assert.match(h, /function natItem\(s,e,at\)\{return\{src:location\.origin\+dimg\(e\.id\)\+\(nvLocal/);
 });
 
 test('ExoPlayer yang dulu dimatikan otomatis dinyalakan lagi sekali; pilihan sakelar dihormati', () => {
