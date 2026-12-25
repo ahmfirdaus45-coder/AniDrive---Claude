@@ -74,7 +74,7 @@ test('unduh satu season: label menyebut jumlah & ukuran, "Offline" kalau semua t
 test('panel Audio & Subtitel ringkas, gaya subtitel di sub-halaman dengan pilihan warna', () => {
   assert.match(html, /<button class="opt sgo" data-sgo>/);
   assert.match(html, /function subStylePanel\(\)\{panel\(phb\('Gaya subtitel'\)/);
-  assert.match(html, /<h5>Warna teks<\/h5>/);
+  assert.match(html, /<\$\{h\}>Warna teks<\/\$\{h\}>/);
   assert.doesNotMatch(html, /Video ini cuma punya satu trek audio yang bisa dipilih di browser/);
   const sc = line(/const subCl=[^\n]*/);
   const f = (cl) => new Function('subSt', 'SCL', sc + '\nreturn subCl;')({ cl }, { w: '#fff', y: '#ffe14d' });
