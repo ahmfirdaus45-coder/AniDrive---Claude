@@ -25,7 +25,8 @@ test('progres beranimasi: cincin stroke-dashoffset, centang muncul, hormati gera
 });
 
 test('jalur putar tidak diubah: unduhan tetap fetch /drive/<id> ke cache ad-offline', () => {
-  assert.match(h, /c=await caches\.open\('ad-offline'\);const r=await fetch\('\/drive\/'\+id\)/);
+  // signal hanya untuk menghentikan unduhan (putaran 25 Des 11.21); alamat & cache tetap sama
+  assert.match(h, /c=await caches\.open\('ad-offline'\);const r=await fetch\('\/drive\/'\+id,\{signal:dcur\.ac\.signal\}\)/);
 });
 
 test('halaman judul rapi: 4 aksi, nilai & catatan digabung, menu Lainnya, bilah atas saat digulir', () => {
