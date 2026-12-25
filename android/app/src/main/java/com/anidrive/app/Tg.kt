@@ -66,6 +66,8 @@ object Tg {
     private const val WINDOW = 48L shl 20
     private const val REFILL = 16L shl 20
     private const val PIECE = 1L shl 20
+    /** tak ada byte baru selama ini = macet (Awanku: 30 dtk; di sini 12 dtk karena masih ada jalur halaman) */
+    private const val STALL = 12_000L
     private const val IMG_MAX = 2048
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -471,12 +473,27 @@ object Tg {
         if (want <= 0) return ByteArray(0)
         val until = SystemClock.elapsedRealtime() + 90_000
         var have = 0L
+        // Seperti TdDataSource Awanku: ditunggu selama data masih bertambah; baru menyerah kalau STALL ms tak ada yang
+        // masuk sama sekali (sekali diulang dari awal dulu). Dulu pemompa menyerah di 7 dtk walau data sedang mengalir.
+        var seen = -1L
+        var seenAt = SystemClock.elapsedRealtime()
+        var retried = false
         while (true) {
             have = c.getFileDownloadedPrefixSize(f.id, off).ok().size
             if (have >= want) break
+            val now = SystemClock.elapsedRealtime()
+            val got = have + (latest[f.id]?.local?.downloadedSize ?: 0L)
+            if (got != seen) { seen = got; seenAt = now }
+            else if (now - seenAt > STALL) {
+                if (retried) throw IOException("Telegram berhenti mengirim data")
+                retried = true
+                c.cancelDownloadFile(f.id, false)
+                dls.remove(f.id)
+                seenAt = now
+            }
             steer(c, f, off, prio, if (win) WINDOW else minOf(f.size - off, maxOf(want, PIECE)), win)
             withTimeoutOrNull(400) { upd.first { it == f.id } }
-            if (SystemClock.elapsedRealtime() > until) throw IOException("Telegram tidak mengirim data")
+            if (now > until) throw IOException("Telegram tidak mengirim data")
         }
         if (win) ahead(c, f, off, have, prio)
         // Dibaca langsung dari file sementara TDLib (byte di posisi yang sama dengan file aslinya). readFilePart sering
@@ -715,10 +732,10 @@ object Tg {
                 val others = activeOther(ids.toSet())
                 val t0 = SystemClock.elapsedRealtime()
                 val firstEnd = if (end >= 0) minOf(end, start + (256L shl 10) - 1) else start + (256L shl 10) - 1
-                // potongan pertama maks. 7 detik: lebih lama -> jalur halaman (dulu sampai 90 detik, jadi "menyiapkan
-                // pemutaran" terasa macet; laporan Iyos 25 Des)
-                val first = withTimeoutOrNull(if (light) 60_000 else 7_000) { read(g, start, firstEnd, prio, !light) }
-                if (!light) logFirst(if (first == null) "7000+/$others" else "${SystemClock.elapsedRealtime() - t0}/$others")
+                // potongan pertama: tidak lagi menyerah di 7 dtk (3.3/3.4); part() menunggu selama data bertambah dan menyerah
+                // sendiri kalau macet (STALL), batas luar 45 dtk
+                val first = withTimeoutOrNull(if (light) 60_000 else 45_000) { read(g, start, firstEnd, prio, !light) }
+                if (!light) logFirst(if (first == null) "45000+/$others" else "${SystemClock.elapsedRealtime() - t0}/$others")
                 if (first == null) throw IOException("Telegram lambat mengirim potongan pertama")
                 val total = first.size
                 if (start >= total) { Pump.onHead(p.id, 416, total, null); Pump.onEnd(p.id, ""); return@launch }
@@ -733,7 +750,7 @@ object Tg {
                     while (Pump.backlog(p.id) > 12 || (tee && Web.tapPending() > 6)) { if (!Pump.alive(p.id)) return@launch; delay(40) }
                     if (!Pump.alive(p.id)) return@launch
                     // potongan berikutnya maks. 20 detik; macet -> berhenti, pemutar menyambung lagi lewat jalur halaman
-                    val r = withTimeoutOrNull(if (light) 60_000 else 20_000) { read(g, pos, minOf(last, pos + PIECE - 1), prio, !light) } ?: throw IOException("Telegram berhenti mengirim data")
+                    val r = withTimeoutOrNull(50_000) { read(g, pos, minOf(last, pos + PIECE - 1), prio, !light) } ?: throw IOException("Telegram berhenti mengirim data")
                     if (r.buf.isEmpty()) throw IOException("data kosong")
                     Pump.offerRaw(p.id, r.buf)
                     send(pos, r.buf)

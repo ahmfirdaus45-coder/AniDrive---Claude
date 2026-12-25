@@ -135,8 +135,11 @@ test('mesin Telegram asli yang lambat/gagal dijeda, gambar di 3.1 lewat GramJS, 
 
 test('3.3: jalur langsung mesin Telegram cepat menyerah (7 dtk potongan pertama, 20 dtk berikutnya) lalu jalur halaman', () => {
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
-  assert.match(tg, /withTimeoutOrNull\(if \(light\) 60_000 else 7_000\) \{ read\(g, start, firstEnd, prio, !light\) \}/);
-  assert.match(tg, /withTimeoutOrNull\(if \(light\) 60_000 else 20_000\) \{ read\(g, pos/);
+  // 3.5: seperti Awanku, menunggu selama data bertambah (macet STALL 12 dtk, sekali diulang), batas luar 45/60 dtk
+  assert.match(tg, /withTimeoutOrNull\(if \(light\) 60_000 else 45_000\) \{ read\(g, start, firstEnd, prio, !light\) \}/);
+  assert.match(tg, /withTimeoutOrNull\(50_000\) \{ read\(g, pos/);
+  assert.match(tg, /private const val STALL = 12_000L/);
+  assert.match(tg, /if \(got != seen\) \{ seen = got; seenAt = now \}\n\s*else if \(now - seenAt > STALL\) \{\n\s*if \(retried\) throw IOException\("Telegram berhenti mengirim data"\)/);
   assert.match(tg, /if \(e !is Gone && !light\) \{ lastErr = e\.message \?: e\.toString\(\); fail\(src\) \}/);
 });
 
@@ -178,7 +181,7 @@ test('3.4: unduhan TDLib yang tak dipakai lagi dibatalkan, thumbnail/pratinjau h
   assert.match(tg, /steer\(c, f, off, prio, if \(win\) WINDOW else minOf\(f\.size - off, maxOf\(want, PIECE\)\), win\)/);
   assert.match(tg, /if \(e !is Gone && !light\) \{ lastErr/);
   // catatan waktu potongan pertama di laporan bug
-  assert.match(tg, /logFirst\(if \(first == null\) "7000\+\/\$others" else/);
+  assert.match(tg, /logFirst\(if \(first == null\) "45000\+\/\$others" else/);
   assert.match(tg, /\.put\("act", activeOther\(emptySet\(\)\)\)\.put\("cx", nCancel\)/);
   const th = read('android/app/src/main/java/com/anidrive/app/Thumb.java');
   assert.match(th, /Pump\.readRange\(src, a, e, 60_000, true\)/); assert.match(th, /Pump\.open\(src, 0, BLK - 1, true\)/);
