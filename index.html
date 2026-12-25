@@ -1917,7 +1917,7 @@ function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){p
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(epLb(e))}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){nvOff();V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();if(nvWant(e))nvLoad(e);else{nvOff();V.src=dimg(e.id)+'?mkv=1'}const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>/^(id|ind|indo|indonesia)$/i.test(x.label));loadSub(e.subs[iu>=0?iu:0],subTrPref&&iu<0)}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();if(nvWant(e))nvLoad(e);else{nvOff();V.src=dimg(e.id)+'?mkv=1'}const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>isIdLab(x.label));if(iu>=0)loadSub(e.subs[iu]);else if(!mkIdHas(mkMeta[e.id])){loadSub(e.subs[0],subTrPref);subAutoX=1}}mkAuto();$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 // muat ulang untuk memulihkan layar penuh hanya saat baru dibuka (15 dtk pertama) dan sekali per sesi
@@ -2100,7 +2100,7 @@ const seekLoose=(sk,cur,go)=>{if(!sk._drag)return false;sk._drag=0;const v=+sk.v
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>{if(seekLoose($('pseek'),mT(),mSeek))ui();if(seekLoose($('mpseek'),A.currentTime||0,v=>{A.currentTime=v}))aUi()},300),true));
 $('pclose').onclick=()=>{if($('player').classList.contains('land'))leaveFull();else closePlayer()};
 // ---------- kontrol player: kunci, kecepatan, episode, audio & subtitel, kecerahan ----------
-let rate=1,subOn=ld('lk2_sub',1),subCur=null;
+let rate=1,subOn=ld('lk2_sub',1),subCur=null,subAutoX=0;
 // Panel tertutup hanya digeser ke luar layar: dibuat inert supaya tombolnya tidak ikut terjangkau Tab. Fokus keyboard tidak hilang
 // saat isi panel digambar ulang (tombol yang sama difokus lagi), pindah ke panel saat dibuka lewat keyboard, dan kembali ke tombol pembukanya saat ditutup.
 let pOpener=null;const pKey=a=>{const d=a&&Object.entries(a.dataset||{})[0];return d?`[data-${d[0].replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(d[1])}"]`:null};
@@ -2135,7 +2135,7 @@ function subPanel(){const at=V.audioTracks,subs=curE.subs||[];let a='';
 if(at&&at.length>1){for(let i=0;i<at.length;i++)a+=`<button class="opt${at[i].enabled?' on':''}" data-aud="${i}">${esc(at[i].label||at[i].language||'Audio '+(i+1))}</button>`}else a='';
 // Panel ala Netflix/YouTube (Iyos 23 Des "dirapihin"): bagian utama hanya daftar trek, penjelasan satu baris,
 // pengaturan tampilan pindah ke sub-halaman "Gaya subtitel".
-panel(ph('Audio &amp; Subtitel')+(a?'<h5>Audio</h5>'+a:'')+'<h5>Subtitel</h5>'+`<button class="opt${!subCur&&!MK?.tr?' on':''}" data-sub="">Mati</button>`+subs.map((x,i)=>`<button class="opt${subCur===x.id&&!subTr?' on':''}" data-sub="${i}">${esc(x.label)}</button>`+(/^(id|ind|indo|indonesia)$/i.test(x.label)?'':`<button class="opt${subCur===x.id&&subTr?' on':''}" data-subtr="${i}">${esc(x.label)} → Indonesia (terjemahan otomatis)</button>`)).join('')+mkOpts()+(subs.length||mkHas()?'':'<p class="pnote p1" title="Taruh file .srt, .vtt, atau .ass bernama sama di folder videonya. Subtitel bawaan .mkv muncul setelah video mulai diputar.">Belum ada subtitel untuk episode ini</p>')+`<button class="opt sgo" data-sgo><span>Gaya subtitel</span><small>${esc(sstSum())}</small></button>`)}
+panel(ph('Audio &amp; Subtitel')+(a?'<h5>Audio</h5>'+a:'')+'<h5>Subtitel</h5>'+`<button class="opt${!subCur&&!MK?.tr?' on':''}" data-sub="">Mati</button>`+subs.map((x,i)=>`<button class="opt${subCur===x.id&&!subTr?' on':''}" data-sub="${i}">${esc(x.label)}</button>`+(isIdLab(x.label)?'':`<button class="opt${subCur===x.id&&subTr?' on':''}" data-subtr="${i}">${esc(x.label)} → Indonesia (terjemahan otomatis)</button>`)).join('')+mkOpts()+(subs.length||mkHas()?'':'<p class="pnote p1" title="Taruh file .srt, .vtt, atau .ass bernama sama di folder videonya. Subtitel bawaan .mkv muncul setelah video mulai diputar.">Belum ada subtitel untuk episode ini</p>')+`<button class="opt sgo" data-sgo><span>Gaya subtitel</span><small>${esc(sstSum())}</small></button>`)}
 const sstSum=()=>[({s:'Kecil',m:'Sedang',l:'Besar',xl:'Sangat besar'})[subSt.sz],({w:'Putih',y:'Kuning',c:'Biru muda',g:'Hijau muda'})[subSt.cl]||'Putih',({sh:'Bayangan',semi:'Latar tipis',blk:'Latar hitam'})[subSt.bg]].filter(Boolean).join(' · ');
 const phb=t=>`<h4><span class="phb"><button data-sback aria-label="Kembali ke Audio &amp; Subtitel">\u2039</button>${t}</span><button data-pclose aria-label="Tutup">\u2715</button></h4>`;
 function subStylePanel(){panel(phb('Gaya subtitel')+subStyleHtml()+sPrev());sPrevSet()}
@@ -2175,7 +2175,7 @@ for(const b of t.split(/\n[ \t]*\n/)){const ls=b.split('\n'),k=ls.findIndex(l=>l
 if(k<0){const x=b.trim();if(x&&!/^\d+$/.test(x)&&cues.length)cues[cues.length-1].tx.push('',...ls);continue}
 const[l,r]=ls[k].split('-->'),a=T.exec(l),z=T.exec(r||'');if(!a||!z)continue;cues.push({h:ts(a)+' --> '+ts(z),tx:ls.slice(k+1)})}
 return 'WEBVTT\n\n'+cues.map(c=>{let x=c.tx.join('\n');const top=/\{[^}]*\\an?[789]/.test(x);x=x.replace(/\{\\[^}]*\}/g,'').replace(/-->/g,'->').replace(/<(?!\/?(?:[ibu]|font)\b)/gi,'&lt;').replace(/^\n+|\n+$/g,'').replace(/\n{2,}/g,'\n');return x.trim()?c.h+(top?' line:8%':'')+'\n'+x:''}).filter(Boolean).join('\n\n')+'\n'}
-function clearSubs(){nvCues=null;nvCueK='';if(nvA)$('vcue').innerHTML='';V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null;if(MK){MK.tr=0;MK.trOn=0;MK.fixed=0;MK.arr=[];MK.dirty=1;asubClear()}}
+function clearSubs(){subAutoX=0;nvCues=null;nvCueK='';if(nvA)$('vcue').innerHTML='';V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null;if(MK){MK.tr=0;MK.trOn=0;MK.fixed=0;MK.arr=[];MK.dirty=1;asubClear()}}
 // terjemahan otomatis ke Indonesia: menyala bawaan untuk subtitel non-Indonesia (file terpisah maupun bawaan MKV);
 // mati kalau subtitel asli non-Indonesia dipilih sendiri dari panel, nyala lagi kalau pilihan "→ Indonesia" dipilih
 let subTr=0,subTrPref=ld('lk2_trauto',1);
@@ -2245,10 +2245,10 @@ function assShadow(ol,sh,c3,c4){const r=[];if(ol>0){const n=ol>1.5?16:8;for(let 
 let MK=null;const mkMeta={},MK_SZ={s:.85,m:1,l:1.2,xl:1.45},mkLang={id:'Indonesia',ind:'Indonesia',in:'Indonesia',en:'English',eng:'English',ja:'Jepang',jpn:'Jepang',zh:'Mandarin',chi:'Mandarin',zho:'Mandarin',ms:'Melayu',may:'Melayu',msa:'Melayu',ko:'Korea',kor:'Korea'};
 const mkLab=t=>(t.nm||mkLang[(t.l||'').toLowerCase().split('-')[0]]||(t.l&&t.l!=='und'?t.l.toUpperCase():'')||'Trek '+t.n)+(t.fo?' (paksa)':'');
 // pilihan otomatis: Indonesia > trek default > trek pertama (bukan subtitel gambar)
-const mkIsId=t=>!!t&&(/^(id|ind|in)(-|$)/i.test(t.l||'')||/indo/i.test(t.nm||'')),isIdLab=l=>/^(id|ind|indo|indonesia)$/i.test(String(l||''));
+const mkIsId=t=>!!t&&(/^(id|ind|in)(-|$)/i.test(t.l||'')||/indo|bahasa(?![\s_-]*(melayu|malay))/i.test(t.nm||'')),isIdLab=l=>{const w=String(l||'').toLowerCase().split(/[.\s_()\[\]-]+/).filter(Boolean);return w.join(' ')==='in'||w.some(x=>/^(id|ind|indo|indonesian?|bahasa)$/.test(x))&&!w.some(x=>x==='melayu'||x==='malay'||x==='malaysia')},mkIdHas=m=>!!m?.tr?.some(t=>t.t!=='img'&&!t.fo&&mkIsId(t));
 function mkPick(tr){const t=(tr||[]).filter(x=>x.t!=='img'&&!x.fo);const id=t.find(mkIsId);return(id||t.find(x=>x.df)||t[0]||null)?.n||0}
 function mkWant(e){MK={id:e.id,meta:mkMeta[e.id]||null,tr:0,hd:null,ev:new Map(),arr:[],dirty:0,key:''};asubClear();navigator.serviceWorker?.controller?.postMessage({type:'mkvwant',id:e.id,meta:MK.meta})}
-function mkAuto(){if(!MK?.meta||!subOn||subCur||MK.tr)return;const n=mkPick(MK.meta.tr);if(n)mkUse(n,subTrPref)}
+function mkAuto(){if(!MK?.meta||!subOn)return;const x=subCur&&subAutoX;if(x?!mkIdHas(MK.meta)||(MK.tr&&MK.tr!==-1):subCur||MK.tr)return;const n=mkPick(MK.meta.tr);if(n)mkUse(n,subTrPref)}
 function mkUse(n,tr){clearSubs();if(!MK?.meta)return;const t=MK.meta.tr.find(x=>x.n===n);if(!t||t.t==='img')return;MK.tr=n;MK.trOn=tr&&!mkIsId(t)?1:0;MK.hd=t.t==='ass'?assHead(t.p):{x:384,y:288,wr:0,st:{}};MK.dirty=1;MK.key='';if(MK.trOn)mkTrStart();asubDraw()}
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type==='mkvask'){e.ports[0]?.postMessage(mkMeta[d.id]||null);return}if(!d||!MK||d.id!==MK.id)return;
 if(d.type==='mkvhead'&&d.meta){mkMeta[d.id]=d.meta;const had=!!MK.meta;MK.meta=d.meta;if(!had)mkAuto();if($('ppanel').classList.contains('on')&&$('ppanel').querySelector('[data-sub]'))subPanel()}
