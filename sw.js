@@ -150,7 +150,8 @@ async function fromOffline(id, req) {
 // ---------- Awanku Drive (Telegram) ----------
 // Service worker tidak bisa bicara dengan Telegram sendiri (login & koneksi ada di halaman). Tiap potongan diminta ke
 // halaman lewat MessageChannel; halaman meneruskannya ke Web Worker Telegram yang menjawab langsung di port itu.
-const AWK_IMG = 'ad-awkimg', AWK_CH = 1048576, AWK_SM = 131072, AWK_MAX = 16 * 1048576, AWK_IMG_MAX = 400;
+// AWK_IMG_MAX: katalog Iyos kini 180 judul (500+ gambar); batas 400 membuat sampul terus terbuang lalu diunduh ulang
+const AWK_IMG = 'ad-awkimg', AWK_CH = 1048576, AWK_SM = 131072, AWK_MAX = 16 * 1048576, AWK_IMG_MAX = 2000;
 async function awkClient(e) {
   if (e.clientId) { const c = await self.clients.get(e.clientId); if (c) return c; }
   const all = await self.clients.matchAll({ type: 'window' });
@@ -195,8 +196,7 @@ async function awkServe(e, id, th) {
   // ?z=1: salinan gambar sejak 3.1 (diperkecil aplikasi); salinan lama ukuran penuh tidak dipakai lagi dan terbuang sendiri
   // ?w=: lebar gambar yang dibutuhkan kartu (aplikasi 3.2+ memperkecil sesuai lebar itu)
   const w = Math.min(2048, Math.max(0, parseInt(new URL(e.request.url).searchParams.get('w'), 10) || 0));
-  // salinan lama ukuran penuh tetap dipakai (dulu kuncinya diganti, jadi ratusan sampul diunduh ulang sekaligus)
-  const key = '/drive/' + id + (th ? '?th=1' : w ? '?w=' + w : '');
+  const key = '/drive/' + id + (th ? '?th=1' : '?z=1' + (w ? '&w=' + w : ''));
   if (img) { try { const hit = await (await caches.open(AWK_IMG)).match(key); if (hit) return hit; } catch (x) {} }
   const c = await awkClient(e);
   if (!c) return new Response('', { status: 503 });
