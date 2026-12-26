@@ -515,7 +515,7 @@ html.light .lsk-h,html.light .lsk-l,html.light .lsk-r i{background-image:linear-
 .pgo{margin:16px 0 4px}.pgo b{font-size:16px}
 .pgout{flex:none;min-height:38px;padding:0 16px}
 .pgr{margin:-4px 0 12px;padding:12px 16px;border-radius:10px;background:#80808014;background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:14px}
-.pkv{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.pkv+.pkv{border-top:1px solid #8883}.pkv span{color:var(--mute)}.pkv b{font-weight:600;text-align:right}
+/* baris kunci-nilai Pengaturan (Spesifikasi pemutaran). Dulu bernama .pkv, sama dengan gelembung pratinjau adegan di bilah posisi (display:none), jadi isinya tak pernah tampil */.pgkv{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.pgkv+.pgkv{border-top:1px solid #8883}.pgkv span{color:var(--mute)}.pgkv b{font-weight:600;text-align:right}
 .pq{display:flex;gap:10px;padding:5px 0}.pq>b{flex:none;width:18px;text-align:center}.pq small{display:block;color:var(--mute);font-size:13px}.pq.ok>b{color:#3ac47d}.pq.bad>b{color:#ff6b5e}.pq.run>b{color:var(--mute)}
 .pspd{font-size:26px;font-weight:700;line-height:1.2}
 .pgsto{margin:4px 2px 0;font-size:13.5px;color:var(--mute)}.stbh{display:flex;justify-content:space-between;gap:10px;margin:0 14px}
@@ -2501,7 +2501,7 @@ const cellNow=()=>navigator.connection?.type==='cellular';
 const pgApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||!!sessionStorage.getItem('lk2_app');
 const pgTg=(id,ic,t,sub,on,dis)=>`<button class="pr" id="${id}" role="switch" aria-checked="${!!on}"${dis?' disabled':''}>${ic}<span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span><i class="sw" aria-hidden="true"></i></button>`;
 const pgSet=(id,on)=>{const b=$(id);if(b)b.setAttribute('aria-checked',String(!!on))};
-const pgKv=rows=>rows.map(([k,v])=>`<div class="pkv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+const pgKv=rows=>rows.map(([k,v])=>`<div class="pgkv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
 // video Drive untuk uji jaringan/kecepatan: bukan YouTube, bukan audio, dan belum diunduh (supaya benar-benar lewat internet)
 const pgVid=()=>{for(const s of SA)for(const e of s.eps)if(!e.aud&&!e.yt&&!offl[e.id])return e;return null};
 let pgHi=null;
