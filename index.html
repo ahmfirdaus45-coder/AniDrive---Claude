@@ -3168,16 +3168,21 @@ $('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pg
 if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classList.add('on')}else if(topNav()?.t!=='prefs')navPush({t:'prefs'});$('sheet').scrollTop=0;
 $('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()}}
 // ---------- jadwal tayang 7 hari ke depan (AniList airingSchedules), jam dalam WIB ----------
-// Disimpan 3 jam di 'lk2_jadwal'. Judul yang ada di koleksi (dicocokkan lewat ID MyAnimeList hasil AniList) diberi tanda dan bisa diketuk.
+// Disimpan 3 jam di 'lk2_jadwal'. Judul yang ada di koleksi (dicocokkan lewat ID AniList, lalu ID MyAnimeList) diberi tanda dan bisa diketuk.
 const JD_Q='query($p:Int,$a:Int,$b:Int){Page(page:$p,perPage:50){pageInfo{hasNextPage}airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){airingAt episode media{id idMal isAdult format episodes title{romaji english} coverImage{large medium}}}}}';
-async function jdFetch(now=Date.now()){const a=Math.floor(now/1000)-3600,b=a+7*86400+3600,out=[];
-for(let p=1;p<=6;p++){let j=null;for(let k=0;k<3;k++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:JD_Q,variables:{p,a,b}})});
+// Seminggu bisa lebih dari 300 episode (6 halaman x 50, batas lama), jadi hari-hari terakhir dulu terpotong diam-diam.
+// Kini sampai 15 halaman; kalau daftar tetap belum habis (atau halaman gagal dimuat), hari terakhir yang baru sebagian dibuang
+// supaya tidak tampil seolah-olah hanya berisi beberapa judul.
+async function jdFetch(now=Date.now()){const a=Math.floor(now/1000)-3600,b=a+7*86400+3600,out=[];let cut=true;
+for(let p=1;p<=15;p++){let j=null;for(let k=0;k<3;k++){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:JD_Q,variables:{p,a,b}})});
 if(r.status===429){await alWait(Math.min(30,+r.headers.get('Retry-After')||10)*1000);continue}if(!r.ok)throw new Error('AniList '+r.status);j=await r.json();break}
-const pg=j?.data?.Page;if(!pg)break;for(const x of pg.airingSchedules||[]){const m=x.media||{};if(m.isAdult)continue;out.push({t:+x.airingAt*1000,e:+x.episode||0,id:+m.id||0,mal:+m.idMal||0,f:String(m.format||''),n:+m.episodes||0,tt:String(m.title?.english||m.title?.romaji||''),c:(c=>/^https:\/\//.test(c)?c:'')(m.coverImage?.large||m.coverImage?.medium||'')})}if(!pg.pageInfo?.hasNextPage)break}
-return out}
-// kelompokkan per hari WIB, urut jam; mine = Map idMal -> judul di koleksi
+const pg=j?.data?.Page;if(!pg)break;for(const x of pg.airingSchedules||[]){const m=x.media||{};if(m.isAdult)continue;out.push({t:+x.airingAt*1000,e:+x.episode||0,id:+m.id||0,mal:+m.idMal||0,f:String(m.format||''),n:+m.episodes||0,tt:String(m.title?.english||m.title?.romaji||''),c:(c=>/^https:\/\//.test(c)?c:'')(m.coverImage?.large||m.coverImage?.medium||'')})}if(!pg.pageInfo?.hasNextPage){cut=false;break}}
+return jdCut(out,cut)}
+const jdDayK=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
+function jdCut(out,cut){if(!cut||!out.length)return out;const k=jdDayK(Math.max(...out.map(x=>x.t))),r=out.filter(x=>jdDayK(x.t)!==k);return r.length?r:out}
+// kelompokkan per hari WIB, urut jam; mine = Map ('a'+ID AniList | idMal) -> judul di koleksi
 function jdGroup(items,mine,now=Date.now()){const day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),today=day(now),tmr=day(now+864e5),g=new Map();
-for(const x of items.slice().sort((a,b)=>a.t-b.t)){if(x.t<now-3*36e5)continue;const k=day(x.t);if(!g.has(k))g.set(k,[]);g.get(k).push({...x,s:x.mal&&mine.get(x.mal)||null})}
+for(const x of items.slice().sort((a,b)=>a.t-b.t)){if(x.t<now-3*36e5)continue;const k=day(x.t);if(!g.has(k))g.set(k,[]);g.get(k).push({...x,s:x.id&&mine.get('a'+x.id)||x.mal&&mine.get(x.mal)||null})}
 return[...g].map(([k,l])=>({k,lab:k===today?'Hari ini':k===tmr?'Besok':new Date(l[0].t).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short'}),l}))}
 const jdTime=t=>new Date(t).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'}).replace('.',':');
 let jdOnly=ld('lk2_jdmine',false);
@@ -3212,7 +3217,8 @@ ${cur.v.length?`<h3>${esc(cur.lab)} <span>${cur.v.length} judul</span></h3><ul c
 <p class="pnote">Sumber: AniList. Subtitel biasanya menyusul setelah jam tayang. Ketuk lonceng untuk dikabari${natRem()?' tepat saat tayang':'; kalau aplikasinya ditutup, kabarnya bisa telat sampai 2 jam'}.</p>`}
 async function openJadwal(){sheetKind='prefs';accSet('');jdDay='';
 const draw=body=>{$('sheet').innerHTML=`<div class="pg"><div class="pgh"><button class="bk" id="pgback" aria-label="Kembali">${PI.back}</button><h2>Jadwal tayang</h2></div><div class="jd">${body}</div></div>`;$('pgback').onclick=()=>{if(topNav()?.t==='prefs')history.back();else openAcct()}};
-const mine=new Map();for(const s of SA){const m=alOf(s)?.mal;if(m&&!mine.has(m))mine.set(m,s)}
+// dicocokkan lewat ID AniList dulu: judul baru/donghua sering belum punya ID MyAnimeList di AniList, jadi dulu tak ditandai "Di koleksimu"
+const mine=new Map();for(const s of SA){const m=alOf(s),a=!tmCat(s)&&alAni(s)?'a'+m.id:'';if(a&&!mine.has(a))mine.set(a,s);if(m?.mal&&!mine.has(m.mal))mine.set(m.mal,s)}
 const show=c=>{draw(jdHtml(jdGroup(c.items,mine)));const J=$('sheet').querySelector('.jd'),on=J.querySelector('.jdd .on');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.clientWidth/2+on.offsetWidth/2;J.onclick=e=>{const rb=e.target.closest('[data-rem]');if(rb){e.stopPropagation();remTog(rb.dataset.rem);return}const d=e.target.closest('[data-jdk]');if(d){jdDay=d.dataset.jdk;const y=on?.parentNode.scrollLeft||0;show(c);$('sheet').querySelector('.jd')?.classList.add('sw');const w=$('sheet').querySelector('.jdd');if(w)w.scrollLeft=y;return}const b=e.target.closest('[data-jd]');if(!b)return;jdOnly=b.dataset.jd==='1';sv('lk2_jdmine',jdOnly);show(c);$('sheet').querySelector('.jd')?.classList.add('sw')}};
 const c=ld('lk2_jadwal',null);if(c?.items)show(c);else draw('<p class="pnote">Memuat jadwal dari AniList…</p>');
 if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classList.add('on')}else if(topNav()?.t!=='prefs')navPush({t:'prefs'});$('sheet').scrollTop=0;
