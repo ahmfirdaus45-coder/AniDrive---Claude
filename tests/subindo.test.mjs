@@ -63,10 +63,10 @@ test('pilihan sendiri, subtitel Indonesia terpisah, atau MKV tanpa trek Indonesi
 
 test('saat mulai putar: file Indonesia didahulukan, file asing dilewati kalau MKV sudah diketahui punya trek Indonesia', () => {
   const src = html();
-  assert.match(src, /const iu=e\.subs\.findIndex\(x=>isIdLab\(x\.label\)\);if\(iu>=0\)loadSub\(e\.subs\[iu\]\);else if\(!mkIdHas\(mkMeta\[e\.id\]\)\)\{loadSub\(e\.subs\[0\],subTrPref\);subAutoX=1\}/);
+  assert.match(src, /const iu=e\.subs\.findIndex\(x=>isIdLab\(x\.label\)\);if\(iu>=0\)loadSub\(e\.subs\[iu\]\);else if\(!mkIdHas\(mkMeta\[e\.id\]\)\)\{const h=e\.subs\.find\(x=>isHsLab\(x\.label\)\);loadSub\(h\|\|e\.subs\[0\],h\?0:subTrPref\);subAutoX=1\}/);
   // pilihan manual & ganti episode lewat clearSubs: penanda "dipilih otomatis" hilang
   assert.match(src, /function clearSubs\(\)\{subAutoX=0;/);
   // tombol "→ Indonesia" tidak muncul untuk subtitel yang sudah Indonesia
-  assert.match(src, /\(isIdLab\(x\.label\)\?'':`<button class="opt\$\{subCur===x\.id&&subTr/);
+  assert.match(src, /\(isIdLab\(x\.label\)\|\|isHsLab\(x\.label\)\?'':`<button class="opt\$\{subCur===x\.id&&subTr/);
   assert.doesNotMatch(src, /indo\|indonesia\)\$\/i\.test\(x\.label\)/);
 });
