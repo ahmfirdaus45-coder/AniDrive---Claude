@@ -2008,14 +2008,17 @@ if(t&&/^[\w.-]{20,4000}$/.test(t)){ALT={t,exp:Date.now()+Math.min(366*864e5,(+q.
 const alOk=()=>!!(ALT&&ALT.t&&Date.now()<ALT.exp);
 async function alGql(query,variables){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+ALT.t},body:JSON.stringify({query,variables})});
 if(r.status===401||r.status===400&&/token|unauthor/i.test(await r.clone().text().catch(()=>''))){ALT=null;localStorage.removeItem('lk2_altok');toast('Login AniList berakhir. Hubungkan lagi di Pengaturan.');throw Object.assign(new Error('AniList: login berakhir'),{gone:1})}
-if(!r.ok)throw new Error('AniList '+r.status);const j=await r.json();if(j.errors?.length)throw new Error(j.errors[0].message||'AniList');return j.data}
+if(!r.ok)throw Object.assign(new Error('AniList '+r.status),{st:r.status});const j=await r.json();if(j.errors?.length)throw Object.assign(new Error(j.errors[0].message||'AniList'),{st:+j.errors[0].status||0});return j.data}
+// Galat tetap dari AniList (judul tak ada di AniList, data ditolak): item itu dibuang dari antrean, sisanya tetap dikirim.
+// Dulu satu judul yang cuma ada di MyAnimeList (404) menahan seluruh antrean selamanya. Jaringan/429/5xx: berhenti, dicoba lagi nanti.
+const alDrop=e=>!e?.gone&&e?.st>=400&&e.st<500&&e.st!==429,alAni=s=>+alOf(s)?.id>0;
 async function alViewer(){if(!alOk())return'';try{const d=await alGql('{Viewer{name}}');const n=String(d?.Viewer?.name||'');sv('lk2_alname',n);return n}catch(e){return''}}
 // tandai episode selesai: nomor episode sama dengan yang dipakai AniSkip; film/OVA satu video = episode 1
-function alMark(s,e){try{if(!alOk()||!alSyncOn||!s||!e||e.yt||e.aud)return;const mal=alOf(s)?.mal,n=s.eps.length===1?1:askEp(s,e);if(!mal||!n)return;ALQ[mal]=Math.max(ALQ[mal]||0,n);sv('lk2_alq',ALQ);alFlush()}catch(x){}}
-const alPlan=(n,ent,eps)=>ent&&(+ent.progress||0)>=n?null:{progress:n,status:eps&&n>=eps?'COMPLETED':ent?.status==='REPEATING'?'REPEATING':'CURRENT'};
+function alMark(s,e){try{if(!alOk()||!alSyncOn||!s||!e||e.yt||e.aud)return;const mal=alAni(s)&&alOf(s)?.mal,n=s.eps.length===1?1:askEp(s,e);if(!mal||!n)return;ALQ[mal]=Math.max(ALQ[mal]||0,n);sv('lk2_alq',ALQ);alFlush()}catch(x){}}
+const alPlan=(n,ent,eps)=>(n=eps&&n>eps?eps:n,ent&&(+ent.progress||0)>=n?null:{progress:n,status:eps&&n>=eps?'COMPLETED':ent?.status==='REPEATING'?'REPEATING':'CURRENT'});
 async function alFlush(){if(alBusy||!alOk()||!alSyncOn||navigator.onLine===false)return;alBusy=true;try{for(const k of Object.keys(ALQ)){const n=ALQ[k],mal=+k;
-const d=await alGql('query($m:Int){Media(idMal:$m,type:ANIME){id episodes mediaListEntry{progress status}}}',{m:mal});const m=d?.Media;
-if(m){const pl=alPlan(n,m.mediaListEntry,+m.episodes||0);if(pl)await alGql('mutation($id:Int,$p:Int,$s:MediaListStatus){SaveMediaListEntry(mediaId:$id,progress:$p,status:$s){id}}',{id:m.id,p:pl.progress,s:pl.status})}
+try{if(mal>0){const d=await alGql('query($m:Int){Media(idMal:$m,type:ANIME){id episodes mediaListEntry{progress status}}}',{m:mal});const m=d?.Media;
+if(m){const pl=alPlan(n,m.mediaListEntry,+m.episodes||0);if(pl)await alGql('mutation($id:Int,$p:Int,$s:MediaListStatus){SaveMediaListEntry(mediaId:$id,progress:$p,status:$s){id}}',{id:m.id,p:pl.progress,s:pl.status})}}}catch(e){if(!alDrop(e))throw e}
 if(ALQ[k]===n)delete ALQ[k];sv('lk2_alq',ALQ)}}catch(e){}finally{alBusy=false}}
 addEventListener('online',()=>setTimeout(alFlush,3000));setTimeout(()=>{alFlush();try{if(sessionStorage.getItem('lk2_alnew')){sessionStorage.removeItem('lk2_alnew');alViewer().then(n=>toast(n?'AniList tersambung: '+n:'AniList tersambung'))}}catch(e){}},4000);
 function alSyncHtml(){const nq=Object.keys(ALQ).length;if(alOk())return `${pgTg('pgalsync',PI.data,'Catat progres ke AniList','Episode yang selesai ditonton langsung tercatat di daftar AniList'+(ld('lk2_alname','')?' milik '+esc(ld('lk2_alname','')):''),alSyncOn)}${nq?`<p class="pnote">${nq} judul menunggu dicatat (dicoba lagi saat online).</p>`:''}<button class="b" id="alout" style="width:100%;margin-top:8px">Putuskan AniList</button>`;
@@ -2032,7 +2035,7 @@ const noteMerge=(L,R)=>{let ch=false,need=false;for(const[k,v]of Object.entries(
 function noteHtml(s){const x=NOTES[s.id]||{},st=x.s||0,open=!!x.n||noteOpen===s.id;
 return `<div class="nt" data-nt="${esc(s.id)}"><div class="ntr" role="radiogroup" aria-label="Nilaimu"><span class="ntl">Nilaimu</span>${[1,2,3,4,5].map(i=>`<button data-star="${i}" role="radio" aria-checked="${st===i}" aria-label="${i} bintang" class="${i<=st?'on':''}">★</button>`).join('')}${open?'':'<button class="ntadd" data-ntadd>+ Catatan</button>'}</div>${open?`<textarea id="ntxt" rows="2" maxlength="1000" placeholder="Catatan pribadi (cuma kamu yang lihat)" aria-label="Catatan pribadi">${esc(x.n||'')}</textarea>`:''}</div>`}
 let noteOpen='';
-function noteSet(sid,ch){const x={...(NOTES[sid]||{}),...ch,at:Date.now()};if(!x.s&&!x.n){x.s=0;x.n=''}NOTES[sid]=x;sv('lk2_notes',NOTES);syncSoon();const s=SA.find(y=>y.id===sid),mal=s&&alOf(s)?.mal;if(mal&&alOk()){ALN[mal]=sid;sv('lk2_aln',ALN);alnFlush()}}
+function noteSet(sid,ch){const x={...(NOTES[sid]||{}),...ch,at:Date.now()};if(!x.s&&!x.n){x.s=0;x.n=''}NOTES[sid]=x;sv('lk2_notes',NOTES);syncSoon();const s=SA.find(y=>y.id===sid),mal=s&&alAni(s)&&alOf(s)?.mal;if(mal&&alOk()){ALN[mal]=sid;sv('lk2_aln',ALN);alnFlush()}}
 $('sheet').addEventListener('click',e=>{const w=e.target.closest('[data-nt]');if(!w)return;const sid=w.dataset.nt,b=e.target.closest('[data-star],[data-ntadd]');if(!b)return;e.stopPropagation();
 if(b.dataset.ntadd!=null){noteOpen=sid;w.outerHTML=noteHtml(S.find(x=>x.id===sid)||{id:sid});$('ntxt')?.focus();return}
 const v=+b.dataset.star,cur=NOTES[sid]?.s||0,nv=v===cur?0:v;noteSet(sid,{s:nv});w.querySelectorAll('[data-star]').forEach(x=>{const i=+x.dataset.star;x.classList.toggle('on',i<=nv);x.setAttribute('aria-checked',String(i===nv))});toast(nv?`Nilaimu ${nv} bintang`:'Nilai dihapus')});
@@ -2040,9 +2043,9 @@ $('sheet').addEventListener('input',e=>{if(e.target.id!=='ntxt')return;const sid
 // ke AniList: nilai 1-5 bintang = 20-100 (scoreRaw, tidak bergantung format nilai akun), catatan = notes. Judul belum ada di daftar AniList
 // ditambahkan sebagai CURRENT kalau sudah mulai ditonton, PLANNING kalau belum.
 async function alnFlush(){if(alnBusy||!alOk()||navigator.onLine===false)return;alnBusy=true;try{for(const k of Object.keys(ALN)){const sid=ALN[k],x=NOTES[sid]||{},s=SA.find(y=>y.id===sid);
-const d=await alGql('query($m:Int){Media(idMal:$m,type:ANIME){id mediaListEntry{id status}}}',{m:+k});const m=d?.Media;
+try{if(+k>0){const d=await alGql('query($m:Int){Media(idMal:$m,type:ANIME){id mediaListEntry{id status}}}',{m:+k});const m=d?.Media;
 if(m){const v={id:m.id,sc:(x.s||0)*20,n:x.n||''};if(!m.mediaListEntry)v.st=s&&s.eps.some(e=>prog[e.id])?'CURRENT':'PLANNING';
-await alGql('mutation($id:Int,$sc:Int,$n:String,$st:MediaListStatus){SaveMediaListEntry(mediaId:$id,scoreRaw:$sc,notes:$n,status:$st){id}}',v)}
+await alGql('mutation($id:Int,$sc:Int,$n:String,$st:MediaListStatus){SaveMediaListEntry(mediaId:$id,scoreRaw:$sc,notes:$n,status:$st){id}}',v)}}}catch(e){if(!alDrop(e))throw e}
 if(ALN[k]===sid&&(NOTES[sid]?.at||0)===(x.at||0))delete ALN[k];sv('lk2_aln',ALN)}}catch(e){}finally{alnBusy=false}}
 addEventListener('online',()=>setTimeout(alnFlush,4000));setTimeout(alnFlush,6000);
 async function askFetch(mal,n){const u=`https://api.aniskip.com/v2/skip-times/${mal}/${n}?`,q='episodeLength=0';
@@ -3887,8 +3890,9 @@ window.__siap=1;
 <script>
 // Pengaman: kalau kode utama gagal jalan (data sementara rusak / unduhan app tidak utuh), app memperbaiki diri sekali lalu
 // memuat ulang. Kalau masih gagal, muncul pesan dengan tombol, bukan layar kosong. Riwayat, Daftarku, dan login tidak dihapus.
+// Mode aman, tema, pengingat tayang, dan antrean sinkron AniList juga dibiarkan (dulu "Perbaiki" diam-diam mematikan mode aman).
 (function(){var S=null;try{S=sessionStorage}catch(e){}if(window.__siap){try{S.removeItem('lk2_pulih')}catch(e){}return}
-var bersih=function(all){try{Object.keys(localStorage).forEach(function(k){if(k==='lk2_cache'||k==='lk2_awm'||k==='lk2_awpts'||all&&k.indexOf('lk2_')===0&&!/^lk2_(prog|progAt|list|listAt|rate|rateAt|notes|stats|cfg|src|tgs|tgcfg|tgask|tok|signed|hint|altok|alcid|alname|ytkey|off|thumbs|awdata|awroot|myc|mycAt|feat|featAt|rnm)$/.test(k))localStorage.removeItem(k)})}catch(e){}
+var bersih=function(all){try{Object.keys(localStorage).forEach(function(k){if(k==='lk2_cache'||k==='lk2_awm'||k==='lk2_awpts'||all&&k.indexOf('lk2_')===0&&!/^lk2_(prog|progAt|list|listAt|rate|rateAt|notes|stats|cfg|src|tgs|tgcfg|tgask|tok|signed|hint|altok|alcid|alname|alq|aln|ytkey|off|thumbs|awdata|awroot|myc|mycAt|feat|featAt|rnm|safe|theme|rem)$/.test(k))localStorage.removeItem(k)})}catch(e){}
 var go=function(){location.reload()};if(window.caches&&navigator.onLine!==false)caches.delete('ad-shell').then(go,go);else go()};
 var n=1;try{n=+S.getItem('lk2_pulih')||0;S.setItem('lk2_pulih',n+1)}catch(e){}if(n===0)return bersih(false);
 var i=document.getElementById('intro');if(i)i.remove();var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:#0b0a0e;color:#f4eff8;font:16px/1.5 system-ui,sans-serif';
