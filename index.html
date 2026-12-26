@@ -822,6 +822,9 @@ html.nvon,html.nvon body{background:transparent!important}html.nvon body>*:not(#
    bertahap tanpa garis potong (3.5: aturan dasar 62vw+120px menang, kotak berakhir sebelum maskernya pudar = tepi keras).
    Miring: mengisi pita hitam kiri-kanan. Kotak video selalu bening, jadi gambar video tak pernah tertutup buram. */html.nvon .player.ambp:not(.land) canvas.amb2{display:block!important;top:0!important;left:-15%!important;width:130%!important;height:calc(var(--vbb,62vw) + 300px)!important;filter:blur(64px) saturate(1.6)!important;opacity:.8!important;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(var(--vbt,0px) - 1px),#0000 var(--vbt,0px),#0000 var(--vbb,56vw),#000d calc(var(--vbb,56vw) + 1px),#0009 calc(var(--vbb,56vw) + 80px),#0004 calc(var(--vbb,56vw) + 170px),#0001 calc(var(--vbb,56vw) + 240px),#0000 calc(var(--vbb,56vw) + 280px));mask-image:linear-gradient(to bottom,#000 0,#000 calc(var(--vbt,0px) - 1px),#0000 var(--vbt,0px),#0000 var(--vbb,56vw),#000d calc(var(--vbb,56vw) + 1px),#0009 calc(var(--vbb,56vw) + 80px),#0004 calc(var(--vbb,56vw) + 170px),#0001 calc(var(--vbb,56vw) + 240px),#0000 calc(var(--vbb,56vw) + 280px))}html.nvon .player.ambp.land canvas.amb2{display:block!important;position:absolute;left:0!important;top:0!important;width:100%!important;height:100%!important;filter:blur(56px) saturate(1.6);opacity:.85;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(to right,#0008 0,#000 calc(var(--vl,0px) - 1px),#0000 var(--vl,0px),#0000 var(--vr,100%),#000 var(--vr,100%),#0008 100%);mask-image:linear-gradient(to right,#0008 0,#000 calc(var(--vl,0px) - 1px),#0000 var(--vl,0px),#0000 var(--vr,100%),#000 var(--vr,100%),#0008 100%)}
 .vbox.sr .vsr{display:block;width:100%;height:100%;object-fit:contain}.vbox.sr video::-webkit-media-text-track-container{opacity:0}
+/* subtitel hasil membaca tulisan yang menempel di gambar (.hardsub.srt): tanpa zoom tulisan aslinya sudah terbaca, jadi tidak ditampilkan (dulu dobel);
+   saat zoom, bagian bawah gambar tempat tulisan asli dipotong habis (HS_CUT) dan hanya hasil bacaannya yang tampil */
+.player.hs:not(.zoom) .vcue,.player.hs:not(.land) .vcue{visibility:hidden}.player.hs:not(.zoom) video::-webkit-media-text-track-container,.player.hs:not(.land) video::-webkit-media-text-track-container{opacity:0}.player.hs.land.zoom :is(video,.vsr){object-view-box:inset(0 0 20.5% 0);object-position:50% 0}
 .vbox.sr .vcue{display:block}.vcue div{position:absolute;left:5%;right:5%;bottom:5%;text-align:center;line-height:1.32}.vcue div.tp{bottom:auto;top:5%}.vcue span{font-family:Outfit,system-ui,sans-serif;font-weight:600;font-size:clamp(16px,4vw,32px);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000c;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 *{-webkit-tap-highlight-color:transparent}
 /* di aplikasi: tekan lama tidak memilih teks tombol atau menyeret gambar seperti halaman web */
@@ -1942,7 +1945,7 @@ function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){p
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(epLb(e))}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
 renderPinfo();$('player').scrollTop=0;$('pinfo').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){nvOff();V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
-nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();pkvRel();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();if(nvWant(e))nvLoad(e);else{nvOff();V.src=dimg(e.id)+'?mkv=1'}const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>isIdLab(x.label));if(iu>=0)loadSub(e.subs[iu]);else if(!mkIdHas(mkMeta[e.id])){loadSub(e.subs[0],subTrPref);subAutoX=1}}mkAuto();setTimeout(libPeek,20000);$('pnext').disabled=!epNext(s,e);closePanel(1);
+nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();pkvRel();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();if(nvWant(e))nvLoad(e);else{nvOff();V.src=dimg(e.id)+'?mkv=1'}const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>isIdLab(x.label));if(iu>=0)loadSub(e.subs[iu]);else if(!mkIdHas(mkMeta[e.id])){const h=e.subs.find(x=>isHsLab(x.label));loadSub(h||e.subs[0],h?0:subTrPref);subAutoX=1}}mkAuto();setTimeout(libPeek,20000);$('pnext').disabled=!epNext(s,e);closePanel(1);
 V.play().catch(()=>{});wake();cdArm(e)}
 const appNow=()=>document.documentElement.classList.contains('appfs');
 // muat ulang untuk memulihkan layar penuh hanya saat baru dibuka (15 dtk pertama) dan sekali per sesi
@@ -2184,7 +2187,7 @@ function subPanel(){const at=V.audioTracks,subs=curE.subs||[];let a='';
 if(at&&at.length>1){for(let i=0;i<at.length;i++)a+=`<button class="opt${at[i].enabled?' on':''}" data-aud="${i}">${esc(at[i].label||at[i].language||'Audio '+(i+1))}</button>`}else a='';
 // Panel ala Netflix/YouTube (Iyos 23 Des "dirapihin"): bagian utama hanya daftar trek, penjelasan satu baris,
 // pengaturan tampilan pindah ke sub-halaman "Gaya subtitel".
-panel(ph('Audio &amp; Subtitel')+(a?'<h5>Audio</h5>'+a:'')+'<h5>Subtitel</h5>'+`<button class="opt${!subCur&&!MK?.tr?' on':''}" data-sub="">Mati</button>`+subs.map((x,i)=>`<button class="opt${subCur===x.id&&!subTr?' on':''}" data-sub="${i}">${esc(x.label)}</button>`+(isIdLab(x.label)?'':`<button class="opt${subCur===x.id&&subTr?' on':''}" data-subtr="${i}">${esc(x.label)} → Indonesia (terjemahan otomatis)</button>`)).join('')+mkOpts()+(subs.length||mkHas()?'':'<p class="pnote p1" title="Taruh file .srt, .vtt, atau .ass bernama sama di folder videonya. Subtitel bawaan .mkv muncul setelah video mulai diputar.">Belum ada subtitel untuk episode ini</p>')+`<button class="opt sgo" data-sgo><span>Gaya subtitel</span><small>${esc(sstSum())}</small></button>`)}
+panel(ph('Audio &amp; Subtitel')+(a?'<h5>Audio</h5>'+a:'')+'<h5>Subtitel</h5>'+`<button class="opt${!subCur&&!MK?.tr?' on':''}" data-sub="">Mati</button>`+subs.map((x,i)=>`<button class="opt${subCur===x.id&&!subTr?' on':''}" data-sub="${i}">${isHsLab(x.label)?'Indonesia (dari tulisan di gambar, tampil saat zoom)':esc(x.label)}</button>`+(isIdLab(x.label)||isHsLab(x.label)?'':`<button class="opt${subCur===x.id&&subTr?' on':''}" data-subtr="${i}">${esc(x.label)} → Indonesia (terjemahan otomatis)</button>`)).join('')+mkOpts()+(subs.length||mkHas()?'':'<p class="pnote p1" title="Taruh file .srt, .vtt, atau .ass bernama sama di folder videonya. Subtitel bawaan .mkv muncul setelah video mulai diputar.">Belum ada subtitel untuk episode ini</p>')+`<button class="opt sgo" data-sgo><span>Gaya subtitel</span><small>${esc(sstSum())}</small></button>`)}
 const sstSum=()=>[({s:'Kecil',m:'Sedang',l:'Besar',xl:'Sangat besar'})[subSt.sz],({w:'Putih',y:'Kuning',c:'Biru muda',g:'Hijau muda'})[subSt.cl]||'Putih',({sh:'Bayangan',semi:'Latar tipis',blk:'Latar hitam'})[subSt.bg]].filter(Boolean).join(' · ');
 const phb=t=>`<h4><span class="phb"><button data-sback aria-label="Kembali ke Audio &amp; Subtitel">\u2039</button>${t}</span><button data-pclose aria-label="Tutup">\u2715</button></h4>`;
 function subStylePanel(){panel(phb('Gaya subtitel')+subStyleHtml()+sPrev());sPrevSet()}
@@ -2226,7 +2229,12 @@ for(const b of t.split(/\n[ \t]*\n/)){const ls=b.split('\n'),k=ls.findIndex(l=>l
 if(k<0){const x=b.trim();if(x&&!/^\d+$/.test(x)&&cues.length)cues[cues.length-1].tx.push('',...ls);continue}
 const[l,r]=ls[k].split('-->'),a=T.exec(l),z=T.exec(r||'');if(!a||!z)continue;cues.push({h:ts(a)+' --> '+ts(z),tx:ls.slice(k+1)})}
 return 'WEBVTT\n\n'+cues.map(c=>{let x=c.tx.join('\n');const top=/\{[^}]*\\an?[789]/.test(x);x=x.replace(/\{\\[^}]*\}/g,'').replace(/-->/g,'->').replace(/<(?!\/?(?:[ibu]|font)\b)/gi,'&lt;').replace(/^\n+|\n+$/g,'').replace(/\n{2,}/g,'\n');return x.trim()?c.h+(top?' line:8%':'')+'\n'+x:''}).filter(Boolean).join('\n\n')+'\n'}
-function clearSubs(){subAutoX=0;nvCues=null;nvCueK='';if(nvA)$('vcue').innerHTML='';V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null;if(MK){MK.tr=0;MK.trOn=0;MK.fixed=0;MK.arr=[];MK.dirty=1;asubClear()}}
+// .hardsub.srt = tulisan yang menempel di gambar, dibaca Awanku Drive jadi teks (bahasa Indonesia)
+const isHsLab=l=>/\bhardsub\b/i.test(l||'');
+function hsSync(){const x=subCur&&curE?.subs?.find(s=>s.id===subCur);$('player').classList.toggle('hs',!!x&&isHsLab(x.label))}
+// kotak video ExoPlayer saat zoom dengan .hardsub.srt: rata atas, diperbesar sampai 20,5% bawah gambar (dua baris tulisan asli) keluar layar
+const HS_CUT=.205,hsBox=(W,H,ar)=>{const w=Math.max(W,H/(1-HS_CUT)*ar);return{x:(W-w)/2,w,h:w/ar}};
+function clearSubs(){subAutoX=0;nvCues=null;nvCueK='';if(nvA)$('vcue').innerHTML='';V.querySelectorAll('track').forEach(t=>{URL.revokeObjectURL(t.src);t.remove()});subCur=null;hsSync();if(MK){MK.tr=0;MK.trOn=0;MK.fixed=0;MK.arr=[];MK.dirty=1;asubClear()}}
 // terjemahan otomatis ke Indonesia: menyala bawaan untuk subtitel non-Indonesia (file terpisah maupun bawaan MKV);
 // mati kalau subtitel asli non-Indonesia dipilih sendiri dari panel, nyala lagi kalau pilihan "→ Indonesia" dipilih
 let subTr=0,subTrPref=ld('lk2_trauto',1);
@@ -2253,8 +2261,8 @@ for(let a=0;a<cues.length;){let b=a,len=0;while(b<cues.length&&b-a<80&&len+cues[
 let res=await tr(part);if(!res){res=[];for(const c of part)res.push(((await tr([c]))||[c.txt])[0])}res.forEach((t,k)=>out[a+k]=t);a+=part.length;done=a;const p=$('subprog');if(p)p.textContent=Math.round(done/cues.length*100)+'%'}
 cues.forEach((c,k)=>{const t=(out[k]||c.txt).replace(/\s*⏎\s*/g,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');blocks[c.i]=c.head+'\n'+t});
 const res=blocks.join('\n\n');try{C&&await C.put('/tr/'+key,new Response(res))}catch(e){}if(isAwkId(key))awkTrPut('trsub-'+key+'.vtt',res,'text/vtt');return res}
-async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;try{let t=txtDec(await offSub(x.id)||await(await api('/'+x.id,{alt:'media'})).arrayBuffer());const fm=subFmt(t,x.fmt);if(fm==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(fm==='srt')t=srt2vtt(t);else if(fm==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
-if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}nvCues=nvVtt(t);nvCueK='';const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null}}
+async function loadSub(x,trans){clearSubs();subCur=x.id;subTr=trans?1:0;hsSync();try{let t=txtDec(await offSub(x.id)||await(await api('/'+x.id,{alt:'media'})).arrayBuffer());const fm=subFmt(t,x.fmt);if(fm==='ass'&&!trans&&MK&&MK.id===curE?.id&&subCur===x.id){const f=assFile(t);if(f.ev.length){MK.tr=-1;MK.fixed=1;MK.hd=f.hd;MK.arr=f.ev;MK.key='';asubDraw();return}}if(fm==='srt')t=srt2vtt(t);else if(fm==='ass')t=ass2vtt(t);if(subCur!==x.id)return;
+if(trans){toastHtml('Menerjemahkan subtitel ke Indonesia… <b id="subprog">0%</b>');try{t=casualVtt(await trVtt(t,x.id));toast('Subtitel Indonesia siap')}catch(e){toast('Gagal menerjemahkan, pakai subtitel asli');subTr=0}if(subCur!==x.id)return}nvCues=nvVtt(t);nvCueK='';const tr=document.createElement('track');tr.kind='subtitles';tr.label=subTr?'Indonesia (otomatis)':x.label;tr.srclang='id';tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));V.appendChild(tr);tr.track.mode='showing';setTimeout(()=>{if(tr.track)tr.track.mode='showing'},300)}catch(e){toast('Subtitel gagal dimuat');subCur=null;hsSync()}}
 // ---------- subtitel bawaan MKV: blok ASS/SSA/SRT dibaca service worker dari aliran video (mkvsub.js), digambar sendiri di atas video ----------
 // Lapisan #asub dipasang pada kotak video "ukuran asli" (pas layar), bukan pada video yang di-zoom/dicubit, jadi posisinya tidak ikut bergeser.
 const ssaAn=a=>a>8?a-5:a>4?a+2:a||2;
@@ -2388,7 +2396,7 @@ if(b.hasAttribute('data-pclose'))return closePanel();if(b.dataset.pic!=null)retu
 if(b.dataset.rate){rate=+b.dataset.rate;V.playbackRate=rate;if(ytOn())try{YP.setPlaybackRate(Math.min(2,rate))}catch(x){}rateLab();closePanel();return}
 if(b.dataset.vs!=null){vsSet(b.dataset.vs==='eot'?'eot':+b.dataset.vs);closePanel();return}
 if(b.dataset.aud!=null){const at=V.audioTracks;for(let i=0;i<at.length;i++)at[i].enabled=i===+b.dataset.aud;subPanel();return}
-if(b.dataset.sub!=null){if(b.dataset.sub===''){clearSubs();subOn=0}else{const x=curE.subs[+b.dataset.sub];if(!isIdLab(x.label)){subTrPref=0;sv('lk2_trauto',0)}loadSub(x);subOn=1}sv('lk2_sub',subOn);closePanel();return}
+if(b.dataset.sub!=null){if(b.dataset.sub===''){clearSubs();subOn=0}else{const x=curE.subs[+b.dataset.sub];if(!isIdLab(x.label)&&!isHsLab(x.label)){subTrPref=0;sv('lk2_trauto',0)}loadSub(x);subOn=1}sv('lk2_sub',subOn);closePanel();return}
 if(b.dataset.msub!=null){const n=+b.dataset.msub;if(!mkIsId(MK?.meta?.tr.find(t=>t.n===n))){subTrPref=0;sv('lk2_trauto',0)}subOn=1;sv('lk2_sub',1);mkUse(n);closePanel();return}
 if(b.dataset.msubtr!=null){subTrPref=1;sv('lk2_trauto',1);subOn=1;sv('lk2_sub',1);mkUse(+b.dataset.msubtr,1);closePanel();return}
 if(b.dataset.subtr!=null){subTrPref=1;sv('lk2_trauto',1);subOn=1;sv('lk2_sub',1);loadSub(curE.subs[+b.dataset.subtr],1);closePanel();return}
@@ -2771,7 +2779,7 @@ const libPeek=()=>{if(!isAwk()||!tgOn()||Date.now()-libChk<20000)return;libChk=0
 const subSig=s=>s?.eps?s.eps.map(e=>e.id+':'+(e.subs||[]).map(x=>x.id).join(',')).join('|'):'';
 function subsAfter(old){const redraw=curSid&&sheetKind==='series'&&$('modal').classList.contains('on')&&subSig(old.get(curSid))!==subSig(SA.find(x=>x.id===curSid)),n=curS&&!curS.yt?SA.find(x=>x.id===curS.id):null;
 if(n&&n!==curS){const m=new Map(n.eps.map(e=>[e.id,e]));curS.eps.forEach(e=>{const x=m.get(e.id);if(x)e.subs=x.subs});
-if(curE&&$('player').classList.contains('on')&&subOn&&(!subCur||subAutoX)&&curE.subs?.length){const iu=curE.subs.findIndex(x=>isIdLab(x.label));if(iu>=0&&curE.subs[iu].id!==subCur)loadSub(curE.subs[iu])}}
+if(curE&&$('player').classList.contains('on')&&subOn&&(!subCur||subAutoX)&&curE.subs?.length){let iu=curE.subs.findIndex(x=>isIdLab(x.label));if(iu<0&&!subCur&&!MK?.tr)iu=curE.subs.findIndex(x=>isHsLab(x.label));if(iu>=0&&curE.subs[iu].id!==subCur)loadSub(curE.subs[iu])}}
 if(redraw)openSeries(curSid,1)}
 setInterval(()=>{if(!document.hidden)bgLib()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&bgBack(Date.now(),libChk,isAwk()))bgLib()});
 // ===== Cek codec: video tetap diputar dari file aslinya. Kalau codec video/audionya nggak didukung browser ini,
@@ -3634,7 +3642,8 @@ function natSkip(s,e){const mal=alOf(s)?.mal,n=mal&&askEp(s,e),c=n?ASK[mal+':'+n
 // data AniSkip belum ada saat mulai: diambil lalu disusulkan ke pemutar aplikasi, sekalian untuk episode berikutnya
 function natSkipSoon(s,e){if((NATV?.code||0)<12)return;askLoad(s,e).then(()=>{if(natCur?.e===e)natPost({t:'skip',ep:e.id,skip:natSkip(s,e)});const n=epNext(s,e);if(n&&!n.yt&&!n.aud)return askLoad(s,n)}).catch(()=>{})}
 // subtitel terpisah untuk pemutar aplikasi (APK 2.4+; versi lama mengabaikannya). Yang Indonesia jadi pilihan awal
-function natSubs(e){const L=(e.subs||[]).slice(0,8),iu=L.findIndex(x=>isIdLab(x.label)||/indo/i.test(x.label));return L.map((x,i)=>({src:location.origin+'/drive/'+x.id,fmt:x.fmt,label:x.label||'Subtitel',lang:i===iu?'id':'und',def:!!subOn&&i===(iu<0?0:iu)}))}
+// pemutar aplikasi lama tidak tahu aturan zoom untuk .hardsub.srt, jadi file itu tidak dikirim ke sana
+function natSubs(e){const L=(e.subs||[]).filter(x=>!/\bhardsub\b/i.test(x.label)).slice(0,8),iu=L.findIndex(x=>isIdLab(x.label)||/indo/i.test(x.label));return L.map((x,i)=>({src:location.origin+'/drive/'+x.id,fmt:x.fmt,label:x.label||'Subtitel',lang:i===iu?'id':'und',def:!!subOn&&i===(iu<0?0:iu)}))}
 function natPlay(s,e,at){const p=prog[e.id],t=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;thStop?.();sendTok();if(AE&&!A.paused)A.pause();natCur={s,e};natPost({t:'play',...natItem(s,e,t)});natSkipSoon(s,e)}
 function natSwitch(e,at){const s=curS,t=at!=null?at:(V.currentTime>1?V.currentTime:null);closePlayer(()=>natPlay(s,e,t))}
 // bin: aplikasi 2.9+ dengan WebView baru menerima byte langsung (4 byte nomor aliran + isi). WebView yang menolaknya (mis. 113)
@@ -3731,7 +3740,7 @@ new MutationObserver(kick).observe($('player'),{attributes:true,attributeFilter:
 function nvAudList(){const L=NVS.aud.map((a,i)=>{const o={label:a.l,language:a.lang};Object.defineProperty(o,'enabled',{get(){return!!NVS.aud[i]?.on},set(v){if(v){NVS.aud.forEach((x,j)=>x.on=j===i);natPost({t:'nv',k:'aud',i})}}});return o});return L}
 function nvVol(){natPost({t:'nv',k:'vol',v:NVS.vol,m:NVS.mu});nvFire('volumechange')}
 function nvFilter(){natPost({t:'nv',k:'filter',f:V.style.filter||''})}
-function nvRect(){if(!nvA)return;const P=$('player'),b=$('vbox').getBoundingClientRect(),vis=nvShown&&P.classList.contains('on')&&!P.classList.contains('ytm'),
+function nvRect(){if(!nvA)return;const P=$('player'),b0=$('vbox').getBoundingClientRect(),hz=['hs','land','zoom'].every(c=>P.classList.contains(c))&&NVS.w>0&&NVS.h>0?hsBox(b0.width,b0.height,NVS.w/NVS.h):null,b=hz?{left:b0.left+hz.x,top:b0.top,width:hz.w,height:hz.h}:b0,vis=nvShown&&P.classList.contains('on')&&!P.classList.contains('ytm'),
 vv=globalThis.visualViewport,z=vv&&vv.scale>0?vv.scale:1,ox=vv?vv.offsetLeft:0,oy=vv?vv.offsetTop:0,
 // WebView yang memperkecil/memperbesar halaman (skala layar != 1): kotak video ikut ukuran yang benar-benar digambar, bukan ukuran CSS
 o={t:'nv',k:'rect',x:+((b.left-ox)*z).toFixed(1),y:+((b.top-oy)*z).toFixed(1),w:+(b.width*z).toFixed(1),h:+(b.height*z).toFixed(1),dpr:devicePixelRatio||1,fit:getComputedStyle(V).objectFit==='cover'?'cover':'contain',vis,bg:getComputedStyle(P).getPropertyValue('--bg').trim()},k=JSON.stringify(o);nvAmbBox();if(k===nvRectK)return;nvRectK=k;natPost(o)}
@@ -3759,8 +3768,8 @@ if(!nvShown&&(o.s===3||o.e)){nvShown=true;nvRect()}
 // separuh episode: 4 MB pertama episode berikutnya disiapkan mesin Telegram asli (pindah episode langsung jalan)
 if(natTg&&!nvWarm&&o.d>0&&o.t>o.d*.5){nvWarm=1;const n=curS&&curE&&epNext(curS,curE);if(n&&!n.yt&&!n.aud)natPost({t:'tg',k:'warm',id:n.id})}
 const kc=o.k!==was.k&&was.k!==-1;if(kc)NVS.wsk=true;if(!NVS.seeking||kc)NVS.t=o.t;NVS.at=now;NVS.k=o.k;
-if(o.d>0&&!(NVS.d>0)){NVS.d=o.d;NVS.meta=true;NVS.w=o.w;NVS.h=o.h;nvFire('loadedmetadata');nvFire('durationchange');nvFire('loadeddata')}else if(o.d>0)NVS.d=o.d;
-if(o.w&&(o.w!==NVS.w||o.h!==NVS.h)){NVS.w=o.w;NVS.h=o.h;nvFire('resize')}
+if(o.d>0&&!(NVS.d>0)){NVS.d=o.d;NVS.meta=true;NVS.w=o.w;NVS.h=o.h;nvRect();nvFire('loadedmetadata');nvFire('durationchange');nvFire('loadeddata')}else if(o.d>0)NVS.d=o.d;
+if(o.w&&(o.w!==NVS.w||o.h!==NVS.h)){NVS.w=o.w;NVS.h=o.h;nvFire('resize');nvRect()}
 NVS.s=o.s;NVS.b=o.b;NVS.tf=o.tf||0;NVS.df=o.df||0;
 if(o.p!==was.p){NVS.p=o.p;nvFire(o.p?'pause':'play')}
 if(o.s===3&&was.s!==3){nvFire('canplay');nvFire('canplaythrough')}
