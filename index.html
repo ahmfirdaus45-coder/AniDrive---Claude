@@ -2464,7 +2464,7 @@ ${isAwk()?'':row('tosetup2',PI.gear,'Ubah Client ID / folder','')}
 </div>`;if(!$('modal').classList.contains('on'))navPush({t:'modal'});$('modal').classList.add('on');
 $('sheet').scrollTop=0;$('bkexp').onclick=backupExport;$('thst').onclick=e=>{if(e.target.closest('#thgo')){thForce=true;thTried.clear();thAll();thUi()}};
 $('bkimp').onclick=backupImport;$('toprefs').onclick=openPrefs;$('torekap')&&($('torekap').onclick=openRekap);$('tojadwal').onclick=openJadwal;$('tocat').onclick=catRefresh;awkRowWire();
-$('ytsave')&&($('ytsave').onclick=()=>{const v=$('ytkey').value.trim();ytKey=v;ytkAt=Date.now();sv('lk2_ytkey',v);sv('lk2_ytkat',ytkAt);shDay={d:'',n:0};sv('lk2_shd',shDay);syncPush();localStorage.removeItem('lk2_ytc');ytPut('lib',null);ytErr='';$('ytre').click()});$('ytre')&&($('ytre').onclick=async()=>{const b=$('ytre');b.disabled=true;b.textContent='Memuat…';try{await ytScan(true);ytErr='';sv('lk2_yterr','');toast('Sumber YouTube diperbarui');setTimeout(()=>location.reload(),600)}catch(e){ytErr=e.reason||e.message;sv('lk2_yterr',ytErr);b.disabled=false;b.textContent='Coba lagi';$('ytst').innerHTML=ytMsg()}});
+$('ytsave')&&($('ytsave').onclick=()=>{const v=$('ytkey').value.trim();ytKey=v;ytkAt=Date.now();sv('lk2_ytkey',v);sv('lk2_ytkat',ytkAt);shDay={d:'',n:0};sv('lk2_shd',shDay);syncPush();localStorage.removeItem('lk2_ytc');ytPut('lib',null);ytErr='';$('ytre').click()});$('ytre')&&($('ytre').onclick=async()=>{const b=$('ytre');b.disabled=true;b.textContent='Memuat…';try{await ytScan(true);ytErr='';sv('lk2_yterr','');toast('Sumber YouTube diperbarui');setTimeout(()=>{rlWhy('app');location.reload()},600)}catch(e){ytErr=e.reason||e.message;sv('lk2_yterr',ytErr);b.disabled=false;b.textContent='Coba lagi';$('ytst').innerHTML=ytMsg()}});
 $('todls').onclick=()=>{openPrefs();navPush({t:'pgsec'});pgSec('dl')};
 $('tosetup2')&&($('tosetup2').onclick=()=>{closeModal();showSetup()});
 $('logout').onclick=logout}
@@ -2474,10 +2474,10 @@ async function logout(){if(!await tanya('Keluar dari AniDrive?','Riwayat, Daftar
 if(tgOn()){await tgLim(Promise.resolve(syncPush()),4000).catch(()=>{});await tgLim(tgStart().then(()=>tgCall('logout')),4000).catch(()=>{})}
 natPost({t:'tg',k:'out'});
 try{google.accounts.oauth2.revoke(token,()=>{})}catch(x){}token=null;sendTok();
-['lk2_tgs','lk2_tgc','lk2_tgme','lk2_tglog','lk2_awm','lk2_awroot','lk2_awpts','lk2_awdata','lk2_tok','lk2_signed','lk2_cache','lk2_hint'].forEach(k=>{svQ.delete(k);localStorage.removeItem(k)});TG.st=null;needTap=false;try{sessionStorage.removeItem('lk2_nav')}catch(e){}location.reload()}
+['lk2_tgs','lk2_tgc','lk2_tgme','lk2_tglog','lk2_awm','lk2_awroot','lk2_awpts','lk2_awdata','lk2_tok','lk2_signed','lk2_cache','lk2_hint'].forEach(k=>{svQ.delete(k);localStorage.removeItem(k)});TG.st=null;needTap=false;try{sessionStorage.removeItem('lk2_nav')}catch(e){}rlWhy('app');location.reload()}
 // Muat ulang paksa: buang cache aplikasi (shell, gambar, thumbnail) tapi jangan unduhan offline ('ad-offline') dan token login.
 // Dulu unduhan ikut terhapus padahal daftar unduhan masih menganggapnya ada.
-async function hardReload(){toast('Membersihkan cache…');try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='layarku-token'&&k!=='ad-offline').map(k=>caches.delete(k)))}catch(e){}try{saveNav()}catch(e){}location.reload()}
+async function hardReload(){toast('Membersihkan cache…');try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='layarku-token'&&k!=='ad-offline').map(k=>caches.delete(k)))}catch(e){}try{saveNav()}catch(e){}rlWhy('app');location.reload()}
 // ---------- Pengaturan Aplikasi ----------
 // Halaman pengaturan bergaya aplikasi streaming. Semua baris di sini benar-benar bekerja di AniDrive (tidak ada tombol hiasan):
 // pemutaran, tampilan, notifikasi unduhan, unduhan offline + penyimpanan, info perangkat & akun, diagnosis koneksi ke Drive, sumber data.
@@ -2644,7 +2644,9 @@ if(n.a&&epById(n.a).length){const[as,ae]=epById(n.a);playA(as,ae,null,true);if(n
 // Kenapa halaman dimuat ulang: dari AniDrive sendiri (versi baru / layar penuh, ditandai rlWhy), dibuang Android dari memori
 // saat di latar belakang (document.wasDiscarded), atau dari Chrome. Disebutkan sekali supaya penyebabnya kelihatan.
 const rlWhy=w=>{try{sessionStorage.setItem('lk2_rlwhy',w)}catch(e){}};
-const rlCause=(why,disc,type)=>why==='versi'?'AniDrive dimuat ulang untuk memasang versi baru':why==='layar'?'AniDrive dimuat ulang untuk memulihkan layar penuh':disc?'Android sempat menutup AniDrive di latar belakang, jadi dibuka lagi dari awal':type==='reload'?'Halaman dimuat ulang oleh Chrome':'';
+// 'app' = dimuat ulang oleh AniDrive sendiri atas tombolmu (Muat ulang paksa, Keluar, Pulihkan cadangan, ganti sumber): tanpa pesan.
+// Dulu semuanya dikabarkan "Halaman dimuat ulang oleh Chrome".
+const rlCause=(why,disc,type)=>why==='app'?'':why==='versi'?'AniDrive dimuat ulang untuk memasang versi baru':why==='layar'?'AniDrive dimuat ulang untuk memulihkan layar penuh':disc?'Android sempat menutup AniDrive di latar belakang, jadi dibuka lagi dari awal':type==='reload'?'Halaman dimuat ulang oleh Chrome':'';
 function rlNote(){let why='';try{why=sessionStorage.getItem('lk2_rlwhy')||'';sessionStorage.removeItem('lk2_rlwhy')}catch(e){}const m=rlCause(why,!!document.wasDiscarded,performance.getEntriesByType?.('navigation')?.[0]?.type);if(m)setTimeout(()=>toast(m),1500)}
 // halaman baru dibuka lagi dengan pemutar/halaman sebelumnya: jangan langsung dimuat ulang untuk versi baru
 const restoring=()=>{try{const n=JSON.parse(sessionStorage.getItem('lk2_nav')||'null');return !!(n&&(n.p||n.a||n.m))||!!document.wasDiscarded}catch(e){return false}};
@@ -2904,11 +2906,11 @@ async function srcSwitch(to){if(libBusy)await libBusy.catch(()=>{});const oldS=S
 if(to==='awk'&&prev!=='awk'&&token&&Date.now()<tokExp)try{const d=await gdStateGet();if(d){const p0=syncPush;syncPush=()=>{};try{syncApply(d)}finally{syncPush=p0}}}catch(e){}
 SRC=to;try{await refreshLib(true)}catch(e){SRC=prev;throw e}sv('lk2_src',to);const n=await migrateIds(idMap(oldS,SA.filter(s=>!s.yt)));saveCache();return n}
 async function tgDone(){showScr('loading');$('ltxt').textContent='Membuka Awanku Drive…';TG.st=null;
-try{await srcSwitch('awk');sv('lk2_tgask',1);sessionStorage.setItem('lk2_awkok',1);location.reload()}
+try{await srcSwitch('awk');sv('lk2_tgask',1);sessionStorage.setItem('lk2_awkok',1);rlWhy('app');location.reload()}
 catch(e){tgOpen(e.noroot?'Login Telegram sudah tersimpan, tapi folder AniDrive tidak ditemukan di Awanku Drive. Pastikan folder bernama AniDrive ada (bukan di sampah), lalu Coba lagi.':tgErr(e))}}
 function awkRow(){const on=tgOn(),a=isAwk(),ok=on&&a;return`<div class="acs"><div class="acsh"><i class="${ok?'ok':a?'bad':''}"></i><span><b>Awanku Drive</b><small>${a?(on?'Tersambung · isi dari folder AniDrive':'Login Telegram perlu disambungkan lagi'):on?'Tersambung, tapi sumber konten masih Google Drive':'Belum tersambung. Sumber konten masih Google Drive'}</small></span></div>${!on?'<button class="b p" id="awkcon">Sambungkan Awanku Drive</button>':a?'<button class="b" id="awkgd">Pakai Google Drive lagi</button>':'<button class="b p" id="awkuse">Pakai Awanku Drive</button>'}</div>`}
 function awkRowWire(){$('awkcon')&&($('awkcon').onclick=()=>{closeModal();tgOpen()});$('awkuse')&&($('awkuse').onclick=()=>{closeModal();tgDone()});
-$('awkgd')&&($('awkgd').onclick=async()=>{if(!await tanya('Pakai Google Drive lagi?','Sumber konten pindah ke Google Drive. Riwayat tonton ikut dipindahkan.','Pakai Google Drive',false))return;closeModal();showScr('loading');$('ltxt').textContent='Membaca Google Drive…';try{await ensureToken();await srcSwitch('gd');location.reload()}catch(e){showScr('app');toast('Google Drive tidak bisa dibaca: '+(e.message||e.type||'gagal'))}})}
+$('awkgd')&&($('awkgd').onclick=async()=>{if(!await tanya('Pakai Google Drive lagi?','Sumber konten pindah ke Google Drive. Riwayat tonton ikut dipindahkan.','Pakai Google Drive',false))return;closeModal();showScr('loading');$('ltxt').textContent='Membaca Google Drive…';try{await ensureToken();await srcSwitch('gd');rlWhy('app');location.reload()}catch(e){showScr('app');toast('Google Drive tidak bisa dibaca: '+(e.message||e.type||'gagal'))}})}
 async function bootAwk(){if($('app').hidden)showScr('loading');setTimeout(ytBg,5000);
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}if(token)sendTok();
 const c=ld('lk2_cache',null);if(c?.S?.length&&$('app').hidden)try{showCached(c)}catch(e){console.error('cache rusak',e);localStorage.removeItem('lk2_cache');S=SA=[];BN=[];CT=CA=[];showScr('loading')}
@@ -3142,6 +3144,9 @@ const fin=list.filter(s=>s.eps.length>1&&s.eps.every(e=>pg[e.id]?.done)).length;
 const months=Object.entries(month).sort((a,b)=>a[0].localeCompare(b[0])).slice(-4);
 return{sec,month:month[thisM]||0,months,wd,top:top.slice(0,5),genres,eps,fin}}
 const WD=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+// label pendek di atas batang rekap: jam dibulatkan satu angka desimal ("1,8j"). Dulu "1 jam 48 mnt" dipotong jadi "1j",
+// jadi Senin 1 jam 48 mnt dan Minggu 1 jam tampak sama
+const hmS=(sec,j,m)=>{const mn=Math.round(sec/60);return mn<60?mn+m:String(Math.round(sec/360)/10).replace('.',',')+j};
 function rekapHtml(r){const mx=Math.max(1,...r.months.map(x=>x[1])),gx=Math.max(1,...r.genres.map(x=>x[1])),bd=r.wd.indexOf(Math.max(...r.wd));
 const mon=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'short'})};
 if(!r.sec&&!r.eps)return '<p class="pnote">Belum ada data tontonan. Rekap terisi sendiri begitu kamu mulai nonton.</p>';
@@ -3149,9 +3154,9 @@ const T=r.top,t0=T[0]?.[0],bg=t0?posterSrc(t0,1):'',tx=T[0]?.[1]||1,wx=Math.max(
 return `<div class="rk"><div class="rkhero">${bg?`<img src="${esc(bg)}" alt="" onerror="imgErr(this)">`:''}<div><small>Total waktu nonton</small><b>${hm(r.sec)}</b><span>${t0?'Paling banyak: '+esc(t0.title):'Rekap di perangkat ini'}</span></div></div>
 <div class="rk3"><div><b>${r.eps}</b><small>Episode selesai</small></div><div><b>${r.fin}</b><small>Judul tamat</small></div><div><b>${r.month>=3600?Math.round(r.month/3600)+' jam':hm(r.month)}</b><small>Bulan ini</small></div></div>
 ${T.length?`<h3>Paling sering ditonton</h3><ol class="rkt">${T.map(([s,v],i)=>`<li><button data-s="${esc(s.id)}"><i class="n">${i+1}</i><span class="p">${imgTag(posterSrc(s),'','',posterFb(s))||phTag(s,1)}</span><span class="x"><b>${esc(s.title)}</b><small>${hm(v)}</small><span class="rkb"><i style="width:${Math.max(4,v/tx*100)}%"></i></span></span></button></li>`).join('')}</ol>`:''}
-${r.wd.some(x=>x)?`<h3>Hari nonton <span>paling sering ${WD[bd]}</span></h3><div class="rkw">${ord.map(d=>`<div class="${d===bd?'on':''}" title="${WD[d]}: ${hm(r.wd[d])}"><span>${r.wd[d]>=60?hm(r.wd[d]).replace(' mnt','m').replace(' jam','j').split(' ')[0]:''}</span><i style="height:${Math.max(4,r.wd[d]/wx*100)}%"></i><small>${WD[d].slice(0,3)}</small></div>`).join('')}</div>`:''}
+${r.wd.some(x=>x)?`<h3>Hari nonton <span>paling sering ${WD[bd]}</span></h3><div class="rkw">${ord.map(d=>`<div class="${d===bd?'on':''}" title="${WD[d]}: ${hm(r.wd[d])}"><span>${r.wd[d]>=60?hmS(r.wd[d],'j','m'):''}</span><i style="height:${Math.max(4,r.wd[d]/wx*100)}%"></i><small>${WD[d].slice(0,3)}</small></div>`).join('')}</div>`:''}
 ${r.genres.length?`<h3>Genre favorit</h3><div class="rkgs">${r.genres.map(([n,v])=>`<div class="rkg"><b>${esc(gLab(n))}</b><span class="rkb"><i style="width:${Math.max(4,v/gx*100)}%"></i></span><small>${hm(v)}</small></div>`).join('')}</div>`:''}
-${r.months.length>1?`<h3>Per bulan</h3><div class="rkw m">${r.months.map(([k,v])=>`<div class="${v===mx?'on':''}"><span>${hm(v).split(' ').slice(0,2).join(' ')}</span><i style="height:${Math.max(4,v/mx*100)}%"></i><small>${mon(k)}</small></div>`).join('')}</div>`:''}
+${r.months.length>1?`<h3>Per bulan</h3><div class="rkw m">${r.months.map(([k,v])=>`<div class="${v===mx?'on':''}"><span>${hmS(v,' jam',' mnt')}</span><i style="height:${Math.max(4,v/mx*100)}%"></i><small>${mon(k)}</small></div>`).join('')}</div>`:''}
 <p class="pnote">Dihitung dari riwayat di perangkat ini. Hari dan bulan memakai data 120 hari terakhir.</p></div>`}
 const noMot=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function numUp(el,to,f,ms=900){if(!el||noMot()||to<120){return}const t0=performance.now();const go=t=>{if(!el.isConnected)return;const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=f(to*e);if(k<1)requestAnimationFrame(go)};requestAnimationFrame(go)}
@@ -3506,7 +3511,7 @@ function backupExport(){const o={app:'AniDrive',v:1,at:new Date().toISOString(),
 // jadi data tidak setengah tercampur. Dulu gagal karena penuh dilaporkan sebagai "File cadangan tidak valid".
 const bkApply=(ls,data,now)=>{const old=[];try{for(const[k,v]of Object.entries(data))if(k.startsWith('lk2_')&&!BK_SKIP.test(k)&&typeof v==='string'){old.push([k,ls.getItem(k)]);ls.setItem(k,/At$/.test(k)?JSON.stringify(now):v)}return{ok:true}}catch(e){for(const[k,v]of old.reverse())try{v==null?ls.removeItem(k):ls.setItem(k,v)}catch(x){}return{ok:false,full:/quota/i.test(e?.name||'')||e?.code===22||e?.code===1014}}};
 function backupImport(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{let o;try{o=JSON.parse(await i.files[0].text());if(o?.app!=='AniDrive'||!o.data||typeof o.data!=='object')throw 0}catch(e){toast('File cadangan tidak valid');return}
-const r=bkApply(localStorage,o.data,Date.now());if(!r.ok){toast(r.full?'Penyimpanan data AniDrive di perangkat ini penuh. Cadangan belum dipulihkan, data lama tetap utuh.':'Cadangan gagal dipulihkan. Data lama tetap utuh.');return}toast('Cadangan dipulihkan, memuat ulang…');setTimeout(()=>location.reload(),900)};i.click()}
+const r=bkApply(localStorage,o.data,Date.now());if(!r.ok){toast(r.full?'Penyimpanan data AniDrive di perangkat ini penuh. Cadangan belum dipulihkan, data lama tetap utuh.':'Cadangan gagal dipulihkan. Data lama tetap utuh.');return}toast('Cadangan dipulihkan, memuat ulang…');setTimeout(()=>{rlWhy('app');location.reload()},900)};i.click()}
 // ---------- thumbnail episode dari tengah video, disimpan di folder data tersembunyi Drive (dipakai semua perangkat) ----------
 let THUMB=ld('lk2_thumbs',{}),thQ=[],thBusy=false,thTried=new Set(),thLoaded=false;
 function applyThumbs(){let ch=false;for(const s of S)for(const e of s.eps){const id=THUMB[e.id];if(id&&e.thumb!==dimg(id)){e.thumb=dimg(id);ch=true}}return ch}
@@ -3893,11 +3898,11 @@ window.__siap=1;
 // Mode aman, tema, pengingat tayang, dan antrean sinkron AniList juga dibiarkan (dulu "Perbaiki" diam-diam mematikan mode aman).
 (function(){var S=null;try{S=sessionStorage}catch(e){}if(window.__siap){try{S.removeItem('lk2_pulih')}catch(e){}return}
 var bersih=function(all){try{Object.keys(localStorage).forEach(function(k){if(k==='lk2_cache'||k==='lk2_awm'||k==='lk2_awpts'||all&&k.indexOf('lk2_')===0&&!/^lk2_(prog|progAt|list|listAt|rate|rateAt|notes|stats|cfg|src|tgs|tgcfg|tgask|tok|signed|hint|altok|alcid|alname|alq|aln|ytkey|off|thumbs|awdata|awroot|myc|mycAt|feat|featAt|rnm|safe|theme|rem)$/.test(k))localStorage.removeItem(k)})}catch(e){}
-var go=function(){location.reload()};if(window.caches&&navigator.onLine!==false)caches.delete('ad-shell').then(go,go);else go()};
+var go=function(){try{sessionStorage.setItem('lk2_rlwhy','app')}catch(e){}location.reload()};if(window.caches&&navigator.onLine!==false)caches.delete('ad-shell').then(go,go);else go()};
 var n=1;try{n=+S.getItem('lk2_pulih')||0;S.setItem('lk2_pulih',n+1)}catch(e){}if(n===0)return bersih(false);
 var i=document.getElementById('intro');if(i)i.remove();var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:#0b0a0e;color:#f4eff8;font:16px/1.5 system-ui,sans-serif';
 d.innerHTML='<b style="font-size:20px">AniDrive belum bisa dibuka</b><span style="max-width:320px;opacity:.8">Riwayat dan Daftarku aman. Coba lagi dulu; kalau tetap begini, perbaiki tampilannya.</span>';
-[['Coba lagi',function(){location.reload()}],['Perbaiki',function(){bersih(true)}]].forEach(function(x,j){var b=document.createElement('button');b.textContent=x[0];b.style.cssText='min-height:48px;width:240px;border:0;border-radius:10px;font:600 16px system-ui,sans-serif;'+(j?'background:#2c2833;color:#fff':'background:#fff;color:#111');b.onclick=x[1];d.appendChild(b)});document.body.appendChild(d)})();
+[['Coba lagi',function(){try{sessionStorage.setItem('lk2_rlwhy','app')}catch(e){}location.reload()}],['Perbaiki',function(){bersih(true)}]].forEach(function(x,j){var b=document.createElement('button');b.textContent=x[0];b.style.cssText='min-height:48px;width:240px;border:0;border-radius:10px;font:600 16px system-ui,sans-serif;'+(j?'background:#2c2833;color:#fff':'background:#fff;color:#111');b.onclick=x[1];d.appendChild(b)});document.body.appendChild(d)})();
 </script>
 <script>document.getElementById('pseek').addEventListener('input',e=>{const t=e.target;t.style.setProperty('--p',(t.value/(t.max||1)*100)+'%')})</script>
 </body>
