@@ -2804,10 +2804,12 @@ function cdMsg(title,body,id,fix){$('pcdn').classList.remove('on');$('pmsg').inn
 const l=$('pmsg').querySelector('.lnk');if(l)l.onclick=ev=>{ev.stopPropagation();l.parentNode.outerHTML=CDHB}}
 // Cek codec baru jalan setelah video mulai main (atau macet lama), supaya unduhan cek codec tidak berebut
 // koneksi dengan potongan awal video. Hasil yang sudah tersimpan langsung dipakai.
-let cdT=0;
-function cdArm(e){clearTimeout(cdT);const c=CD[e.id];if(c&&c.v===CDV){cdCheck(e);return}
-const go=()=>{clearTimeout(cdT);V.removeEventListener('playing',pl);if(curE===e)cdCheck(e)},pl=()=>{clearTimeout(cdT);cdT=setTimeout(go,1500)};
-V.addEventListener('playing',pl,{once:true});cdT=setTimeout(go,15000)}
+// cdPl: penunggu 'playing' episode sebelumnya dibuang saat episode lain dibuka. Dulu tiap episode yang ditinggal sebelum
+// sempat main (ganti cepat, gagal muat) meninggalkan satu pendengar di video beserta data episodenya sampai app ditutup.
+let cdT=0,cdPl=null;
+function cdArm(e){clearTimeout(cdT);if(cdPl){V.removeEventListener('playing',cdPl);cdPl=null}const c=CD[e.id];if(c&&c.v===CDV){cdCheck(e);return}
+const go=()=>{clearTimeout(cdT);V.removeEventListener('playing',pl);if(cdPl===pl)cdPl=null;if(curE===e)cdCheck(e)},pl=()=>{if(cdPl===pl)cdPl=null;clearTimeout(cdT);cdT=setTimeout(go,1500)};
+cdPl=pl;V.addEventListener('playing',pl,{once:true});cdT=setTimeout(go,15000)}
 async function cdCheck(e){if(nvA)return;const r=await cdInfo(e);if(curE!==e||!r||nvA)return;const b=cdBad(r);
 if(natOn()&&(b.v.length||b.a.length))return natSwitch(e);
 if(b.v.length&&!(V.videoWidth&&V.getVideoPlaybackQuality?.().totalVideoFrames>0)){V.pause();$('buf').classList.remove('on');cdMsg('Codec video ini nggak didukung di perangkat ini.',`Video ini pakai ${b.v.map(cdName).join(', ')}, dan browser di perangkat ini nggak bisa memutarnya. Kualitasnya bukan masalah, codec-nya yang perlu diganti.`,e.id,1);return}
