@@ -2,7 +2,7 @@
 
 | Versi | File | Ukuran | SHA-256 file |
 |---|---|---|---|
-| 3.9 (terbaru) | [AniDrive-3.9.apk](AniDrive-3.9.apk) | 35,6 MB | `SHA39` |
+| 3.9 (terbaru) | [AniDrive-3.9.apk](AniDrive-3.9.apk) | 35,6 MB | `73732c9f5ad03f7a622958516329ca6b240dd05fe4c03d011b63e28d3028431d` |
 | 3.8 | [AniDrive-3.8.apk](AniDrive-3.8.apk) | 35,6 MB | `b242ec9fbbdc94e03245a6ccec5518868e374be77124a6e78260e8946041a7be` |
 | 3.7 | [AniDrive-3.7.apk](AniDrive-3.7.apk) | 35,6 MB | `b69846c996c5110f813480f8a66d3e918ccde9143538b7c7d2c825e543c29093` |
 | 3.6 | [AniDrive-3.6.apk](AniDrive-3.6.apk) | 35,6 MB | `0eaec73b5c673555d2c8af962dd450709ae87af3ac811aa2af300a58dc8f0815` |
