@@ -5,7 +5,7 @@ import { html } from './_util.mjs';
 const h = html();
 test('mati dari awal', () => assert.match(h, /natSdOn=ld\('lk2_sdon',false\)/));
 test('sakelar di halaman Unduhan, bukan di Aplikasi', () => {
-  assert.match(h, /grp\('dl','Unduhan',`<div id="pgdls"[^\n]*\$\{natDlHtml\(\)\}/);
+  assert.match(h, /grp\('dl','Unduhan',`<div class="pgsto" id="pgsto"><\/div><div id="pgdls"[^\n]*\$\{natDlHtml\(\)\}/);
   assert.match(/function natDlHtml\(\).*/.exec(h)[0], /pgTg\('pgsd'/);
   assert.doesNotMatch(/function natPrefsHtml\(\)[\s\S]*?\nfunction/.exec(h)[0], /pgTg\('pgsd'/);
 });

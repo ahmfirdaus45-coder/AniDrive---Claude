@@ -403,7 +403,12 @@ object Tg {
         }
     }
 
-    private fun used(): Long = java.io.File(app.cacheDir, "td-files").walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    /**
+     * Ruang yang benar-benar terpakai (sama dengan hitungan TDLib). File yang diunduh sebagian itu berlubang: length() memberi
+     * ukuran penuh film, jadi dulu tampil 21 GB padahal batas 3 GB, dan batas untuk HP yang hampir penuh ikut salah.
+     */
+    private fun real(f: java.io.File): Long = try { android.system.Os.stat(f.path).st_blocks * 512 } catch (e: Exception) { 0L }
+    private fun used(): Long = java.io.File(app.cacheDir, "td-files").walkTopDown().filter { it.isFile }.sumOf { real(it) }
 
     /** Pengaturan: ukuran cache video mesin ini (byte) lewat panggilan balik halaman. */
     @JvmStatic fun cacheSize(cb: Int) {

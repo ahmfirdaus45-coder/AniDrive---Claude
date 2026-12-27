@@ -97,7 +97,9 @@ test('gulir lancar: tanpa animasi filter tanpa henti & kilau memuat; kartu aplik
   assert.match(h, /\.logo b::after\{content:'Drive';[^}]*opacity:0;will-change:opacity;animation:lgX 7s ease-in-out infinite alternate/);
   assert.match(h, /if\(!t\)H\.classList\.add\('scr'\);clearTimeout\(t\);t=setTimeout\(\(\)=>\{t=0;H\.classList\.remove\('scr'\)\},250\)/);
   assert.match(h, /html\.nat :is\(\.rail>\.card,\.grid>\.card,\.eps>li\)\{content-visibility:visible!important\}/);
-  assert.match(h, /Cache video · \$\{fmtB\(tv\)\} \(maks 3 GB\)/);
+  assert.match(h, /Cache video · \$\{tk\?fmtB\(tv\)\+' \(maks 3 GB\)':'maks 3 GB'\}/);
+  // file yang diunduh sebagian itu berlubang: yang dihitung blok yang terpakai, bukan ukuran penuh film
+  assert.match(readFileSync(new URL('../android/app/src/main/java/com/anidrive/app/Tg.kt', import.meta.url), 'utf8'), /st_blocks \* 512/);
 });
 
 test('3.2: pratinjau adegan saat geser bilah waktu & Android TV', () => {
