@@ -64,3 +64,31 @@ test('sampul musik kotak 1:1 di kartu, halaman album, dan pemutar; tanpa sampul 
   assert.match(src, /alSkip=s=>[^\n]*\[\.\.\.FLAT_CATS,\.\.\.AUD_CATS\]/, 'musik tidak dicocokkan ke AniList');
   assert.match(src, /const posterSrc=\(s,w\)=>alCv\(s\)\|\|\(s\.cover\?thumbOr\(s\.cover,w===1\?1000:500\):artOf\(s\)/, 'cover di folder dulu, lalu sampul di file');
 });
+
+test('Music tanpa subfolder: lagu lepas lanjut ke lagu berikutnya di folder, judul kartu ikut tag', () => {
+  const S = [
+    { id: 'a', cat: 'Music', title: 'Bravely', eps: [{ id: 'a', added: '2026-12-27T01:00:00Z' }] },
+    { id: 'b', cat: 'Music', title: 'Akuma', eps: [{ id: 'b', added: '2026-12-27T03:00:00Z' }] },
+    { id: 'c', cat: 'Music', title: 'Chu', eps: [{ id: 'c', added: '2026-12-27T02:00:00Z' }] },
+    { id: 'x', cat: 'ASMR', title: 'Hujan', eps: [{ id: 'x', added: '2026-12-27T04:00:00Z' }] },
+  ];
+  const c = { S, AS: null, aShuf: false, aRep: 0, catSort: 'new', TAG: { a: { t: 'Bravely You', a: 'Lyrical Lily' } }, Math, Date };
+  vm.runInNewContext(['MUS_CATS', 'isMusC', 'isMus', 'sAdded'].map(n => extractConst(src, n)).join('\n') + '\n' +
+    ['musPeers', 'musStep', 'musTag'].map(n => extractConst(src, n)).join('\n') +
+    '\nlet MPC={k:"",l:[]};this.musPeers=musPeers;this.musStep=musStep;this.musTag=musTag;this.set=(k,v)=>{eval(k+"=v")};', c);
+  c.set('AS', S[1]);
+  assert.deepEqual(c.musPeers(S[1]).map(s => s.id), ['b', 'c', 'a'], 'Terbaru dulu, ASMR tidak ikut');
+  assert.equal(c.musStep(1).id, 'c');
+  assert.equal(c.musStep(-1), null, 'lagu pertama tidak punya sebelumnya');
+  c.set('AS', S[0]);
+  assert.equal(c.musStep(1), null, 'lagu terakhir berhenti kalau Ulangi mati');
+  c.set('aRep', 1);
+  assert.equal(c.musStep(1).id, 'b', 'Ulangi semua kembali ke lagu pertama');
+  c.set('catSort', 'az');
+  assert.deepEqual(c.musPeers(S[0]).map(s => s.id), ['b', 'a', 'c'], 'A–Z kalau dipilih');
+  const one = c.musTag({ ...S[0], eps: S[0].eps });
+  assert.equal(one.title, 'Bravely You');
+  assert.equal(one.art, 'Lyrical Lily');
+  assert.match(src, /mOne=isMus\(AS\)&&AS\.eps\.length===1,j=mOne\?-1:nextIdx\(1\);if\(j<0\)\{const nx=isMus\(AS\)&&musStep\(1\)/);
+  assert.match(src, /SA=c\.S\.filter\([^;]*;SA\.forEach\(musTag\);/);
+});
