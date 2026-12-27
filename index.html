@@ -2051,7 +2051,7 @@ new MutationObserver(()=>{if(lyTop!==$('modal'))return;lyName();const a=document
 // ---------- player ----------
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 function play(id,at){const[s,e]=epById(id);if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(natWant(e)){if($('player').classList.contains('on'))closePlayer(()=>natPlay(s,e,at));else natPlay(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on')});$('modal').classList.remove('on');curS=s;curE=e;brSet(bright);sendTok();
-$('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(epLb(e))}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();
+$('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(epLb(e))}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();tiltOpen();
 renderPinfo();$('player').scrollTop=0;$('pinfo').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){nvOff();V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
 nxCancel=false;nxFired=false;nxShown=false;skipDone=false;skipEd=false;skipRc=false;skipAt=0;askCur=null;$('skipi').classList.remove('on');renderNx();pkvRel();askLoad(s,e);mkWant(e);playAt=Date.now();thStop?.();if(nvWant(e))nvLoad(e);else{nvOff();V.src=dimg(e.id)+'?mkv=1'}const p=prog[e.id];V.currentTime=at!=null?at:p&&!p.done?Math.max(0,p.t-3):0;V.playbackRate=rate;$('buf').classList.add('on');bufReset();awkWait(e);clearSubs();if(subOn&&e.subs?.length){const iu=e.subs.findIndex(x=>isIdLab(x.label));if(iu>=0)loadSub(e.subs[iu]);else if(!mkIdHas(mkMeta[e.id])){const h=e.subs.find(x=>isHsLab(x.label));loadSub(h||e.subs[0],h?0:subTrPref);subAutoX=1}}mkAuto();setTimeout(libPeek,20000);$('pnext').disabled=!epNext(s,e);closePanel(1);
@@ -2080,8 +2080,26 @@ function ytFit(){const b=$('ytbox'),f=b?.querySelector('.ytin>iframe,.ytin>div')
 try{new ResizeObserver(()=>ytFit()).observe($('ytbox'))}catch(x){}addEventListener('resize',()=>setTimeout(ytFit,60));
 function ytStop(){clearInterval(ytT);clearInterval(ytU);if(YP){try{ytSave();YP.destroy()}catch(x){}YP=null;YE=null}$('ytbox').innerHTML='';$('player').classList.remove('ytm')}
 
-function goFull(){setTimeout(applySubSt,50);$('player').scrollTop=0;$('pinfo').scrollTop=0;if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(natOn()&&(NATV?.code||0)>=10){natPost({t:'orient',m:'land'});return}if(appNow()){try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>window.screen.orientation?.lock?.('landscape')).catch(()=>{})}
-let quietFs=false;function exitFull(){setTimeout(applySubSt,50);if(natOn()&&(NATV?.code||0)>=10&&$('player').classList.contains('land'))natPost({t:'orient',m:'auto'});$('player').classList.remove('land','zoom');$('player').scrollLeft=0;try{if(document.fullscreenElement&&!appNow()){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
+function goFull(){setTimeout(applySubSt,50);$('player').scrollTop=0;$('pinfo').scrollTop=0;if(!$('player').classList.contains('land')&&topNav()?.t!=='land')navPush({t:'land'});$('player').classList.add('land');const d=document.documentElement;if(natOn()&&(NATV?.code||0)>=10){natPost({t:'orient',m:'land'});return}const tg=tiltGo;tiltGo=false;if(appNow()){if(!tg)try{window.screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(x){}return}if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>tg?0:window.screen.orientation?.lock?.('landscape')).catch(()=>{if(tg)tiltArm()})}
+// 27 Des Iyos: HP dimiringkan saat pemutar video terbuka -> layar penuh sendiri; ditegakkan lagi -> kembali normal.
+// Hanya gerakan HP itu saja (bukan layar penuh/muat ulang yang terjadi sendiri). Kunci rotasi HP dihormati: aplikasi
+// mengirim kemiringan hanya kalau rotasi otomatis nyala, di browser halaman memang tidak berputar saat dikunci.
+// Bukan untuk Music/ASMR (pemutar audio terpisah) dan hanya HP (bukan tablet/desktop/TV).
+// tiltSeen: selama layar penuh HP pernah benar-benar miring -> baru ditegakkan keluar (layar penuh dari tombol saat HP
+// tegak tidak langsung tertutup). tiltHold: layar penuh ditutup sendiri saat HP masih miring -> tunggu HP tegak dulu.
+let tiltL=null,tiltSeen=false,tiltHold=false,tiltGo=false;
+const tiltNat=()=>natOn()&&(NATV?.code||0)>=25,tiltPhone=()=>matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<600;
+function tiltOk(){const P=$('player');return P.classList.contains('on')&&!P.classList.contains('locked')&&!!curE&&!curE.aud&&!(curS&&isAsmr(curS))&&!document.hidden&&tiltPhone()}
+function tiltFull(){if(!tiltOk()||$('player').classList.contains('land'))return;tiltHold=false;tiltSeen=true;tiltGo=true;goFull()}
+function tiltSet(l){if(l===tiltL)return;tiltL=l;if(l===null)return;const land=$('player').classList.contains('land');
+if(!l){const s=tiltSeen;tiltSeen=false;tiltHold=false;if(land&&s&&tiltOk())leaveFull();return}
+if(land){tiltSeen=true;return}if(!tiltHold)tiltFull()}
+// pemutar dibuka saat HP sudah miring: langsung layar penuh (ketukan yang membuka video masih berlaku untuk layar penuh browser)
+function tiltOpen(){if(tiltL===true)tiltFull()}
+// browser menolak layar penuh tanpa ketukan: tampilan sudah penuh, layar penuh browser menyusul di ketukan berikutnya
+function tiltArm(){const go=()=>{removeEventListener('pointerup',go,true);const d=document.documentElement;if(!$('player').classList.contains('land')||document.fullscreenElement||!d.requestFullscreen)return;try{d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(x){}};addEventListener('pointerup',go,true)}
+{const so=window.screen?.orientation,rd=()=>{if(tiltNat())return;const t=so?.type||'';if(t)tiltSet(t.startsWith('landscape'))};so?.addEventListener?.('change',rd);setTimeout(rd,0)}
+let quietFs=false;function exitFull(){setTimeout(applySubSt,50);if($('player').classList.contains('land')&&tiltL===true)tiltHold=true;tiltSeen=false;if(natOn()&&(NATV?.code||0)>=10&&$('player').classList.contains('land'))natPost({t:'orient',m:'auto'});$('player').classList.remove('land','zoom');$('player').scrollLeft=0;try{if(document.fullscreenElement&&!appNow()){quietFs=true;document.exitFullscreen()}}catch(x){}try{window.screen.orientation?.unlock?.()}catch(x){}}
 $('pinfo').addEventListener('click',e=>{if(e.target.id==='psyn'){e.target.classList.toggle('open');return}const b=e.target.closest('[data-s]');if(!b)return;e.stopPropagation();const id=b.dataset.s;saveProg(1);if(topNav()?.t==='player'){afterPop=()=>openSeries(id);history.back()}else{closeP();openSeries(id)}});
 function renderPinfo(){const s=curS,e=curE,i=s.eps.indexOf(e),nx=epNext(s,e),po=posterSrc(s),inL=list.includes(s.id),d=e.dur||V.duration||0,syn=synOf(s);synTr(s);
 const epRow=(x,big)=>{const p=prog[x.id],dd=x.dur||p?.d||0,pct=p&&dd?Math.min(100,p.t/dd*100):0;return `<li><button class="ep${x===e?' cur':''}${big?' nx':''}" data-play="${esc(x.id)}"><span class="th">${imgTag(x.thumb||po,'','',po)||phTag(s,1)}${x===e?'':`<span class="pl">${PLAY}</span>`}${dd?`<span class="dur">${fmt(dd)}</span>`:''}${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${esc(epLb(x))}</b><small>${x===e?'Sedang diputar':x!==e&&p?.done?'✓ Sudah ditonton':p?.t>15?'Sisa '+fmt(dd-p.t):''}</small></span></button></li>`};
@@ -4025,16 +4043,18 @@ hdr(on){hdrWant=!!on;sv('lk2_hdr',hdrWant)},
 sst(o){for(const[k,v]of Object.entries({sz:['s','m','l','xl'],bg:['sh','semi','blk'],pos:['n','up'],cl:['w','y','c','g']}))if(v.includes(o?.[k]))subSt[k]=o[k];sv('lk2_subst',subSt);applySubSt()},
 natClosed(){natCur=null;natSmartSoon();try{syncPush()}catch(x){}renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw();setTimeout(()=>thRun(),3000)},
 hidden(){if($('player').classList.contains('on')&&!V.paused)V.pause()},
+// kemiringan HP dari aplikasi (3.8+): l = miring, p = tegak, f = datar/rotasi otomatis dikunci
+tilt(m){if(tiltNat())tiltSet(m==='l'?true:m==='p'?false:null)},
 bgCheck(){natBgCheck()},
 resume(id){natResume(id)},
 shown(){},
 updFail(m){toast('Update tidak terpasang: '+m)}};
 if(natOn()){
 // audio (Music & ASMR) tetap diputar saat AniDrive di latar: aplikasi menahan prosesnya selama audio jalan.
-// Mulai APK 3.8 (kode 25, Iyos 27 Des: "Kalau keluar masih bisa terputar di latar belakang") notifikasinya jadi kendali ala
+// Mulai APK 3.9 (kode 26, Iyos 27 Des: "Kalau keluar masih bisa terputar di latar belakang") notifikasinya jadi kendali ala
 // aplikasi musik: sampul, judul, artis, sebelumnya/putar/berikutnya, juga di layar kunci dan tombol earphone. Notifikasi tetap
 // ada selama dijeda (sampai 15 menit) supaya lagu bisa dilanjutkan dari sana. APK lama tetap cara lama (berhenti saat dijeda).
-const auMed=(NATV?.code||0)>=25;let auP=0,auArtK='',auArtB='',auSentK=null;
+const auMed=(NATV?.code||0)>=26;let auP=0,auArtK='',auArtB='',auSentK=null;
 const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?tTit(AE):'audio'):''});
 // sampul untuk notifikasi: diperkecil ke 320 px lalu dikirim sebagai JPEG (aplikasi tidak bisa membaca cache sampul halaman)
 function auArt(src,cb){if(!src){cb('');return}if(src===auArtK){cb(auArtB);return}const im=new Image();if(!src.startsWith('/'))im.crossOrigin='anonymous';
