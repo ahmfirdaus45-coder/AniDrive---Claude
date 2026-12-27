@@ -92,3 +92,24 @@ test('Music tanpa subfolder: lagu lepas lanjut ke lagu berikutnya di folder, jud
   assert.match(src, /mOne=isMus\(AS\)&&AS\.eps\.length===1,j=mOne\?-1:nextIdx\(1\);if\(j<0\)\{const nx=isMus\(AS\)&&musStep\(1\)/);
   assert.match(src, /SA=c\.S\.filter\([^;]*;SA\.forEach\(musTag\);/);
 });
+
+test('cache dari versi lama dibaca ulang supaya folder Music langsung jadi kategori', () => {
+  assert.match(src, /const SCANV=2;let cSV=0;/);
+  assert.match(src, /function saveCache\(\)\{const o=\{v:2,sv:SCANV,/);
+  assert.match(src, /cSV=c\.sv\|\|0;/);
+  assert.match(src, /const ch=force\|\|!SA\.length\|\|cSV!==SCANV&&/);
+  assert.match(src, /cSV=SCANV;markDups\(res\);/);
+  assert.match(src, /isMus\(s\)&&s\.eps\.length===1\?esc\(s\.art\|\|\(s\.eps\[0\]\?\.dur\?fmt\(s\.eps\[0\]\.dur\):'Lagu'\)\)/, 'kartu lagu satuan: artis/durasi, bukan "1 trek"');
+});
+
+test('refreshLib: cache versi lama -> baca ulang walau tak ada perubahan; versi sama -> tidak', async () => {
+  const run = async (cSV) => {
+    const o = { scan: 0 };
+    await new Function('o', 'cSV', `const isAwk=()=>false,tgOn=()=>true,SCANV=2;let libBusy=null,SA=[1],cT=Date.now(),cS=Date.now(),STALE=24*36e5;const drvChanged=async()=>false,saveCache=()=>true,renderSyncNote=()=>{},scan=async()=>{o.scan++};
+${extractConst(src, 'refreshLib')}
+return refreshLib();`)(o, cSV);
+    return o.scan;
+  };
+  assert.equal(await run(0), 1);
+  assert.equal(await run(2), 0);
+});

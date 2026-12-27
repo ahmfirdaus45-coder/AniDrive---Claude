@@ -6,7 +6,7 @@ const src = html();
 
 const refresh = (cS, ch, aw = false) => {
   const o = { scan: 0 };
-  return new Function('o', 'cS', 'ch', 'aw', `const isAwk=()=>aw;let libBusy=null,SA=[1],cT=Date.now(),STALE=24*36e5;const drvChanged=async()=>ch,saveCache=()=>true,renderSyncNote=()=>{},scan=async()=>{o.scan++};
+  return new Function('o', 'cS', 'ch', 'aw', `const isAwk=()=>aw;let libBusy=null,SA=[1],SCANV=2,cSV=2,tgOn=()=>true,cT=Date.now(),STALE=24*36e5;const drvChanged=async()=>ch,saveCache=()=>true,renderSyncNote=()=>{},scan=async()=>{o.scan++};
 ${extractConst(src, 'refreshLib')}
 return refreshLib();`)(o, cS, ch, aw).then(r => ({ r, ...o }));
 };
@@ -23,7 +23,7 @@ test('Awanku: dibaca ulang seluruhnya paling lambat tiap 3 jam (jaring pengaman 
 test('penanda maju hanya sesudah daftar baru tersimpan', () => {
   assert.doesNotMatch(extractConst(src, 'awkLoad'), /sv\('lk2_awpts'/);
   assert.match(src, /if\(saveCache\(\)&&aw&&awNew!=null\)\{awPts=awNew;sv\('lk2_awpts',awPts\)\}/);
-  const f = new Function('localStorage', `const rootId=()=>'r';let cT=1,cS=1,SA=[],BN=[],CA=[],cFD=[],cTok='';${extractConst(src, 'saveCache')};return saveCache()`);
+  const f = new Function('localStorage', `const rootId=()=>'r',SCANV=2;let cT=1,cS=1,SA=[],BN=[],CA=[],cFD=[],cTok='';${extractConst(src, 'saveCache')};return saveCache()`);
   assert.equal(f({ setItem() {} }), true);
   assert.equal(f({ setItem() { throw new Error('quota'); } }), false);
 });
