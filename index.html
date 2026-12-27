@@ -1067,7 +1067,8 @@ const dd=all?new Set(L.map(x=>x.d)):null,disc=all&&!dd.has(null)&&dd.size>1&&s.e
 s.eps.forEach((e,i)=>{const x=all?L[i]:null,m=musNm(x?x.r:e.name,s.art);e.tt=m.t;if(m.a&&m.a!==s.art)e.ta=m.a;if(x){e.n=x.n;if(disc)e.ss=x.d}});
 if(all){if(disc){s.ssl={...(s.ssl||{})};for(const d of dd)s.ssl[d]??='CD '+d}s.eps.sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}))}return s}
 const FLAT_CATS=['sex'],SUBEXT=/\.(srt|vtt|ass|ssa)\s*$/i;
-function subsFor(v,subf){const b=base(v.name);return subf.filter(x=>{const c=base(x.name);return c.startsWith(b)&&!/^\d/.test(c.slice(b.length))}).map(x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:(base(x.name).slice(b.length).replace(/^[\s._-]+/,'')||'Subtitel').replace(/^[a-z]{2,3}$/i,c=>c.toUpperCase()).replace(/^./,c=>c.toUpperCase())}))}
+// sisa .hardsub.srt (hasil baca tulisan di gambar) tidak dipakai lagi: videonya diganti saja (Iyos 27 Des)
+function subsFor(v,subf){const b=base(v.name);return subf.filter(x=>{const c=base(x.name);return !/\bhardsub$/i.test(c)&&c.startsWith(b)&&!/^\d/.test(c.slice(b.length))}).map(x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:(base(x.name).slice(b.length).replace(/^[\s._-]+/,'')||'Subtitel').replace(/^[a-z]{2,3}$/i,c=>c.toUpperCase()).replace(/^./,c=>c.toUpperCase())}))}
 const base=n=>n.replace(/\.\w{2,5}\s*$/,'').trim().toLowerCase();
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ---------- catatan untuk "Laporkan bug" ----------
