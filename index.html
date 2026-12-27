@@ -3010,7 +3010,7 @@ if(!st){if(force)toast('Internet masih belum tersambung');return}clearInterval(n
 addEventListener('online',()=>{if(netE)return void setTimeout(()=>netTry(1),1000);const e=curE;if(!netOpen(e)||e.yt||V.paused||!V.currentSrc)return;const t0=V.currentTime;
 setTimeout(()=>{if(netOpen(e)&&!V.paused&&V.readyState<3&&Math.abs(V.currentTime-t0)<1)play(e.id,V.currentTime||null)},4000)});
 
-function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(musTag);BN=c.BN||[];CA=c.CT||[];safeApply();cSV=c.sv||0;if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
+function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(x=>{if(isMus(x)&&x.eps.length){x.eps.forEach(e=>{e.aud=1});x.aud=1}musTag(x)});BN=c.BN||[];CA=c.CT||[];safeApply();cSV=c.sv||0;if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
 async function boot(){if(isAwk())return bootAwk();if($('app').hidden)showScr('loading');setTimeout(ytBg,5000);
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){const c=ld('lk2_cache',null);if(c?.S?.length&&ld('lk2_signed',0)){if($('app').hidden)showCached(c);needTap=true;$('reauth').classList.add('on');return}showScr('login');return}

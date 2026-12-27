@@ -90,7 +90,7 @@ test('Music tanpa subfolder: lagu lepas lanjut ke lagu berikutnya di folder, jud
   assert.equal(one.title, 'Bravely You');
   assert.equal(one.art, 'Lyrical Lily');
   assert.match(src, /mOne=isMus\(AS\)&&AS\.eps\.length===1,j=mOne\?-1:nextIdx\(1\);if\(j<0\)\{const nx=isMus\(AS\)&&musStep\(1\)/);
-  assert.match(src, /SA=c\.S\.filter\([^;]*;SA\.forEach\(musTag\);/);
+  assert.match(src, /SA=c\.S\.filter\([^;]*;SA\.forEach\(x=>\{.*?musTag\(x\)\}\);/);
 });
 
 test('cache dari versi lama dibaca ulang supaya folder Music langsung jadi kategori', () => {
@@ -166,4 +166,11 @@ test('lagu .mp4/.webm di Music tetap diputar di pemutar lagu, ketuk kartu langsu
   assert.equal(s.aud, 1);
   assert.equal(s.eps[0].aud, 1);
   assert.match(src, /if\(!np&&isMus\(s\)&&s\.eps\.length===1\)\{play\(s\.eps\[0\]\.id\);return\}/);
+});
+
+test('katalog tersimpan lama: lagu Music langsung ditandai audio sebelum scan ulang', async () => {
+  const fs = await import('node:fs');
+  const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const m = h.match(/function showCached\(c\)\{[^\n]*/);
+  assert.ok(m && /isMus\(x\)&&x\.eps\.length\)\{x\.eps\.forEach\(e=>\{e\.aud=1\}\);x\.aud=1\}/.test(m[0]));
 });
