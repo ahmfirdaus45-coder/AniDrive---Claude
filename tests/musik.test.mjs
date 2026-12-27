@@ -60,7 +60,7 @@ test('scan Music: album, Artis/Album, CD1/CD2 digabung; tag dibaca bersama sampu
 test('sampul musik kotak 1:1 di kartu, halaman album, dan pemutar; tanpa sampul AniList', () => {
   assert.match(H, /\.card\.mu \.im,\.card\.sq\.mu \.im\{aspect-ratio:1!important\}/);
   assert.match(H, /\.sheet>\.art\.tall\.aud\.mu>img:not\(\.blur\)\{aspect-ratio:1!important/);
-  assert.match(src, /function mpAr\(\)\{[^}]*if\(isMus\(AS\)\)\{f\.style\.setProperty\('--ar',1\);return\}/);
+  assert.match(src, /function mpAr\(\)\{[^}]*if\(isMus\(AS\)\)\{f\.style\.setProperty\('--ar',MV&&MV\.isConnected&&MV\.videoWidth\?[^;]*:1\);return\}/);
   assert.match(src, /alSkip=s=>[^\n]*\[\.\.\.FLAT_CATS,\.\.\.AUD_CATS\]/, 'musik tidak dicocokkan ke AniList');
   assert.match(src, /const posterSrc=\(s,w\)=>alCv\(s\)\|\|\(s\.cover\?thumbOr\(s\.cover,w===1\?1000:500\):artOf\(s\)/, 'cover di folder dulu, lalu sampul di file');
 });
@@ -94,7 +94,7 @@ test('Music tanpa subfolder: lagu lepas lanjut ke lagu berikutnya di folder, jud
 });
 
 test('cache dari versi lama dibaca ulang supaya folder Music langsung jadi kategori', () => {
-  assert.match(src, /const SCANV=3;let cSV=0;/);
+  assert.match(src, /const SCANV=([4-9]|\d{2,});let cSV=0;/);
   assert.match(src, /function saveCache\(\)\{const o=\{v:2,sv:SCANV,/);
   assert.match(src, /cSV=c\.sv\|\|0;/);
   assert.match(src, /const ch=force\|\|!SA\.length\|\|cSV!==SCANV&&/);
@@ -126,7 +126,7 @@ test('lirik: LRC bertanda waktu jadi lirik jalan, tanpa waktu jadi teks biasa', 
   assert.match(H, /<div class="mply" id="mply" hidden><\/div>/);
   assert.match(src, /aMore\(s\);lyLoad\(s,e\);/);
   assert.match(src, /function musLrc\(s,files\)/);
-  assert.match(src, /const SCANV=3;/, 'katalog dibaca ulang supaya file .lrc ikut terbaca');
+  assert.match(src, /const SCANV=([3-9]|\d{2,});/, 'katalog dibaca ulang supaya file .lrc ikut terbaca');
 });
 
 test('lirik di tag: ID3 USLT, Vorbis LYRICS, MP4 ©lyr', () => {
@@ -172,5 +172,40 @@ test('katalog tersimpan lama: lagu Music langsung ditandai audio sebelum scan ul
   const fs = await import('node:fs');
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const m = h.match(/function showCached\(c\)\{[^\n]*/);
-  assert.ok(m && /isMus\(x\)&&x\.eps\.length\)\{x\.eps\.forEach\(e=>\{e\.aud=1\}\);x\.aud=1\}/.test(m[0]));
+  assert.ok(m && /isMus\(x\)&&x\.eps\.length\)\{x\.eps\.forEach\(e=>\{if\(!e\.aud\)e\.vid=1;e\.aud=1\}\);x\.aud=1\}/.test(m[0]));
+});
+
+test('lagu Music berupa video: video bisu di gambar besar, suara tetap dari audio, dijeda saat tersembunyi', () => {
+  const src = inlineScripts(html()).join('\n');
+  const i = src.indexOf('let MV=null,MVK='), j = src.indexOf("document.addEventListener('visibilitychange',()=>mvOn());");
+  assert.ok(i > 0 && j > i);
+  const code = src.slice(i, j);
+  const mk = () => { const cl = new Set(); return { classList: { add: c => cl.add(c), remove: c => cl.delete(c), contains: c => cl.has(c) }, kids: [], appendChild(v) { this.kids.push(v); v.isConnected = true; v.parent = this } }; };
+  const els = { mpart: mk(), mp: mk() };
+  const doc = { hidden: false, createElement: () => { const ev = {}; return { ev, paused: true, readyState: 1, currentTime: 0, playbackRate: 1, isConnected: false, setAttribute() {}, removeAttribute() {}, load() {}, addEventListener(t, f) { ev[t] = f }, play() { this.paused = false; return Promise.resolve() }, pause() { this.paused = true }, remove() { this.isConnected = false; const k = this.parent.kids; k.splice(k.indexOf(this), 1) } }; }, addEventListener() {} };
+  const A = { src: 'blob:x', currentSrc: 'blob:x', paused: false, currentTime: 12, playbackRate: 1, on: {}, addEventListener(t, f) { (this.on[t] ||= []).push(f) } };
+  const ctx = { A, document: doc, $: id => els[id], saver: false, AE: { id: 'e1', vid: 1 }, AS: { cat: 'Music' }, isMus: s => s.cat === 'Music', mpAr: () => {}, Date };
+  vm.createContext(ctx);
+  vm.runInContext(code + ';this.api={mvOn,mvSync,get MV(){return MV},MVNO}', ctx);
+  const api = ctx.api;
+  api.mvOn(); assert.equal(api.MV, null, 'pemutar lagu tertutup: tidak memuat video');
+  els.mp.classList.add('on'); api.mvOn();
+  const v = api.MV; assert.ok(v && v.isConnected && v.src === 'blob:x' && !v.paused, 'video dimuat & diputar di gambar besar');
+  assert.equal(v.currentTime, 12, 'posisi ikut audio');
+  v.ev.playing(); assert.ok(els.mpart.classList.contains('vid'));
+  doc.hidden = true; api.mvSync(); assert.ok(v.paused, 'halaman tersembunyi: video dijeda (suara tetap dari audio)');
+  doc.hidden = false; A.paused = true; api.mvSync(); assert.ok(v.paused);
+  A.paused = false; A.currentTime = 40; api.mvSync(); assert.ok(!v.paused); assert.equal(v.currentTime, 40);
+  ctx.AE = { id: 'e2' }; api.mvSync(); assert.equal(api.MV, null, 'lagu audio biasa: video dilepas, sampul tampil');
+  assert.ok(!els.mpart.classList.contains('vid'));
+  ctx.AE = { id: 'e3', vid: 1 }; api.mvOn(); const w = api.MV; w.videoWidth = 0; w.ev.loadedmetadata();
+  assert.equal(api.MV, null); assert.ok(api.MVNO.has('e3'), 'mp4 tanpa gambar: kembali ke sampul');
+});
+
+test('Music: file video ditandai vid saat scan & dari katalog tersimpan', () => {
+  const h = html();
+  assert.match(h, /function musFix\(s\)\{if\(!s\|\|!isMusC\(s\.cat\)\)return s;s\.eps\.forEach\(e=>\{if\(!e\.aud\)e\.vid=1;e\.aud=1\}\);/);
+  assert.match(h, /x\.eps\.forEach\(e=>\{if\(!e\.aud\)e\.vid=1;e\.aud=1\}\);x\.aud=1\}musTag\(x\)\}/);
+  assert.match(h, /aMore\(s\);lyLoad\(s,e\);mvOn\(\);/);
+  assert.match(h, /\.mp \.mpart \.mpv\{position:absolute;inset:0;/);
 });

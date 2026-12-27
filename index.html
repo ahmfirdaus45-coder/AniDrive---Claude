@@ -786,6 +786,7 @@ html.appfs .mp .mpin{--mt:max(42px,calc(env(safe-area-inset-top,0px) + 4px))}
 .mpstage{flex:1 1 0;min-height:170px;display:flex;align-items:center;justify-content:center;padding:clamp(14px,2.6vh,28px) 0;container-type:size}
 .mp .mpart{--ar:1;margin:0;width:min(100%,calc((100dvh - 470px)*var(--ar)),520px);min-width:0;aspect-ratio:var(--ar);border-radius:14px;box-shadow:0 24px 56px -14px rgb(var(--mc,60 40 80)/.9),0 8px 24px #0008;transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
 @supports(width:1cqh){.mp .mpart{width:min(100cqw,calc(100cqh*var(--ar)),560px)}}
+.mp .mpart{position:relative}.mp .mpart .mpv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}.mp .mpart.vid .mpv{opacity:1}
 .mp.paused .mpart{transform:scale(.94)}
 .mp .mpart img.acf{object-fit:cover}
 /* Music (Iyos 27 Des: "bingkai covernya kotak aja, covernya sesuai dengan cover di dalam nya"): sampul album persegi 1:1 di kartu,
@@ -1044,7 +1045,7 @@ const musLead=n=>{const x=String(n||'').replace(AUDEXT,'').replace(/_/g,' ').tri
 function musLrc(s,files){const L=(files||[]).filter(x=>/\.lrc\s*$/i.test(x.name));if(!L.length)return s;for(const e of s.eps){const f=L.find(x=>base(x.name)===e.name.trim().toLowerCase());if(f)e.lrc=f.id}return s}
 // Semua file di Music diputar di pemutar lagu (Iyos 27 Des: lagu .mp4/.webm dulu terbuka di pemutar video dengan judul "Episode");
 // elemen audio memutar suara dari wadah video juga.
-function musFix(s){if(!s||!isMusC(s.cat))return s;s.eps.forEach(e=>{e.aud=1});if(s.eps.length)s.aud=1;const L=s.eps.length>1?s.eps.map(e=>musLead(e.name)):null,all=!!L&&L.every(Boolean);
+function musFix(s){if(!s||!isMusC(s.cat))return s;s.eps.forEach(e=>{if(!e.aud)e.vid=1;e.aud=1});if(s.eps.length)s.aud=1;const L=s.eps.length>1?s.eps.map(e=>musLead(e.name)):null,all=!!L&&L.every(Boolean);
 const dd=all?new Set(L.map(x=>x.d)):null,disc=all&&!dd.has(null)&&dd.size>1&&s.eps.every(e=>e.ss==null);
 s.eps.forEach((e,i)=>{const x=all?L[i]:null,m=musNm(x?x.r:e.name,s.art);e.tt=m.t;if(m.a&&m.a!==s.art)e.ta=m.a;if(x){e.n=x.n;if(disc)e.ss=x.d}});
 if(all){if(disc){s.ssl={...(s.ssl||{})};for(const d of dd)s.ssl[d]??='CD '+d}s.eps.sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}))}return s}
@@ -2896,7 +2897,7 @@ const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='
 // Versi cara baca katalog. Naikkan kalau scan() membaca folder dengan cara baru (mis. kategori Music, 27 Des), supaya daftar
 // lama di cache langsung dibaca ulang saat app dibuka. Dulu cache tetap dipakai sampai 3 jam/ada perubahan, jadi folder Music
 // masih tampil sebagai satu kartu "Tanpa kategori" walau versi barunya sudah dirilis.
-const SCANV=3;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
+const SCANV=4;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
 function saveCache(){const o={v:2,sv:SCANV,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
 function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
@@ -3010,7 +3011,7 @@ if(!st){if(force)toast('Internet masih belum tersambung');return}clearInterval(n
 addEventListener('online',()=>{if(netE)return void setTimeout(()=>netTry(1),1000);const e=curE;if(!netOpen(e)||e.yt||V.paused||!V.currentSrc)return;const t0=V.currentTime;
 setTimeout(()=>{if(netOpen(e)&&!V.paused&&V.readyState<3&&Math.abs(V.currentTime-t0)<1)play(e.id,V.currentTime||null)},4000)});
 
-function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(x=>{if(isMus(x)&&x.eps.length){x.eps.forEach(e=>{e.aud=1});x.aud=1}musTag(x)});BN=c.BN||[];CA=c.CT||[];safeApply();cSV=c.sv||0;if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
+function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(x=>{if(isMus(x)&&x.eps.length){x.eps.forEach(e=>{if(!e.aud)e.vid=1;e.aud=1});x.aud=1}musTag(x)});BN=c.BN||[];CA=c.CT||[];safeApply();cSV=c.sv||0;if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
 async function boot(){if(isAwk())return bootAwk();if($('app').hidden)showScr('loading');setTimeout(ytBg,5000);
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){const c=ld('lk2_cache',null);if(c?.S?.length&&ld('lk2_signed',0)){if($('app').hidden)showCached(c);needTap=true;$('reauth').classList.add('on');return}showScr('login');return}
@@ -3173,12 +3174,12 @@ $('mpmore').innerHTML=p.length?`<h4>Dengarkan berikutnya</h4><div class="mpmr">$
 $('mpmore').onclick=e=>{const b=e.target.closest('[data-amore]'),x=b&&S.find(v=>v.id===b.dataset.amore);if(!x)return;playA(x,nextEp(x),null,true);A.play().catch(()=>{});$('mpin').scrollTo({top:0,behavior:'smooth'})};
 // Bingkai sampul pemutar mengikuti bentuk gambarnya (sesudah pita hitam dipotong barFix, gambar dimuat ulang dan rasio ikut diperbarui),
 // dibatasi 2:3 sampai 16:9. Rasio disimpan per gambar supaya membuka ulang pemutar tidak melompat dari persegi.
-const MPAR=new Map();function mpAr(){const f=$('mpart'),im=f.querySelector('img'),k=f.dataset.k||'';if(isMus(AS)){f.style.setProperty('--ar',1);return}f.style.setProperty('--ar',MPAR.get(k)||1);if(!im)return;
+const MPAR=new Map();function mpAr(){const f=$('mpart'),im=f.querySelector('img'),k=f.dataset.k||'';if(isMus(AS)){f.style.setProperty('--ar',MV&&MV.isConnected&&MV.videoWidth?+(MV.videoWidth/MV.videoHeight).toFixed(4):1);return}f.style.setProperty('--ar',MPAR.get(k)||1);if(!im)return;
 const set=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h||f.dataset.k!==k)return;const r=Math.min(16/9,Math.max(2/3,w/h)).toFixed(4);f.style.setProperty('--ar',r);if(MPAR.size>200)MPAR.delete(MPAR.keys().next().value);MPAR.set(k,r)};
 im.addEventListener('load',set);if(im.complete)set()}
 $('mptx').onclick=()=>$('mptx').parentNode.classList.toggle('full');
 function renderA(){if(!AE)return;const s=AS,e=AE,i=s.eps.indexOf(e),inL=list.includes(s.id);
-$('mpfrom').textContent='Memutar dari';$('mpser').textContent=s.eps.length>1&&s.title!==e.name?s.title:s.cat||'AniDrive';const ap=aPic(s,e)||'';if($('mpart').dataset.k!==e.id+ap){$('mpart').dataset.k=e.id+ap;$('mpart').innerHTML=aArt(s,e);$('mpth').innerHTML=aArt(s,e);mpAr();$('mptx').parentNode.classList.remove('full');$('mpbi').innerHTML=ap?`<img src="${esc(ap)}" alt="" onerror="this.remove()">`:''}aMore(s);lyLoad(s,e);const tt=tTit(e),ar=tArt(s,e),mu=isMus(s);$('mptt').textContent=tt;$('mptx').title=tt;$('mpss').textContent=mu?([ar,s.eps.length>1?s.title:''].filter(Boolean).join(' · ')||s.cat||'Music')+(s.eps.length>1?` · Trek ${i+1}/${s.eps.length}`:''):s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=mu&&ar?ar:s.title===e.name||s.title===tt?(s.cat||'AniDrive'):s.title;
+$('mpfrom').textContent='Memutar dari';$('mpser').textContent=s.eps.length>1&&s.title!==e.name?s.title:s.cat||'AniDrive';const ap=aPic(s,e)||'';if($('mpart').dataset.k!==e.id+ap){$('mpart').dataset.k=e.id+ap;$('mpart').innerHTML=aArt(s,e);$('mpth').innerHTML=aArt(s,e);mpAr();$('mptx').parentNode.classList.remove('full');$('mpbi').innerHTML=ap?`<img src="${esc(ap)}" alt="" onerror="this.remove()">`:''}aMore(s);lyLoad(s,e);mvOn();const tt=tTit(e),ar=tArt(s,e),mu=isMus(s);$('mptt').textContent=tt;$('mptx').title=tt;$('mpss').textContent=mu?([ar,s.eps.length>1?s.title:''].filter(Boolean).join(' · ')||s.cat||'Music')+(s.eps.length>1?` · Trek ${i+1}/${s.eps.length}`:''):s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=mu&&ar?ar:s.title===e.name||s.title===tt?(s.cat||'AniDrive'):s.title;
 $('mplike').innerHTML=inL?ADDED:ADD;$('mplike').classList.toggle('in',inL);$('mplike').setAttribute('aria-label',inL?'Hapus dari Daftarku':'Tambah ke Daftarku');
 $('mpshuf').classList.toggle('on',aShuf);$('mprep').classList.toggle('on',aRep>0);$('mprep').innerHTML=aRep===2?REP1:REP0;{const r=(aRate+'').replace('.',',')+'x';$('mprate').textContent=r;$('mprate').setAttribute('aria-label','Kecepatan '+r)}dlBtn();
 $('miniart').innerHTML=aArt(s,e);$('minitt').textContent=tt;
@@ -3202,6 +3203,28 @@ function lyTick(force){if(!LYR.sync||!LYR.l.length)return;const t=A.currentTime|
 [...b.children].forEach((p,j)=>{p.classList.toggle('on',j===i);p.classList.toggle('past',j<i)});const c=b.children[Math.max(0,i)];if(c&&b.scrollHeight>b.clientHeight)b.scrollTo({top:Math.max(0,c.offsetTop-b.clientHeight/3),behavior:force?'auto':'smooth'})}
 $('mply').addEventListener('click',ev=>{const p=ev.target.closest('[data-ly]');if(!p||!LYR.sync)return;const z=LYR.l[+p.dataset.ly];if(z){A.currentTime=z.t;if(A.paused)A.play().catch(()=>{})}});
 A.addEventListener('timeupdate',()=>lyTick());A.addEventListener('seeked',()=>lyTick(1));
+// Video lagu Music (.mp4 dll; Iyos 27 Des: "Ini music nya kan video, tapi kenapa di putar nya cuman cover nya doang ga ada video nya"):
+// suara tetap dari A (tetap jalan di latar/layar mati), video bisu terpisah di gambar besar, diselaraskan ke A. Hanya saat pemutar lagu
+// terbuka & halaman tampil; saat tersembunyi video dijeda, sampul tetap jadi cadangan. File tanpa gambar video dilepas (MVNO).
+let MV=null,MVK='';const MVNO=new Set();
+const mvOk=()=>!!(AE&&AE.vid&&isMus(AS)&&!saver&&A.src&&!MVNO.has(AE.id)),mvVis=()=>!document.hidden&&$('mp').classList.contains('on');
+function mvOff(){const v=MV;MV=null;MVK='';$('mpart').classList.remove('vid');if(v){try{v.pause();v.removeAttribute('src');v.load()}catch(x){}v.remove()}mpAr()}
+function mvSync(){const v=MV;if(!v)return;if(MVK!==(AE&&AE.id)||!mvOk()){mvOff();return}if(!mvVis()){if(!v.paused)v.pause();return}
+if(!v.isConnected)$('mpart').appendChild(v);if(v.playbackRate!==(A.playbackRate||1))v.playbackRate=A.playbackRate||1;
+if(v.readyState>0&&Math.abs((v.currentTime||0)-(A.currentTime||0))>.35)try{v.currentTime=A.currentTime}catch(x){}
+if(A.paused){if(!v.paused)v.pause()}else if(v.paused)v.play().catch(()=>{})}
+function mvOn(){if(!mvOk()){if(MV)mvOff();return}if(MV&&MVK===AE.id){mvSync();return}if(MV)mvOff();if(!mvVis())return;
+const k=AE.id,f=$('mpart'),v=document.createElement('video');v.className='mpv';v.muted=true;v.defaultMuted=true;v.playsInline=true;
+v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;v.preload='auto';
+const no=()=>{if(MV!==v)return;MVNO.add(k);mvOff()};
+v.addEventListener('loadedmetadata',()=>{if(MV!==v)return;if(!v.videoWidth||!v.videoHeight){no();return}mpAr();mvSync()});
+v.addEventListener('playing',()=>{if(MV===v)f.classList.add('vid')});v.addEventListener('error',no);
+MV=v;MVK=k;v.src=A.currentSrc||A.src;f.appendChild(v);mvSync()}
+['play','pause','seeked','ratechange'].forEach(t=>A.addEventListener(t,()=>{if(MV)mvSync();else if(t==='play')mvOn()}));
+{let mvT=0;A.addEventListener('timeupdate',()=>{const n=Date.now();if(MV&&n-mvT>2000){mvT=n;mvSync()}})}
+A.addEventListener('emptied',()=>{if(MV&&MVK!==(AE&&AE.id))mvOff()});
+document.addEventListener('visibilitychange',()=>mvOn());
+
 // durasi untuk tampilan: dari file kalau sudah terbaca, kalau belum dari riwayat/metadata Drive (0 = belum tahu)
 function aDur(){const d=A.duration;if(isFinite(d)&&d>0)return d;const p=AE&&prog[AE.id];return AE&&(p?.d||AE.dur)||0}
 function saveA(force){if(!AE||!A.duration)return;const now=Date.now();if(!force&&now-aSave<4000)return;aSave=now;prog[AE.id]={t:A.currentTime,d:A.duration,at:now,done:A.currentTime>A.duration*.95};sv('lk2_prog',prog);syncSoon()}
@@ -3230,8 +3253,8 @@ if(k===' '||k==='k'){e.preventDefault();if(e.repeat)return;if(tn==='BUTTON')tg.b
 if(k==='ArrowLeft'||k==='j'){e.preventDefault();$('mpb15').click();return}if(k==='ArrowRight'||k==='l'){e.preventDefault();$('mpf15').click();return}
 if(k==='n'){aNext();return}if(k==='p'){aPrev()}}
 function aToggle(){if(!AE)return;if(A.paused){if(slFade){clearInterval(slFade);slFade=0;A.volume=1}A.play().catch(()=>{})}else A.pause()}
-function mpOpen(){if($('mp').classList.contains('on'))return;$('mp').classList.add('on');$('mp').setAttribute('aria-hidden','false');navPush({t:'mp'});$('mpin').scrollTop=0}
-function mpHide(){$('mp').classList.remove('on');$('mp').setAttribute('aria-hidden','true');$('mpsh').classList.remove('on')}
+function mpOpen(){if($('mp').classList.contains('on'))return;$('mp').classList.add('on');$('mp').setAttribute('aria-hidden','false');navPush({t:'mp'});$('mpin').scrollTop=0;mvOn()}
+function mpHide(){$('mp').classList.remove('on');$('mp').setAttribute('aria-hidden','true');$('mpsh').classList.remove('on');mvOn()}
 function mpDown(){if(topNav()?.t==='mp')history.back();else mpHide()}
 function stopA(){saveA(1);syncPush();A.pause();A.removeAttribute('src');A.load();AE=AS=null;clearSleep();document.body.classList.remove('hasmini');if($('mp').classList.contains('on'))mpDown();try{navigator.mediaSession.metadata=null}catch(e){}renderHome()}
 // timer tidur
