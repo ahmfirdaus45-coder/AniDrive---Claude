@@ -2139,10 +2139,25 @@ function pkvHide(){$('pkv').classList.remove('on')}
 // Android TV (3.2+): panah remote memindah fokus ke tombol/kartu terdekat ke arah itu, OK = tekan. Pemutar & bilah geser
 // memakai panahnya sendiri (maju/mundur, volume).
 const isTV=/AniDriveTV/.test(navigator.userAgent);if(isTV){document.documentElement.classList.add('tv');document.addEventListener('keydown',tvNav,true)}
-function tvNav(e){const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!d||e.altKey||e.ctrlKey)return;const a=document.activeElement;
-if(a&&a.matches('input:not([type=range]),textarea,select,[contenteditable]'))return;if(a&&a.matches('input[type=range]')&&d[0])return;
-if($('player').classList.contains('on')&&!$('ppanel').classList.contains('on')&&!$('player').contains(a))return;
-const els=[...document.querySelectorAll('button,a[href],input[type=range],[tabindex]:not([tabindex="-1"])')].filter(x=>{if(x.disabled||x.closest('[inert],[hidden],[aria-hidden="true"]'))return false;const r=x.getBoundingClientRect();return r.width>1&&r.height>1&&r.bottom>-innerHeight&&r.top<innerHeight*2});
+// Android TV: tombol arah remote memindah fokus ke tombol terdekat. Di pemutar video/audio, fokus di tombol = pindah tombol saja
+// (dulu sekalian ikut lompat 10/15 detik atau ubah volume karena pintasan pemutar juga jalan); fokus di video = kiri/kanan lompat waktu,
+// atas/bawah memunculkan kontrol dan memfokus tombol putar, OK = putar/jeda. Fokus tak keluar dari lapisan teratas (pemutar, panel, detail).
+function tvNav(e){const pl=$('player'),mp=$('mp'),pan=$('ppanel').classList.contains('on'),a=document.activeElement;
+const med=pl.classList.contains('on')?(pan?null:pl):mp.classList.contains('on')?mp:null;
+// kontrol pemutar sedang tersembunyi: tombol yang masih difokus tak terlihat, jadi diperlakukan seperti fokus di video
+const bare=med&&(!a||a===document.body||a===med||a===$('vbox')||!med.contains(a)||med===pl&&$('ov').classList.contains('hide')&&$('ov').contains(a));
+if(e.key==='Enter'&&bare&&!e.repeat){e.preventDefault();e.stopPropagation();if(med!==pl)aToggle();else if(pl.classList.contains('locked')){flashUnl();$('punl').focus({preventScroll:true})}else{wake();$('ppp').click()}return}
+const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!d||e.altKey||e.ctrlKey)return;
+// kolom ketik (mis. Cari): kiri/kanan menggeser kursor, atas/bawah keluar dari kolom (dulu fokus terkunci di kolom Cari)
+if(a&&a.matches('textarea,select,[contenteditable]'))return;if(a&&a.matches('input')&&d[0])return;
+// menu season/urutan: atas/bawah diurus menuKey (dulu fokus melompati satu pilihan karena digeser dua kali)
+if(d[1]&&a?.closest?.('.sshd.open,#cflt.open'))return;
+if(med===pl)wake();
+const vis=x=>{if(x.disabled||x.closest('[inert],[hidden],[aria-hidden="true"]'))return false;const r=x.getBoundingClientRect();if(r.width<=1||r.height<=1)return false;const c=getComputedStyle(x);return c.visibility!=='hidden'&&c.display!=='none'};
+if(bare){if(!d[1])return;e.preventDefault();e.stopPropagation();const f=[med===pl?$('ppp'):$('mppp'),...med.querySelectorAll('button,input[type=range]')].find(x=>x&&vis(x));if(f)f.focus({preventScroll:true});return}
+if(med){e.preventDefault();e.stopPropagation()}
+const box=pan?$('ppanel'):med===mp&&$('mpsh').classList.contains('on')?$('mpsh'):med||(lyTop&&lyTop.classList.contains('on')?lyTop:null);
+const els=[...(box||document).querySelectorAll('button,a[href],input[type=range],[tabindex]:not([tabindex="-1"])')].filter(x=>{if(x===box||!vis(x))return false;const r=x.getBoundingClientRect();return r.bottom>-innerHeight&&r.top<innerHeight*2});
 if(!a||a===document.body||!els.includes(a)){const f=els.find(x=>{const r=x.getBoundingClientRect();return r.top>=0&&r.top<innerHeight});if(f){e.preventDefault();f.focus()}return}
 const c=a.getBoundingClientRect(),cx=c.left+c.width/2,cy=c.top+c.height/2;let best=null,bs=1e9;
 for(const x of els){if(x===a||a.contains(x)||x.contains(a))continue;const r=x.getBoundingClientRect(),dx=r.left+r.width/2-cx,dy=r.top+r.height/2-cy,m=dx*d[0]+dy*d[1];if(m<=4)continue;const sc=m+(Math.abs(dx*d[1])+Math.abs(dy*d[0]))*2.5;if(sc<bs){bs=sc;best=x}}
@@ -2373,7 +2388,8 @@ a.appendChild(el)}}
 {let raf=0;const loop=()=>{raf=0;asubDraw();if(MK?.tr&&!V.paused)raf=requestAnimationFrame(loop)};const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
 ['play','playing','seeked','pause','timeupdate','loadedmetadata'].forEach(ev=>V.addEventListener(ev,kick));try{new ResizeObserver(()=>{if(MK)MK.key='';kick()}).observe($('vbox'))}catch(x){}
 new MutationObserver(()=>{if(MK)MK.key='';kick()}).observe($('ov'),{attributes:true,attributeFilter:['class']})}
-function setLock(on){$('player').classList.toggle('locked',on);closePanel();if(on){toast('Layar dikunci');flashUnl()}}
+// fokus keyboard/remote ikut pindah: tombol kunci hilang saat dikunci (dulu fokus jatuh ke halaman), tombol buka kunci hilang saat dibuka
+function setLock(on){const a=document.activeElement,fz=a&&a!==document.body&&$('player').contains(a);$('player').classList.toggle('locked',on);closePanel();if(on){toast('Layar dikunci');flashUnl()}if(fz)try{$(on?'punl':'plock').focus({preventScroll:true})}catch(e){}}
 function flashUnl(){const u=$('punl');u.classList.remove('fade');clearTimeout(u._t);u._t=setTimeout(()=>u.classList.add('fade'),2500)}
 $('plock').onclick=()=>setLock(true);$('prate').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-srate]');if(b&&curS){setRate(curS.id,b.dataset.srate);wake()}};
 $('pclip').onclick=()=>{if(!curE||!V.duration)return;const at=Date.now();myc.unshift({id:curE.id,t:Math.max(0,Math.floor(V.currentTime-5)),at});myc=myc.slice(0,60);mycAt=at;sv('lk2_myc',myc);sv('lk2_mycAt',mycAt);syncSoon();CL=[];toast('Klip disimpan di tab Klip');wake()};$('punl').onclick=e=>{if($('punl').classList.contains('fade')){flashUnl();return}setLock(false);wake()};
