@@ -226,3 +226,12 @@ test('3.7: halaman judul menyiapkan awal, ujung, dan posisi lanjut tonton episod
   assert.match(h, /if\(natTg&&\(NATV\?\.code\|\|0\)>=24&&natTgUse\(e\.id\)\)\{const p=prog\[e\.id\],d=e\.dur\|\|p\?\.d\|\|0;natPost\(\{t:'tg',k:'pre',id:e\.id,at:p&&!p\.done&&d\?p\.t\/d:0\}\);return\}/);
   assert.match(read('android/app/build.gradle'), /versionCode 24/);
 });
+
+test('3.7: aliran yang ditutup pemutar langsung dihentikan (tak menarik rentang unduhan kembali), bukaan baru tak menunggu 0,9 dtk', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /@JvmStatic fun closed\(id: Int\) \{ pumps\.remove\(id\)\?\.cancel\(\) \}/);
+  assert.match(tg, /pumps\[p\.id\] = job\n\s*job\.invokeOnCompletion \{ pumps\.remove\(p\.id\) \}/);
+  assert.match(tg, /if \(e is kotlinx\.coroutines\.CancellationException\) throw e/);
+  assert.match(tg, /if \(!inside && active && now - d\.at < 200\) return/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Pump.java'), /if \(nat\) Tg\.closed\(id\);\n\s*else Web\.call\("close"/);
+});

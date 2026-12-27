@@ -642,7 +642,9 @@ object Tg {
         synchronized(d) {
             val inside = d.off >= 0 && off >= d.off && off < d.off + d.lim
             if (inside && active && off < d.off + d.lim - REFILL) return
-            if (!inside && active && now - d.at < 900) return
+            // pembaca lain baru saja memindah rentangnya: tunggu sebentar saja (dulu 900 ms tiap bukaan baru; pembaca yang sudah
+            // ditutup pemutar kini dihentikan, jadi tak ada lagi yang menarik rentangnya kembali)
+            if (!inside && active && now - d.at < 200) return
             if (inside && active && now - d.at < 300) return
             lim = minOf(WINDOW, f.size - off)
             d.off = off; d.lim = lim; d.at = now
@@ -803,7 +805,7 @@ object Tg {
             val a = aid ?: return
             if (tee && b.isNotEmpty() && !noTap.containsKey(a)) Web.tap(p.id, a, off, b)
         }
-        scope.launch {
+        val job = scope.launch {
             var head = false
             var ids: List<Int> = emptyList()
             val prio = if (light) 8 else 32
@@ -852,6 +854,8 @@ object Tg {
                 }
                 Pump.onEnd(p.id, "")
             } catch (e: Throwable) {
+                // ditutup pemutar (lompat ke indeks/posisi lain): berhenti diam-diam, bukan gagal
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.w(TAG, "pompa", e)
                 // thumbnail/pratinjau yang gagal tidak membuat video itu dijeda dari mesin ini
                 if (e !is Gone && !light) { lastErr = e.message ?: e.toString(); fail(src) }
@@ -862,5 +866,16 @@ object Tg {
                 if (ids.isNotEmpty()) release(ids, 3_000)
             }
         }
+        pumps[p.id] = job
+        job.invokeOnCompletion { pumps.remove(p.id) }
     }
+
+    /**
+     * Pemutar menutup alirannya (mis. membaca header di awal file lalu lompat ke indeks di ujung, lalu ke posisi lanjut
+     * tonton): pembacanya dihentikan saat itu juga, seperti TdDataSource Awanku yang membatalkan unduhan saat close. Dulu
+     * pembaca lama terus menunggu potongannya dan tiap 0,9 dtk menarik rentang unduhan file kembali ke posisinya, jadi
+     * bukaan baru menunggu tanpa ada data yang mengalir (laporan Iyos 27 Des: jaringan cuma beberapa KB/s saat menyiapkan).
+     */
+    private val pumps = ConcurrentHashMap<Int, kotlinx.coroutines.Job>()
+    @JvmStatic fun closed(id: Int) { pumps.remove(id)?.cancel() }
 }
