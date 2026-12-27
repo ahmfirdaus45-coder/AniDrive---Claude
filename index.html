@@ -3210,9 +3210,10 @@ const i=AS?AS.eps.indexOf(AE):-1;$('mpnext').disabled=!AS||(i>=AS.eps.length-1&&
 // Sumber: file .lrc bernama sama di sebelah lagu, kalau tidak ada lirik di tag file (ID3 USLT, Vorbis/FLAC/Opus LYRICS, MP4 ©lyr).
 // LRC bertanda waktu = lirik jalan: baris yang sedang dinyanyikan menyala dan digulir ke tengah kotak, ketuk baris untuk lompat.
 // Tanpa tanda waktu = teks biasa. Panel hanya untuk Music, tidak ada di ASMR.
+// LRC "enhanced" (tanda waktu per kata <mm:ss.xx>, sering dari aplikasi karaoke) dulu tampil mentah "<00:12.34>Hello"; tanda itu dibuang.
 let LYR={k:'',sync:false,l:[],i:-1};
 function lrcParse(t){const out=[];let off=0;for(const raw of String(t||'').replace(/\r/g,'').split('\n')){const m=raw.match(/^\s*\[offset:\s*([+-]?\d+)\s*\]/i);if(m){off=+m[1]/1000;continue}
-const ts=[...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)],x=raw.replace(/\[[^\]]*\]/g,'').trim();if(ts.length){for(const q of ts)out.push({t:+q[1]*60+parseFloat(q[2].replace(':','.')),x})}else if(x)out.push({t:null,x})}
+const ts=[...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)],x=raw.replace(/\[[^\]]*\]/g,'').replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g,'').replace(/\s{2,}/g,' ').trim();if(ts.length){for(const q of ts)out.push({t:+q[1]*60+parseFloat(q[2].replace(':','.')),x})}else if(x)out.push({t:null,x})}
 const syn=out.filter(z=>z.t!=null);if(syn.length>=3)return{sync:true,l:syn.map(z=>({t:Math.max(0,z.t-off),x:z.x})).sort((a,b)=>a.t-b.t)};return{sync:false,l:out.map(z=>({t:null,x:z.x}))}}
 async function lyLoad(s,e){const el=$('mply');if(!isMus(s)||!e){LYR.k='';el.hidden=true;el.innerHTML='';return}const k=e.id+'|'+(e.lrc||'')+'|'+(TAG[e.id]?.ly?1:0);if(LYR.k===k)return;LYR={k,sync:false,l:[],i:-1};el.hidden=true;el.innerHTML='';let t='';
 try{if(e.lrc){const r=await fetch(dimg(e.lrc));if(r.ok)t=txtDec(await r.arrayBuffer())}if(!t.trim()&&TAG[e.id]?.ly){const r=await caches.match('/lyr/'+encodeURIComponent(e.id));if(r)t=await r.text()}}catch(x){}
@@ -3225,7 +3226,10 @@ A.addEventListener('timeupdate',()=>lyTick());A.addEventListener('seeked',()=>ly
 // Video lagu Music (.mp4 dll; Iyos 27 Des: "Ini music nya kan video, tapi kenapa di putar nya cuman cover nya doang ga ada video nya"):
 // suara tetap dari A (tetap jalan di latar/layar mati), video bisu terpisah di gambar besar, diselaraskan ke A. Hanya saat pemutar lagu
 // terbuka & halaman tampil; saat tersembunyi video dijeda, sampul tetap jadi cadangan. File tanpa gambar video dilepas (MVNO).
-let MV=null,MVK='';const MVNO=new Set();
+// Hanya file yang terbukti tanpa gambar (metadata tanpa ukuran video) yang langsung dilepas. Galat lain (Telegram belum siap,
+// sambungan putus sesaat; Chrome melaporkannya sama dengan "format error") dicoba lagi sesudah 4/8 dtk, baru dilepas sesudah 3 kali.
+// Dulu satu galat saja membuat video lagu itu tak pernah tampil lagi sampai aplikasi ditutup.
+let MV=null,MVK='',mvRt=0;const MVNO=new Set(),MVER=new Map();
 const mvOk=()=>!!(AE&&AE.vid&&isMus(AS)&&!saver&&A.src&&!MVNO.has(AE.id)),mvVis=()=>!document.hidden&&$('mp').classList.contains('on');
 function mvOff(){const v=MV;MV=null;MVK='';$('mpart').classList.remove('vid');if(v){try{v.pause();v.removeAttribute('src');v.load()}catch(x){}v.remove()}mpAr()}
 function mvSync(){const v=MV;if(!v)return;if(MVK!==(AE&&AE.id)||!mvOk()){mvOff();return}if(!mvVis()){if(!v.paused)v.pause();return}
@@ -3235,10 +3239,13 @@ if(A.paused){if(!v.paused)v.pause()}else if(v.paused)v.play().catch(()=>{})}
 function mvOn(){if(!mvOk()){if(MV)mvOff();return}if(MV&&MVK===AE.id){mvSync();return}if(MV)mvOff();if(!mvVis())return;
 const k=AE.id,f=$('mpart'),v=document.createElement('video');v.className='mpv';v.muted=true;v.defaultMuted=true;v.playsInline=true;
 v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;v.preload='auto';
-const no=()=>{if(MV!==v)return;MVNO.add(k);mvOff()};
-v.addEventListener('loadedmetadata',()=>{if(MV!==v)return;if(!v.videoWidth||!v.videoHeight){no();return}mpAr();mvSync()});
-v.addEventListener('playing',()=>{if(MV===v)f.classList.add('vid')});v.addEventListener('error',no);
-MV=v;MVK=k;v.src=A.currentSrc||A.src;f.appendChild(v);mvSync()}
+const no=gone=>{if(MV!==v)return;const n=(MVER.get(k)||0)+1;MVER.set(k,n);if(gone||n>=3){MVNO.add(k);mvOff();return}mvOff();
+clearTimeout(mvRt);mvRt=setTimeout(()=>{if(AE&&AE.id===k&&!MV&&!A.paused)mvOn()},4000*n)};
+v.addEventListener('loadedmetadata',()=>{if(MV!==v)return;if(!v.videoWidth||!v.videoHeight){no(1);return}MVER.delete(k);mpAr();mvSync()});
+v.addEventListener('playing',()=>{if(MV===v)f.classList.add('vid')});v.addEventListener('error',()=>no());
+// A.src, bukan A.currentSrc: currentSrc baru berganti sesudah tugas ini, jadi lagu video berikutnya dulu menampilkan video lagu sebelumnya
+// (atau, sesudah lagu audio, dianggap tanpa gambar dan videonya tak pernah tampil)
+MV=v;MVK=k;v.src=A.src;f.appendChild(v);mvSync()}
 ['play','pause','seeked','ratechange'].forEach(t=>A.addEventListener(t,()=>{if(MV)mvSync();else if(t==='play')mvOn()}));
 {let mvT=0;A.addEventListener('timeupdate',()=>{const n=Date.now();if(MV&&n-mvT>2000){mvT=n;mvSync()}})}
 A.addEventListener('emptied',()=>{if(MV&&MVK!==(AE&&AE.id))mvOff()});
@@ -3262,7 +3269,8 @@ let MPC={k:'',l:[]};function musPeers(s){if(!isMus(s))return[];const k=s.cat+'|'
 l.sort(catSort==='az'?(a,b)=>a.title.localeCompare(b.title,'id',{numeric:true}):(a,b)=>sAdded(b)-sAdded(a)||a.title.localeCompare(b.title,'id',{numeric:true}));MPC={k,l}}return MPC.l}
 function musStep(dir,peek){const l=musPeers(AS);if(l.length<2)return null;const i=l.findIndex(x=>x.id===AS.id);if(aShuf&&dir>0){if(peek)return l[0];const o=l.filter(x=>x.id!==AS.id);return o[Math.floor(Math.random()*o.length)]}
 let j=i+dir;if(j>=l.length)j=aRep===1?0:-1;return j>=0&&l[j]!==AS?l[j]:null}
-function aNext(auto){if(!AS)return;if(aQ.length&&!(auto&&aRep===2)){const id=aQ.shift();sv('lk2_aq',aQ);const[ss,ee]=epById(id);if(ss){playA(ss,ee,0,true);A.play().catch(()=>{});aQRender();return}}const mOne=isMus(AS)&&AS.eps.length===1,j=mOne?-1:nextIdx(1);if(j<0){const nx=isMus(AS)&&musStep(1);if(nx){playA(nx,nx.eps[0],0,true);A.play().catch(()=>{});return}if(auto){A.currentTime=0;A.pause();aUi()}return}playA(AS,AS.eps[j],0,true);A.play().catch(()=>{})}
+// Ulangi semua dengan satu-satunya lagu di folder Music: lagu itu diulang (dulu berhenti di akhir lagu karena tak ada lagu lain).
+function aNext(auto){if(!AS)return;if(aQ.length&&!(auto&&aRep===2)){const id=aQ.shift();sv('lk2_aq',aQ);const[ss,ee]=epById(id);if(ss){playA(ss,ee,0,true);A.play().catch(()=>{});aQRender();return}}const mOne=isMus(AS)&&AS.eps.length===1,j=mOne?-1:nextIdx(1);if(j<0){const nx=isMus(AS)&&musStep(1);if(nx){playA(nx,nx.eps[0],0,true);A.play().catch(()=>{});return}if(mOne&&aRep===1){A.currentTime=0;A.play().catch(()=>{});return}if(auto){A.currentTime=0;A.pause();aUi()}return}playA(AS,AS.eps[j],0,true);A.play().catch(()=>{})}
 function aPrev(){if(!AS)return;if(A.currentTime>3){A.currentTime=0;return}if(isMus(AS)&&AS.eps.indexOf(AE)<=0){const pv=musStep(-1);if(pv){playA(pv,pv.eps[pv.eps.length-1],0,true);A.play().catch(()=>{});return}}const j=nextIdx(-1);playA(AS,AS.eps[j],0,true);A.play().catch(()=>{})}
 // keyboard saat pemutar ASMR layar penuh terbuka (desktop): Esc kecilkan, Spasi putar/jeda, panah mundur/maju 15 detik.
 // Dulu Esc malah menutup halaman judul di belakang pemutar dan Spasi tidak berbuat apa-apa.
