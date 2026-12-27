@@ -215,3 +215,14 @@ test('3.4: memori: tanpa setOffscreenPreRaster, sampul kartu maks 2x kepadatan l
 });
 
 
+
+test('3.7: halaman judul menyiapkan awal, ujung, dan posisi lanjut tonton episode di cache mesin Telegram asli', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /@JvmStatic fun prewarm\(id: String, frac: Double\)/);
+  assert.match(tg, /if \(g == null \|\| g\.isEmpty\(\) \|\| holds\.isNotEmpty\(\)\) return/);
+  assert.match(tg, /if \(holds\.isNotEmpty\(\)\) return@launch/);
+  assert.match(tg, /c\.downloadFile\(f\.id, 2, a - base, e - a, true\)/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/Bridge.java'), /case "pre": Tg\.prewarm\(m\.optString\("id"\), m\.optDouble\("at", 0\)\)/);
+  assert.match(h, /if\(natTg&&\(NATV\?\.code\|\|0\)>=24&&natTgUse\(e\.id\)\)\{const p=prog\[e\.id\],d=e\.dur\|\|p\?\.d\|\|0;natPost\(\{t:'tg',k:'pre',id:e\.id,at:p&&!p\.done&&d\?p\.t\/d:0\}\);return\}/);
+  assert.match(read('android/app/build.gradle'), /versionCode 24/);
+});
