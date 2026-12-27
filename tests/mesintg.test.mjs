@@ -83,7 +83,8 @@ test('service worker: mesin aplikasi dulu, GramJS cadangan', () => {
   const i = h.indexOf("if(d?.type!=='awk-read')return;");
   const part = h.slice(i, i + 2200);
   assert.match(part, /natTgUse\(d\.id\)/);
-  assert.match(part, /natTgBadSet\(d\.id\);natTgFail\(\);awkRead\(d,p,x\)/);
+  // 3.6 (27 Des): gambar/thumbnail yang lambat tidak menjeda mesin 10 menit, hanya bacaan video
+  assert.match(part, /natTgBadSet\(d\.id\);if\(!\(d\.th\|\|\/\^image\\\/\/\.test\(x\.m\|\|''\)\)\)natTgFail\(\);awkRead\(d,p,x\)/);
   assert.match(h, /function awkRead\(d,p,x\)\{/);
 });
 

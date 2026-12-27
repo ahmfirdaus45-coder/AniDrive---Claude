@@ -126,21 +126,36 @@ test('sampul kartu diminta seukuran kartu, bilah atas judul tembus pandang, bann
 test('mesin Telegram asli yang lambat/gagal dijeda, gambar di 3.1 lewat GramJS, salinan sampul lama tetap dipakai', () => {
   assert.match(h, /function natTgFail\(\)/); assert.match(h, /natTgDown=n\+600000/);
   assert.match(h, /Date\.now\(\)>natTgDown&&/);
-  assert.match(h, /q\.th\|\|q\.img\?20000:15000/);
+  assert.match(h, /q\.th\|\|q\.img\?45000:20000/);
   assert.match(h, /&&!\(\(d\.th\|\|\/\^image\\\/\/\.test\(x\.m\|\|''\)\)&&\(NATV\?\.code\|\|0\)<19\)/);
   assert.match(read('sw.js'), /AWK_IMG_MAX = 2000/);
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
   assert.match(tg, /Semaphore\(2\)/); assert.match(tg, /if \(paramsSent === c\) return@withLock/); assert.match(tg, /Failed to read the file/);
 });
 
-test('3.3: jalur langsung mesin Telegram cepat menyerah (7 dtk potongan pertama, 20 dtk berikutnya) lalu jalur halaman', () => {
+test('3.6: mesin Telegram sabar seperti Awanku: kemajuan dihitung di posisi baca, diminta ulang kalau diam, menyerah 25 dtk', () => {
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
-  // 3.5: seperti Awanku, menunggu selama data bertambah (macet STALL 12 dtk, sekali diulang), batas luar 45/60 dtk
-  assert.match(tg, /withTimeoutOrNull\(if \(light\) 60_000 else 45_000\) \{ read\(g, start, firstEnd, prio, !light\) \}/);
-  assert.match(tg, /withTimeoutOrNull\(50_000\) \{ read\(g, pos/);
-  assert.match(tg, /private const val STALL = 12_000L/);
-  assert.match(tg, /if \(got != seen\) \{ seen = got; seenAt = now \}\n\s*else if \(now - seenAt > STALL\) \{\n\s*if \(retried\) throw IOException\("Telegram berhenti mengirim data"\)/);
+  assert.match(tg, /withTimeoutOrNull\(80_000\) \{ read\(g, start, firstEnd, prio, !light\) \}/);
+  assert.match(tg, /withTimeoutOrNull\(80_000\) \{ read\(g, pos/);
+  assert.match(tg, /private const val KICK = 5_000L/); assert.match(tg, /private const val STALL = 25_000L/);
+  // kemajuan = byte di posisi baca (bukan ukuran seluruh file, yang ikut naik saat rentang lain diunduh)
+  assert.match(tg, /if \(have != seen\) \{ seen = have; seenAt = now; kickAt = now \}\n\s*else if \(now - seenAt > STALL\) throw IOException\("Telegram berhenti mengirim data"\)/);
+  assert.doesNotMatch(tg, /downloadedSize \?: 0L\)/);
+  assert.match(tg, /if \(now - kickAt > \(if \(there\) 12_000L else KICK\)\)/);
   assert.match(tg, /if \(e !is Gone && !light\) \{ lastErr = e\.message \?: e\.toString\(\); fail\(src\) \}/);
+  assert.match(read('android/app/src/main/java/com/anidrive/app/PumpSource.java'), /pump\.take\(90_000\)/);
+});
+
+test('3.6: thumbnail/pratinjau tak memindah rentang unduhan file yang sedang diputar, gambar menunggu potongan pertama video', () => {
+  const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
+  assert.match(tg, /val busy = light && holds\.containsKey\(f\.id\)\n\s*if \(busy\) \{ if \(now - t0 > 3_000\) throw Busy\("file sedang diputar"\) \}/);
+  assert.match(tg, /if \(!head && e !is Gone && e !is Busy\)/);
+  assert.match(tg, /synchronized\(d\) \{ if \(active && now - d\.at < 900\) return; d\.off = off; d\.lim = want; d\.at = now \}/);
+  assert.match(tg, /videoFirstUntil = SystemClock\.elapsedRealtime\(\) \+ 20_000/);
+  assert.match(tg, /videoFirstUntil = SystemClock\.elapsedRealtime\(\) \+ 3_000/);
+  assert.match(tg, /private suspend fun image\(g: LongArray, w: Int\): Got \{ yieldToVideo\(\); return imgGate\.withPermit/);
+  assert.match(tg, /if \(th\) \{ yieldToVideo\(\); thumbGate\.withPermit \{ thumb\(g, tm\) \} \}/);
+  assert.match(tg, /\} else yieldToVideo\(\)/);
 });
 
 test('3.3: potongan dibaca langsung dari file sementara TDLib, salinan untuk halaman menahan laju', () => {
@@ -171,7 +186,7 @@ test('3.3: suara ExoPlayer dikuatkan (5.1 diturunkan ke stereo +9 dB, stereo +3 
 test('3.4: unduhan TDLib yang tak dipakai lagi dibatalkan, thumbnail/pratinjau hanya rentang kecil, cadangan halaman tak bertanya ke mesin yang sama', () => {
   const tg = read('android/app/src/main/java/com/anidrive/app/Tg.kt');
   // pemutar memegang file selama alirannya hidup, lalu dilepas 3 dtk; file lain yang tak dipegang dihentikan saat video baru dibuka
-  assert.match(tg, /hold\(ids\)[\s\S]{0,160}if \(warmId in ids\) warmId = 0\n\s*sweep\(c, ids\.toSet\(\)\)/);
+  assert.match(tg, /hold\(ids\)[\s\S]{0,160}if \(warmId in ids\) warmId = 0[\s\S]{0,140}others = activeOther\(ids\.toSet\(\)\)\n\s*sweep\(c, ids\.toSet\(\)\)/);
   assert.match(tg, /finally \{\n\s*if \(ids\.isNotEmpty\(\)\) release\(ids, 3_000\)/);
   assert.match(tg, /c\.cancelDownloadFile\(id, false\)/);
   assert.match(tg, /if \(!holds\.containsKey\(i\) && i != warmId\) stop\(c, i\)/);
@@ -182,7 +197,7 @@ test('3.4: unduhan TDLib yang tak dipakai lagi dibatalkan, thumbnail/pratinjau h
   assert.match(tg, /steer\(c, f, off, prio, if \(win\) WINDOW else minOf\(f\.size - off, maxOf\(want, PIECE\)\), win\)/);
   assert.match(tg, /if \(e !is Gone && !light\) \{ lastErr/);
   // catatan waktu potongan pertama di laporan bug
-  assert.match(tg, /logFirst\(if \(first == null\) "45000\+\/\$others" else/);
+  assert.match(tg, /logFirst\(if \(first == null\) "80000\+\/\$others" else/);
   assert.match(tg, /\.put\("act", activeOther\(emptySet\(\)\)\)\.put\("cx", nCancel\)/);
   const th = read('android/app/src/main/java/com/anidrive/app/Thumb.java');
   assert.match(th, /Pump\.readRange\(src, a, e, 60_000, true\)/); assert.match(th, /Pump\.open\(src, 0, BLK - 1, true\)/);

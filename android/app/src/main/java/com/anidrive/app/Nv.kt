@@ -224,7 +224,7 @@ object Nv {
                 "rate" -> player?.setPlaybackSpeed(m.optDouble("r", 1.0).toFloat().coerceIn(0.25f, 4f))
                 "vol" -> player?.volume = if (m.optBoolean("m")) 0f else m.optDouble("v", 1.0).toFloat().coerceIn(0f, 1f)
                 "rect" -> rect(m)
-                "filter" -> filter(m.optString("f"))
+                "filter" -> filter(m.optString("f"), m.optBoolean("sr"))
                 "sub" -> { wantSub = if (m.isNull("id")) null else m.optString("id").ifEmpty { null }; applySub() }
                 "aud" -> pickAudio(m.optInt("i"))
                 "stop" -> stop(true)
@@ -317,6 +317,7 @@ object Nv {
             .put("r", p.playbackParameters.speed.toDouble())
             .put("k", seekN)
             .put("bf", p.bufferedPosition / 1000.0)
+            .put("sr", sharp)
         if (c != null) o.put("tf", c.renderedOutputBufferCount + c.droppedBufferCount).put("df", c.droppedBufferCount)
         val j = o.toString()
         if (!force && j == lastJson) return
@@ -454,23 +455,81 @@ object Nv {
     private var filterK = ""
     private var bgK = 0L
 
-    private fun filter(css: String) {
+    /** pertajam (pilihan "Resolusi super" di halaman) sedang dipakai ExoPlayer */
+    @Volatile private var sharp = false
+
+    private fun filter(css: String, sr: Boolean = false) {
         val t = tv ?: return
         fun num(k: String): Float? = Regex("$k\\(([\\d.]+)\\)").find(css)?.groupValues?.get(1)?.toFloatOrNull()
         val br = num("brightness") ?: 1f
         val sa = num("saturate") ?: 1f
         val co = num("contrast") ?: 1f
         // lapisan GPU hanya dibuat ulang kalau nilainya berubah (gaya <video> berubah sering)
-        val k = "$br|$sa|$co"
+        val k = "$br|$sa|$co|$sr"
         if (k == filterK) return
         filterK = k
-        if (br == 1f && sa == 1f && co == 1f) { t.setLayerType(View.LAYER_TYPE_NONE, null); return }
+        val plain = br == 1f && sa == 1f && co == 1f
+        // Android 13+: warna dan pertajam digambar GPU lewat RenderEffect pada TextureView, di resolusi layar (sama dengan
+        // "Resolusi super" pemutar web, yang dulu tidak berlaku sama sekali untuk ExoPlayer: laporan Iyos 27 Des "kurang jernih")
+        if (Build.VERSION.SDK_INT >= 33 && (sr || sharp)) {
+            if (renderFx(t, if (plain) null else matrix(br, sa, co), sr)) return
+        }
+        if (Build.VERSION.SDK_INT >= 31) try { t.setRenderEffect(null) } catch (e: Throwable) {}
+        sharp = false
+        if (plain) { t.setLayerType(View.LAYER_TYPE_NONE, null); return }
+        t.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = ColorMatrixColorFilter(matrix(br, sa, co)) })
+    }
+
+    private fun matrix(br: Float, sa: Float, co: Float): ColorMatrix {
         val m = ColorMatrix()
         m.setSaturation(sa)
         val off = (0.5f - 0.5f * co) * 255f
         m.postConcat(ColorMatrix(floatArrayOf(co, 0f, 0f, 0f, off, 0f, co, 0f, 0f, off, 0f, 0f, co, 0f, off, 0f, 0f, 0f, 1f, 0f)))
         m.postConcat(ColorMatrix(floatArrayOf(br, 0f, 0f, 0f, 0f, 0f, br, 0f, 0f, 0f, 0f, 0f, br, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
-        t.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = ColorMatrixColorFilter(m) })
+        return m
+    }
+
+    /**
+     * Pertajam adaptif (seperti AMD CAS): tiap piksel dibandingkan 4 tetangganya, tepi dipertegas tanpa membuat garis putih
+     * di sekelilingnya, bagian datar (langit, kulit) tidak diubah. Dijalankan di resolusi layar sesudah video diperbesar.
+     */
+    private const val CAS = """
+uniform shader content;
+uniform float amt;
+half4 main(float2 p) {
+    half4 c = content.eval(p);
+    half3 n = content.eval(p + float2(0.0, -1.0)).rgb;
+    half3 s = content.eval(p + float2(0.0, 1.0)).rgb;
+    half3 e = content.eval(p + float2(1.0, 0.0)).rgb;
+    half3 w = content.eval(p + float2(-1.0, 0.0)).rgb;
+    half3 mn = min(c.rgb, min(min(n, s), min(e, w)));
+    half3 mx = max(c.rgb, max(max(n, s), max(e, w)));
+    half3 a = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, half3(0.0001)), 0.0, 1.0));
+    half3 k = -a * half(amt);
+    half3 r = (c.rgb + k * (n + s + e + w)) / (1.0 + 4.0 * k);
+    return half4(clamp(r, 0.0, 1.0), c.a);
+}
+"""
+    private var casShader: Any? = null
+
+    @androidx.annotation.RequiresApi(33)
+    private fun renderFx(t: TextureView, m: ColorMatrix?, sr: Boolean): Boolean = try {
+        t.setLayerType(View.LAYER_TYPE_NONE, null)
+        val col = m?.let { android.graphics.RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(it)) }
+        val fx = if (sr) {
+            val sh = (casShader as? android.graphics.RuntimeShader) ?: android.graphics.RuntimeShader(CAS).also { casShader = it }
+            sh.setFloatUniform("amt", 0.18f)
+            val sharpFx = android.graphics.RenderEffect.createRuntimeShaderEffect(sh, "content")
+            if (col != null) android.graphics.RenderEffect.createChainEffect(sharpFx, col) else sharpFx
+        } else col
+        t.setRenderEffect(fx)
+        sharp = sr
+        true
+    } catch (e: Throwable) {
+        Log.w(TAG, "pertajam", e)
+        sharp = false
+        try { t.setRenderEffect(null) } catch (x: Throwable) {}
+        false
     }
 
     // ---------------- tangkap adegan & ambient ----------------

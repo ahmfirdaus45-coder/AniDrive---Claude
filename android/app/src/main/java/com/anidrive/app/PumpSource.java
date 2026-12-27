@@ -56,7 +56,7 @@ final class PumpSource extends BaseDataSource {
         if (len == 0) return 0;
         if (left == 0) return C.RESULT_END_OF_INPUT;
         if (cur == null || curPos >= cur.length) {
-            cur = pump.take(60_000);
+            cur = pump.take(90_000);
             curPos = 0;
             if (cur == Pump.EOF) return C.RESULT_END_OF_INPUT;
         }
