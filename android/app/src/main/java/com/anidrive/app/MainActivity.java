@@ -12,6 +12,8 @@ import android.os.Looper;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.view.Gravity;
+import android.view.OrientationEventListener;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -209,6 +211,54 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         fastScreen();
+        tiltStart();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (tilt != null) tilt.disable();
+        h.removeCallbacks(tiltFire);
+    }
+
+    /*
+     * 3.8 (27 Des Iyos): kemiringan HP dikirim ke halaman supaya pemutar video otomatis layar penuh saat HP dimiringkan
+     * dan kembali normal saat ditegakkan. "l" miring, "p" tegak, "f" datar atau rotasi otomatis HP dikunci (kunci
+     * rotasi dihormati: halaman tidak berbuat apa-apa). Dikirim hanya saat berubah, sesudah posisinya tenang sebentar.
+     */
+    private OrientationEventListener tilt;
+    private String tiltRaw = "", tiltSent = "";
+    private final Runnable tiltFire = () -> {
+        String v = autoRotate() ? tiltRaw : "f";
+        if (v.isEmpty() || v.equals(tiltSent)) return;
+        tiltSent = v;
+        Web.call("tilt", "'" + v + "'");
+    };
+
+    private boolean autoRotate() {
+        try { return Settings.System.getInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 0) == 1; }
+        catch (Exception e) { return false; }
+    }
+
+    private void tiltStart() {
+        tiltSent = "";
+        if (tilt == null) tilt = new OrientationEventListener(this) {
+            @Override
+            public void onOrientationChanged(int a) {
+                String c;
+                if (a == ORIENTATION_UNKNOWN) c = "f";
+                else if (a <= 25 || a >= 335 || (a >= 155 && a <= 205)) c = "p";
+                else if ((a >= 65 && a <= 115) || (a >= 245 && a <= 295)) c = "l";
+                else return; // di antara: tunggu sampai jelas
+                if (c.equals(tiltRaw)) return;
+                tiltRaw = c;
+                h.removeCallbacks(tiltFire);
+                h.postDelayed(tiltFire, "f".equals(c) ? 1200 : 300);
+            }
+        };
+        try { if (tilt.canDetectOrientation()) tilt.enable(); } catch (Exception ignored) {}
+        h.removeCallbacks(tiltFire);
+        h.postDelayed(tiltFire, 600);
     }
 
     void immersive() {
