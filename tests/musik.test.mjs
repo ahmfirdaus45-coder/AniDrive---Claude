@@ -53,7 +53,7 @@ test('scan Music: album, Artis/Album, CD1/CD2 digabung; tag dibaca bersama sampu
   assert.match(src, /if\(!mus\)return\[\.\.\.one,/);
   assert.match(src, /s\.art=t\.name\.trim\(\)/);
   assert.match(src, /const DISCDIR=/);
-  assert.match(src, /async function artMake\(id\)\{const o=\{\},r=await artFind\(id,o\);tagSet\(id,o\.tag\);/);
+  assert.match(src, /async function artMake\(id\)\{const o=\{\},r=await artFind\(id,o\);[^\n]*tagSet\(id,o\.tag\);/);
   assert.match(src, /function musQ\(s\)\{if\(saver\|\|!isMus\(s\)\)return;/);
 });
 
@@ -94,7 +94,7 @@ test('Music tanpa subfolder: lagu lepas lanjut ke lagu berikutnya di folder, jud
 });
 
 test('cache dari versi lama dibaca ulang supaya folder Music langsung jadi kategori', () => {
-  assert.match(src, /const SCANV=2;let cSV=0;/);
+  assert.match(src, /const SCANV=3;let cSV=0;/);
   assert.match(src, /function saveCache\(\)\{const o=\{v:2,sv:SCANV,/);
   assert.match(src, /cSV=c\.sv\|\|0;/);
   assert.match(src, /const ch=force\|\|!SA\.length\|\|cSV!==SCANV&&/);
@@ -112,4 +112,49 @@ return refreshLib();`)(o, cSV);
   };
   assert.equal(await run(0), 1);
   assert.equal(await run(2), 0);
+});
+
+test('lirik: LRC bertanda waktu jadi lirik jalan, tanpa waktu jadi teks biasa', () => {
+  const c = {};
+  vm.runInNewContext(extractConst(src, 'lrcParse') + '\nthis.lrcParse=lrcParse;', c);
+  const p = c.lrcParse('[ar:YOASOBI]\n[ti:Idol]\n[offset:+500]\n[00:12.30]Baris satu\n[00:15.00][01:15.00]Reff\n[00:20.5]Baris tiga\n');
+  assert.equal(p.sync, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.l.map(z => [Math.round(z.t * 10) / 10, z.x]))), [[11.8, 'Baris satu'], [14.5, 'Reff'], [20, 'Baris tiga'], [74.5, 'Reff']]);
+  const q = c.lrcParse('Baris tanpa waktu\nBaris dua\n');
+  assert.equal(q.sync, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(q.l.map(z => z.x))), ['Baris tanpa waktu', 'Baris dua']);
+  assert.match(H, /<div class="mply" id="mply" hidden><\/div>/);
+  assert.match(src, /aMore\(s\);lyLoad\(s,e\);/);
+  assert.match(src, /function musLrc\(s,files\)/);
+  assert.match(src, /const SCANV=3;/, 'katalog dibaca ulang supaya file .lrc ikut terbaca');
+});
+
+test('lirik di tag: ID3 USLT, Vorbis LYRICS, MP4 ©lyr', () => {
+  const lyr = cat(Uint8Array.from([3]), ascii('eng'), Uint8Array.from([0]), utf8('[00:01.00]Halo\n[00:02.00]Dunia'));
+  const t = ctx2().tagId3(tag3(frame('TIT2', 0, ascii('Lagu')), cat(ascii('USLT'), be(lyr.length), Uint8Array.from([0, 0]), lyr)));
+  assert.equal(t.t, 'Lagu');
+  assert.equal(t.l, '[00:01.00]Halo\n[00:02.00]Dunia');
+  const d = box('moov', box('udta', box('meta', be(0), box('hdlr', new Uint8Array(25)), box('ilst',
+    box('\xA9lyr', box('data', be(1), be(0), utf8('x'.repeat(500))))))));
+  assert.equal(ctx.tagMp4(d).l.length, 500, 'lirik tidak dipotong 200 huruf');
+});
+function ctx2() { const c = { String, Uint8Array, Math, TextDecoder }; vm.runInNewContext(['id3Txt', 'id3Lyr'].map(n => extractConst(src, n)).join('\n') + '\n' + extractConst(src, 'tagId3') + '\nthis.tagId3=tagId3;', c); return c; }
+
+test('Ogg/Opus: judul, artis, dan sampul dari komentar Vorbis', async () => {
+  const le = n => Uint8Array.from([n & 255, n >>> 8 & 255, n >>> 16 & 255, n >>> 24 & 255]);
+  const JPG = Uint8Array.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0xFF, 0xD9]);
+  const pic = cat(be(3), be(10), ascii('image/jpeg'), be(0), be(1), be(1), be(24), be(0), be(JPG.length), JPG);
+  const com = (...kv) => cat(le(6), ascii('vendor'), le(kv.length), ...kv.map(x => { const b = utf8(x); return cat(le(b.length), b); }));
+  const tags = cat(ascii('OpusTags'), com('TITLE=Gurenge', 'ARTIST=LiSA', 'METADATA_BLOCK_PICTURE=' + Buffer.from(pic).toString('base64')));
+  const page = (pkt, seq) => { const segs = []; let n = pkt.length; while (n >= 255) { segs.push(255); n -= 255; } segs.push(n); return cat(ascii('OggS'), Uint8Array.from([0, seq ? 0 : 2]), new Uint8Array(8), be(1), be(seq), be(0), Uint8Array.from([segs.length]), Uint8Array.from(segs), pkt); };
+  const file = cat(page(cat(ascii('OpusHead'), new Uint8Array(11)), 0), page(tags, 1));
+  const c = { ARTMAX: 16777216, String, Uint8Array, Math, Infinity, TextDecoder, atob, dimg: id => '/drive/' + id,
+    fetch: async (u, o) => { const m = /bytes=(\d+)-(\d+)/.exec(o.headers.Range); const a = +m[1], b = Math.min(+m[2], file.length - 1); if (a >= file.length) return { status: 416, arrayBuffer: async () => new ArrayBuffer(0) }; return { status: 206, arrayBuffer: async () => file.slice(a, b + 1).buffer }; } };
+  vm.runInNewContext(extractConst(src, 'artMime') + '\n' + ['tagVorb', 'vorbPic', 'artFlacPic', 'tagId3', 'artId3', 'tagMp4', 'artMp4', 'artGet', 'oggTags', 'artFind']
+    .map(n => (/^(artGet|artFind|oggTags)$/.test(n) ? 'async ' : '') + extractConst(src, n)).join('\n') + '\nthis.artFind=artFind;', c);
+  const out = {};
+  const r = await c.artFind('o', out);
+  assert.equal(r.t, 'image/jpeg');
+  assert.equal(out.tag.t, 'Gurenge');
+  assert.equal(out.tag.a, 'LiSA');
 });

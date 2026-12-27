@@ -819,6 +819,40 @@ html.appfs .mp .mpin{--mt:max(42px,calc(env(safe-area-inset-top,0px) + 4px))}
 /* bergerak hanya selama audio berputar dan pemutar terbuka; berhenti saat dijeda atau layar digelapkan timer tidur */
 @media (prefers-reduced-motion:no-preference){.mp.on .mpbi{animation:mpDrift 22s ease-in-out infinite alternate}.mp.on .mpctl .big::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--ma);animation:mpRing 2.6s ease-out infinite;pointer-events:none}.mp.paused .mpbi,.mp:has(.mpdim.on) .mpbi,.mp:has(.mpdim.on) .big::before{animation-play-state:paused}.mp.paused .mpctl .big::before{animation:none;opacity:0}.mp.on .mpart img{animation:popIn .5s cubic-bezier(.16,1,.3,1)}}
 @media(min-width:900px) and (min-height:561px){.mp .mpin{max-width:600px}}
+/* ---------- pemutar Music & ASMR ala aplikasi musik (Iyos 27 Des: "Pemutaran music kayak gini", "ASMR juga sama") ----------
+   Gambar besar selebar layar di bawah kepala; di bawahnya sampul kecil 1:1 + judul besar + artis, bilah waktu, baris tombol
+   acak · sebelumnya · putar bulat besar · berikutnya · ulangi, baris kecil alat tambahan (±15, kecepatan, timer, unduh, antrean),
+   lalu antrean dan "Dengarkan berikutnya" langsung di bawahnya. Warna tombol utama = aksen AniDrive. */
+.mp .mpmain{min-height:0}
+.mp .mphs{width:42px;flex:none}
+.mp .mpstage{flex:none;min-height:0;margin:4px calc(-1*var(--mx)) 0;padding:0;container-type:normal;display:block}
+.mp .mpstage .mpart{display:block;width:100%;max-width:none;min-width:0;height:auto;max-height:min(58vh,620px);aspect-ratio:var(--ar);border-radius:0;box-shadow:none;transform:none}
+.mp .mpdock{padding-top:18px}
+.mp .mpti{display:flex;align-items:center;gap:12px;margin-top:0}.mp .mpti>div{flex:1;min-width:0}
+.mpth{flex:none;width:56px;height:56px;border-radius:6px;overflow:hidden;background:#ffffff1a;display:grid;place-items:center;position:relative}
+.mpth img{width:100%;height:100%;object-fit:cover;display:block}.mpth svg{width:26px;height:26px;fill:#ffffffb0}
+.mp .mpti b{font-size:22px;line-height:1.25;-webkit-line-clamp:1}.mp .mpti span{display:block;margin-top:2px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp .mpti.full span{white-space:normal}.mp .mpti button{margin:0 -8px 0 0}
+.mp .mpseek{margin-top:16px}
+.mp .mpseek::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p),#ffffff2e var(--p))}.mp .mpseek::-moz-range-track{background:linear-gradient(90deg,var(--acc) var(--p),#ffffff2e var(--p))}
+.mp .mpctl{margin-top:6px;justify-content:space-between;align-items:center}
+.mp .mpctl #mpshuf,.mp .mpctl #mprep{position:relative;width:48px;height:48px;color:#ffffffc7}.mp .mpctl #mpshuf svg,.mp .mpctl #mprep svg{width:26px;height:26px}
+.mp .mpctl #mpshuf::after,.mp .mpctl #mprep::after{content:'';position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:0}
+.mp .mpctl #mpshuf.on,.mp .mpctl #mprep.on{color:var(--acc)}.mp .mpctl #mpshuf.on::after,.mp .mpctl #mprep.on::after{opacity:1}
+.mp .mpctl #mpprev svg,.mp .mpctl #mpnext svg{width:38px;height:38px}
+.mp .mpctl .big{width:72px;height:72px;background:var(--acc);color:#fff;box-shadow:0 10px 30px color-mix(in oklab,var(--acc) 50%,transparent)}.mp .mpctl .big svg{width:36px;height:36px}
+@media (prefers-reduced-motion:no-preference){.mp.on .mpctl .big::before{border-color:var(--acc)}}
+.mp .mpbot{display:flex;align-items:center;justify-content:flex-start;gap:2px;margin:14px -8px 0}
+.mp .mpbot .sp{flex:1}
+.mp .mpbot button,.mp .mpbot #mpdl{flex:none;flex-direction:row;justify-content:center;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 9px;border-radius:22px;font-size:12.5px;color:#ffffffc7}
+.mp .mpbot svg{width:22px;height:22px}.mp .mpbot .skp svg{width:24px;height:24px}.mpbot .skp text{font:800 6.6px/1 system-ui,sans-serif;fill:currentColor}
+.mp #mprate{font-size:14px;line-height:1}.mp #mprate::after{content:none}
+.mply{margin-top:22px;border-radius:18px;padding:16px 18px 18px;background:color-mix(in oklab,rgb(var(--mc,90 60 120)) 50%,#0e0c11)}.mply h4{margin:0 0 10px;font-size:16px;font-weight:750}
+.mplb{position:relative;max-height:300px;overflow-y:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent);padding:14px 0}.mplb::-webkit-scrollbar{display:none}
+.mplb p{margin:0;padding:5px 0;font-size:20px;line-height:1.35;font-weight:750;color:#ffffff6b;transition:color .25s;overflow-wrap:anywhere}.mplb.sync p{cursor:pointer}.mplb p.past{color:#ffffffa6}.mplb p.on{color:#fff}
+.mplb.plain p{color:#ffffffd9;font-size:16px;font-weight:600;white-space:pre-wrap}
+@media(min-width:700px){.mp .mpstage{margin:8px 0 0}.mp .mpstage .mpart{border-radius:14px;box-shadow:0 24px 56px -14px rgb(var(--mc,60 40 80)/.9)}}
+@media (orientation:landscape) and (max-height:560px){.mp .mpstage{margin:0;align-self:center;grid-row:2}.mp .mpstage .mpart{width:auto;max-width:100%;height:calc(100dvh - var(--mt) - 76px);max-height:none;margin:0 auto;border-radius:12px}.mp .mpdock{padding-top:0}.mp .mpti b{font-size:18px}}
 
 /* ---------- mode terang: warna hidup dari poster, kartu putih berbayang, ikon berwarna ---------- */
 html.light{--bg:#fcf9f8;--card:#fff;--ink:#1c1420;--mute:#665b6b;--sh:0 1px 2px #2a10300d,0 10px 28px -8px #2a103024;}
@@ -960,15 +994,15 @@ body:has(>#player.on) .logo b::after,body:has(>#player.on) :is(.tabs button.on s
 <audio id="aud" preload="metadata"></audio>
 <div class="mp" id="mp" aria-hidden="true"><div class="mpbg"><div class="mpbi" id="mpbi"></div></div><div class="mpin" id="mpin">
 <div class="mpmain">
-<div class="mphd"><button id="mpdown" aria-label="Kecilkan"><svg viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button><div class="mpsrc"><small id="mpfrom">Memutar dari ASMR</small><b id="mpser"></b></div><button id="mpqb" aria-label="Daftar trek"><svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm14-2.8V6h3v2h-1v8a2.5 2.5 0 1 1-2-2.45z"/></svg></button></div>
+<div class="mphd"><button id="mpdown" aria-label="Kecilkan"><svg viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button><div class="mpsrc"><small id="mpfrom">Memutar dari ASMR</small><b id="mpser"></b></div><span class="mphs" aria-hidden="true"></span></div>
 <div class="mpstage"><div class="mpart" id="mpart"></div></div>
 <div class="mpdock">
-<div class="mpti"><div id="mptx"><b id="mptt"></b><span id="mpss"></span></div><button id="mplike" aria-label="Daftarku"></button></div>
+<div class="mpti"><span class="mpth" id="mpth" aria-hidden="true"></span><div id="mptx"><b id="mptt"></b><span id="mpss"></span></div><button id="mplike" aria-label="Daftarku"></button></div>
 <input type="range" class="mpseek" id="mpseek" min="0" max="100" step="0.1" value="0" aria-label="Posisi"><div class="mptm"><span id="mpcur">0:00</span><span id="mpdur">0:00</span></div>
-<div class="mpctl"><button class="skp" id="mpb15" aria-label="Mundur 15 detik"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="15.6" text-anchor="middle">15</text></svg></button><button id="mpprev" aria-label="Sebelumnya"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button><button class="big" id="mppp" aria-label="Putar/jeda"></button><button id="mpnext" aria-label="Berikutnya"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button><button class="skp" id="mpf15" aria-label="Maju 15 detik"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="15.6" text-anchor="middle">15</text></svg></button></div>
-<div class="mpbot"><button id="mprate" aria-label="Kecepatan 1x">1x</button><button id="mpsleep" aria-label="Timer tidur"><svg viewBox="0 0 24 24"><path d="M12.3 2a10 10 0 1 0 9.7 12.4A8 8 0 0 1 12.3 2z"/></svg><span id="mpsl">Timer</span></button><button id="mpshuf" aria-label="Acak"><svg viewBox="0 0 24 24"><path d="M17 3h4v4l-1.4-1.4-3.9 3.9-1.4-1.4 3.9-3.9zM3 5.6 4.4 4.2l14.2 14.2L20 17v4h-4l1.4-1.4L3 5.6zm6.9 7.1 1.4 1.4-6.9 6.9L3 19.6z"/></svg></button><button id="mprep" aria-label="Ulangi"></button><button id="mpdl" aria-label="Unduh untuk offline"></button></div>
+<div class="mpctl"><button id="mpshuf" aria-label="Acak"><svg viewBox="0 0 24 24"><path d="M17 3h4v4l-1.4-1.4-3.9 3.9-1.4-1.4 3.9-3.9zM3 5.6 4.4 4.2l14.2 14.2L20 17v4h-4l1.4-1.4L3 5.6zm6.9 7.1 1.4 1.4-6.9 6.9L3 19.6z"/></svg></button><button id="mpprev" aria-label="Sebelumnya"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button><button class="big" id="mppp" aria-label="Putar/jeda"></button><button id="mpnext" aria-label="Berikutnya"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button><button id="mprep" aria-label="Ulangi"></button></div>
+<div class="mpbot"><button class="skp" id="mpb15" aria-label="Mundur 15 detik"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="15.6" text-anchor="middle">15</text></svg></button><button class="skp" id="mpf15" aria-label="Maju 15 detik"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="15.6" text-anchor="middle">15</text></svg></button><button id="mprate" aria-label="Kecepatan 1x">1x</button><button id="mpsleep" aria-label="Timer tidur"><svg viewBox="0 0 24 24"><path d="M12.3 2a10 10 0 1 0 9.7 12.4A8 8 0 0 1 12.3 2z"/></svg><span id="mpsl">Timer</span></button><span class="sp"></span><button id="mpdl" aria-label="Unduh untuk offline"></button><button id="mpqb" aria-label="Daftar trek"><svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm14-2.8V6h3v2h-1v8a2.5 2.5 0 1 1-2-2.45z"/></svg></button></div>
 </div></div>
-<div class="mpq" id="mpqq"></div><div class="mpq" id="mpq"></div><div class="mpmore" id="mpmore"></div>
+<div class="mply" id="mply" hidden></div><div class="mpq" id="mpqq"></div><div class="mpq" id="mpq"></div><div class="mpmore" id="mpmore"></div>
 </div><div class="mpdim" id="mpdim"><span>Timer tidur jalan · ketuk untuk kembali</span></div><div class="mpsh" id="mpsh"><div class="in" id="mpshin"></div></div></div>
 <div class="mini" id="mini"><button class="miniopen" id="miniopen"><span class="vh">Buka pemutar: </span><span class="mart" id="miniart"></span><span class="mtx"><b id="minitt"></b><small id="miniss"></small></span></button><button id="minipp" aria-label="Putar/jeda"></button><button id="minix" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 12l-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z"/></svg></button><div class="mprog"><i id="minip"></i></div></div>
 <div class="snack" id="snack"><span id="snackt" role="status" aria-live="polite"></span><button id="snackb">Urungkan</button></div><div class="upd" id="upd" role="status">Versi baru tersedia<button id="updb">Muat ulang</button></div><div class="upd" id="reauth" role="status">Sambungan Google perlu disegarkan<button id="reauthb">Lanjutkan</button></div>
@@ -1006,6 +1040,8 @@ const musLead=n=>{const x=String(n||'').replace(AUDEXT,'').replace(/_/g,' ').tri
 // tampilan trek musik di daftar (nama file asli e.name tetap untuk pencocokan subtitel/riwayat)
 // Album yang semua lagunya bernomor depan: urutan & "Trek N" dari nomor itu (dulu "05 - 7 Rings" jadi trek 7 karena angka sesudah " - "),
 // judulnya tanpa nomor (dulu "03 Judul" bersih tapi "10 Judul" tidak), dan "1-05" dari beberapa disc dikelompokkan per CD seperti folder CD1/CD2.
+// lirik: file .lrc bernama sama dengan lagunya ("Judul.mp3" + "Judul.lrc") -> e.lrc = id file liriknya
+function musLrc(s,files){const L=(files||[]).filter(x=>/\.lrc\s*$/i.test(x.name));if(!L.length)return s;for(const e of s.eps){const f=L.find(x=>base(x.name)===e.name.trim().toLowerCase());if(f)e.lrc=f.id}return s}
 function musFix(s){if(!s||!isMusC(s.cat))return s;const L=s.eps.length>1?s.eps.map(e=>musLead(e.name)):null,all=!!L&&L.every(Boolean);
 const dd=all?new Set(L.map(x=>x.d)):null,disc=all&&!dd.has(null)&&dd.size>1&&s.eps.every(e=>e.ss==null);
 s.eps.forEach((e,i)=>{const x=all?L[i]:null,m=musNm(x?x.r:e.name,s.art);e.tt=m.t;if(m.a&&m.a!==s.art)e.ta=m.a;if(x){e.n=x.n;if(disc)e.ss=x.d}});
@@ -1256,12 +1292,12 @@ const nest=k.filter(x=>isDir(x)&&MOVIE_CATS.includes(x.name.trim().toLowerCase()
 const one=kk.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=kk.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name));return mkSeries({id:v.id,name:v.name.replace(VIDEXT,'').trim(),createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[]),...subsFor(v,sub).map(x=>kk.find(f=>f.id===x.id))],cat)});
 return[...one,...await Promise.all(kk.filter(isDir).map(async t=>mkSeriesF(t,await ch(t.id),cat,ch)))]}
 if(AUD_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/')),mus=isMusC(cat);
-const one=k.filter(isMedF).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name)),nm=v.name.replace(VIDEXT,'').replace(AUDEXT,'').trim(),mn=mus?musNm(nm):null;const s=mkSeries({id:v.id,name:mn?mn.t:nm,createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[])],cat);if(mn?.a)s.art=mn.a;return musTag(musFix(s))});
+const one=k.filter(isMedF).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name)),nm=v.name.replace(VIDEXT,'').replace(AUDEXT,'').trim(),mn=mus?musNm(nm):null;const s=mkSeries({id:v.id,name:mn?mn.t:nm,createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[])],cat);if(mn?.a)s.art=mn.a;return musTag(musFix(musLrc(s,k)))});
 // ASMR: subfolder (mis. mp3/wav berisi trek yang sama) tidak dibaca sebagai season
 if(!mus)return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))];
 // Music: subfolder berisi lagu = satu album. Subfolder tanpa lagu langsung tapi berisi folder = artis, tiap folder di dalamnya satu album
 // (nama artis dari folder induk). Album dengan folder CD1/CD2 digabung jadi satu album, CD jadi pengelompokan seperti season.
-const albF=async(t,kk)=>{const dd=kk.filter(isDir);if(!kk.some(isMedF)&&dd.length&&dd.every(x=>DISCDIR.test(x.name.trim()))){const add=[],ssl={};for(const x of dd){const v=+DISCDIR.exec(x.name.trim())[1];ssl[v]='CD '+v;for(const y of await ch(x.id))if(isMedF(y))add.push({...y,_ss:v});else if(y.mimeType.startsWith('image/'))add.push(y)}return mkSeries(t,[...kk.filter(x=>!isDir(x)),...add],cat,ssl)}return mkSeries(t,kk,cat)};
+const albF=async(t,kk)=>{const dd=kk.filter(isDir);if(!kk.some(isMedF)&&dd.length&&dd.every(x=>DISCDIR.test(x.name.trim()))){const add=[],ssl={};for(const x of dd){const v=+DISCDIR.exec(x.name.trim())[1];ssl[v]='CD '+v;for(const y of await ch(x.id))if(isMedF(y))add.push({...y,_ss:v});else if(y.mimeType.startsWith('image/')||/\.lrc\s*$/i.test(y.name))add.push(y)}return musLrc(mkSeries(t,[...kk.filter(x=>!isDir(x)),...add],cat,ssl),add)}return musLrc(mkSeries(t,kk,cat),kk)};
 const albs=(await Promise.all(k.filter(isDir).map(async t=>{const kk=await ch(t.id),dd=kk.filter(isDir);
 if(!kk.some(isMedF)&&dd.length&&!dd.every(x=>DISCDIR.test(x.name.trim())))return Promise.all(dd.map(async al=>{const s=await albF(al,await ch(al.id));s.art=t.name.trim();return s}));return[await albF(t,kk)]}))).flat();
 return[...one,...albs.map(musFix)]}
@@ -2834,7 +2870,7 @@ const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='
 // Versi cara baca katalog. Naikkan kalau scan() membaca folder dengan cara baru (mis. kategori Music, 27 Des), supaya daftar
 // lama di cache langsung dibaca ulang saat app dibuka. Dulu cache tetap dipakai sampai 3 jam/ada perubahan, jadi folder Music
 // masih tampil sebagai satu kartu "Tanpa kategori" walau versi barunya sudah dirilis.
-const SCANV=2;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
+const SCANV=3;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
 function saveCache(){const o={v:2,sv:SCANV,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
 function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
@@ -3039,18 +3075,35 @@ if(id==='PIC')p=4;else{while(p<f.length&&f[p])p++;p++}const kind=f[p++];if(enc==
 const img=f.subarray(p),m=artMime(img);if(m&&(!best||kind===3&&best.k!==3))best={t:m,b:img,k:kind};if(best&&best.k===3)break}o+=hl+n}return best&&{t:best.t,b:best.b}}
 // tag teks: ID3 TIT2/TPE1/TALB (v2: TT2/TP1/TAL) dan MP4 ©nam/©ART/©alb. Hasil {t,a,b} | null
 const id3Txt=(b,enc)=>{try{let x;if(enc===1&&b[0]===0xFE&&b[1]===0xFF)x=new TextDecoder('utf-16be').decode(b.subarray(2));else if(enc===1||enc===2)x=new TextDecoder(enc===2?'utf-16be':'utf-16le').decode(b);else x=new TextDecoder(enc===3?'utf-8':'windows-1252').decode(b);return x.split('\0').find(v=>v.trim())?.trim().slice(0,200)||''}catch(e){return''}};
+// USLT (lirik): encoding, bahasa 3 huruf, keterangan (diakhiri nol), lalu teks liriknya
+function id3Lyr(f){const enc=f[0],w=enc===1||enc===2;let p=4;if(w){while(p+1<f.length&&(f[p]||f[p+1]))p+=2;p+=2}else{while(p<f.length&&f[p])p++;p++}if(p>=f.length)return'';
+try{const b=f.subarray(p),x=enc===1&&b[0]===0xFE&&b[1]===0xFF?new TextDecoder('utf-16be').decode(b.subarray(2)):w?new TextDecoder(enc===2?'utf-16be':'utf-16le').decode(b):new TextDecoder(enc===3?'utf-8':'windows-1252').decode(b);return x.replace(/\0+$/,'').trim().slice(0,30000)}catch(e){return''}}
 function tagId3(d){if(d.length<10||d[0]!==0x49||d[1]!==0x44||d[2]!==0x33)return null;const v=d[3],fl=d[5],ss=o=>(d[o]&127)*2097152+(d[o+1]&127)*16384+(d[o+2]&127)*128+(d[o+3]&127),be=o=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3];
 if(v<2||v>4||(fl&0x80&&v<4))return null;const end=Math.min(d.length,10+ss(6)),K={TIT2:'t',TT2:'t',TPE1:'a',TP1:'a',TALB:'b',TAL:'b'},r={};let o=10;if(fl&0x40&&v>2)o+=v===4?ss(10):4+be(10);
 while(o+(v===2?6:10)<=end&&d[o]){const id=String.fromCharCode(...d.subarray(o,o+(v===2?3:4)));let n,hl;if(v===2){n=(d[o+3]<<16)+(d[o+4]<<8)+d[o+5];hl=6}else{n=v===4?ss(o+4):be(o+4);hl=10}
-if(n<=0||o+hl+n>end)break;const ff=v===2?0:d[o+9],k=K[id];if(k&&!r[k]&&n>1&&!(ff&(v===4?0x0F:0xC0))){const t=id3Txt(d.subarray(o+hl+1,o+hl+n),d[o+hl]);if(t)r[k]=t}o+=hl+n}return r.t||r.a||r.b?r:null}
-function tagMp4(d){const C=new Set(['moov','udta','meta','ilst']),K={'\xA9nam':'t','\xA9ART':'a','\xA9alb':'b'},r={},rd=o=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3],ty=o=>String.fromCharCode(d[o],d[o+1],d[o+2],d[o+3]);
+if(n<=0||o+hl+n>end)break;const ff=v===2?0:d[o+9],k=K[id];if(k&&!r[k]&&n>1&&!(ff&(v===4?0x0F:0xC0))){const t=id3Txt(d.subarray(o+hl+1,o+hl+n),d[o+hl]);if(t)r[k]=t}
+else if((id==='USLT'||id==='ULT')&&!r.l&&n>5&&!(ff&(v===4?0x0F:0xC0))){const t=id3Lyr(d.subarray(o+hl,o+hl+n));if(t)r.l=t}o+=hl+n}return r.t||r.a||r.b||r.l?r:null}
+function tagMp4(d){const C=new Set(['moov','udta','meta','ilst']),K={'\xA9nam':'t','\xA9ART':'a','\xA9alb':'b','\xA9lyr':'l'},r={},rd=o=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3],ty=o=>String.fromCharCode(d[o],d[o+1],d[o+2],d[o+3]);
 const walk=(a,b,dep)=>{for(let o=a;o+8<=b;){let sz=rd(o),hl=8;const t=ty(o+4);if(sz===1){if(o+16>b)return;sz=rd(o+8)*4294967296+rd(o+12);hl=16}else if(sz===0)sz=b-o;if(sz<hl||o+sz>b)return;
-if(K[t]&&!r[K[t]]){for(let q=o+hl;q+16<=o+sz;){const n=rd(q);if(n<16||q+n>o+sz)break;if(ty(q+4)==='data'&&rd(q+8)===1){try{const v=new TextDecoder('utf-8').decode(d.subarray(q+16,q+n)).trim().slice(0,200);if(v)r[K[t]]=v}catch(e){}break}q+=n}}
-else if(C.has(t)&&dep<6){let s=o+hl;if(t==='meta'&&s+4<=o+sz&&rd(s)===0)s+=4;walk(s,o+sz,dep+1)}o+=sz}};walk(0,d.length,0);return r.t||r.a||r.b?r:null}
+if(K[t]&&!r[K[t]]){for(let q=o+hl;q+16<=o+sz;){const n=rd(q);if(n<16||q+n>o+sz)break;if(ty(q+4)==='data'&&rd(q+8)===1){try{const v=new TextDecoder('utf-8').decode(d.subarray(q+16,q+n)).trim().slice(0,K[t]==='l'?30000:200);if(v)r[K[t]]=v}catch(e){}break}q+=n}}
+else if(C.has(t)&&dep<6){let s=o+hl;if(t==='meta'&&s+4<=o+sz&&rd(s)===0)s+=4;walk(s,o+sz,dep+1)}o+=sz}};walk(0,d.length,0);return r.t||r.a||r.b||r.l?r:null}
 // FLAC: blok VORBIS_COMMENT (TITLE/ARTIST/ALBUM, angka little-endian) dan PICTURE (jenis 3 = sampul depan). Dulu FLAC tak pernah dapat sampul/tag dari file.
-function tagVorb(d){const le=o=>(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0,r={},K={TITLE:'t',ARTIST:'a',ALBUM:'b'};if(d.length<8)return null;let p=4+le(0);if(p+4>d.length)return null;const n=le(p);p+=4;
-const td=new TextDecoder('utf-8');for(let i=0;i<n&&i<1000&&p+4<=d.length;i++){const l=le(p);p+=4;if(p+l>d.length)break;const x=td.decode(d.subarray(p,p+l)),q=x.indexOf('=');if(q>0){const k=K[x.slice(0,q).toUpperCase()];if(k&&!r[k]){const v=x.slice(q+1).trim().slice(0,200);if(v)r[k]=v}}p+=l}return r.t||r.a||r.b?r:null}
+function tagVorb(d){const le=o=>(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0,r={},K={TITLE:'t',ARTIST:'a',ALBUM:'b',LYRICS:'l',UNSYNCEDLYRICS:'l'};if(d.length<8)return null;let p=4+le(0);if(p+4>d.length)return null;const n=le(p);p+=4;
+const td=new TextDecoder('utf-8');for(let i=0;i<n&&i<1000&&p+4<=d.length;i++){const l=le(p);p+=4;if(p+l>d.length)break;const x=td.decode(d.subarray(p,p+l)),q=x.indexOf('=');if(q>0){const k=K[x.slice(0,q).toUpperCase()];if(k&&!r[k]){const v=x.slice(q+1).trim().slice(0,k==='l'?30000:200);if(v)r[k]=v}}p+=l}return r.t||r.a||r.b||r.l?r:null}
+// sampul di komentar Vorbis (Ogg/Opus): METADATA_BLOCK_PICTURE = blok gambar FLAC dalam base64 (sampul depan didahulukan), atau COVERART lama
+function vorbPic(d){const le=o=>(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0;if(d.length<8)return null;let p=4+le(0);if(p+4>d.length)return null;const n=le(p);p+=4;let best=null;
+const b64=t=>{try{const s=atob(t.replace(/\s+/g,'')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}catch(e){return null}};
+for(let i=0;i<n&&i<1000&&p+4<=d.length;i++){const l=le(p);p+=4;if(p+l>d.length)break;const h=String.fromCharCode(...d.subarray(p,Math.min(p+24,p+l))).toUpperCase();
+if(h.startsWith('METADATA_BLOCK_PICTURE=')||h.startsWith('COVERART=')){const pic=h.startsWith('C'),q=d.indexOf(61,p);const u=b64(new TextDecoder('latin1').decode(d.subarray(q+1,p+l)));if(u){const r=pic?(artMime(u)?{t:artMime(u),b:u,k:3}:null):artFlacPic(u);if(r&&(!best||r.k===3&&best.k!==3))best=r}}if(best&&best.k===3)break;p+=l}return best&&{t:best.t,b:best.b}}
+// Ogg (Opus/Vorbis): paket kedua aliran = komentar Vorbis ("OpusTags" atau 03 "vorbis"). Halaman Ogg dibaca berurutan, dengan
+// potongan byte tambahan kalau komentarnya panjang (sampul di dalamnya bisa beberapa MB). Hasil: isi komentar tanpa awalan | null
+async function oggTags(id,h){let buf=h,o=0,cur=[],n=0;const pk=[];const get=async b=>{while(buf.length<b&&buf.length<ARTMAX){const more=await artGet(id,buf.length,Math.min(ARTMAX,buf.length+Math.max(262144,buf.length))-1);if(!more.length)break;const t=new Uint8Array(buf.length+more.length);t.set(buf);t.set(more,buf.length);buf=t}return buf.length>=b};
+for(let pg=0;pg<4000&&pk.length<2;pg++){if(!await get(o+27))break;if(buf[o]!==0x4F||buf[o+1]!==0x67||buf[o+2]!==0x67||buf[o+3]!==0x53)break;const ns=buf[o+26];if(!await get(o+27+ns))break;
+const segs=Array.from(buf.subarray(o+27,o+27+ns)),ds=o+27+ns,tot=segs.reduce((a,x)=>a+x,0);if(!await get(ds+tot))break;let q=ds;
+for(const x of segs){cur.push(buf.slice(q,q+x));n+=x;q+=x;if(x<255){const all=new Uint8Array(n);let w=0;for(const c of cur){all.set(c,w);w+=c.length}pk.push(all);cur=[];n=0;if(pk.length>=2)break}}o=ds+tot;if(n>ARTMAX)break}
+const c=pk[1];if(!c)return null;const op=c.length>8&&String.fromCharCode(...c.subarray(0,8))==='OpusTags',vb=c.length>7&&c[0]===3&&String.fromCharCode(...c.subarray(1,7))==='vorbis';return op||vb?c.subarray(op?8:7):null}
 function artFlacPic(d){const be=o=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3];if(d.length<32)return null;const k=be(0);let p=8+be(4);if(p+4>d.length)return null;p+=4+be(p)+16;if(p+4>d.length)return null;const n=be(p);p+=4;if(p+n>d.length)return null;const img=d.subarray(p,p+n),m=artMime(img);return m?{t:m,b:img,k}:null}
+const lySave=(id,t)=>caches.open(ARTC).then(c=>c.put('/lyr/'+encodeURIComponent(id),new Response(t,{headers:{'Content-Type':'text/plain;charset=utf-8'}}))).catch(()=>{});
 function tagSet(id,t){if(!t)return;TAG[id]=t;const ks=Object.keys(TAG);if(ks.length>5000)ks.slice(0,ks.length-5000).forEach(k=>delete TAG[k]);sv('lk2_tag',TAG);const s=SA.find(x=>x.id===id);if(s)musTag(s)}
 // Lagu lepas di folder Music (Iyos 27 Des: "di dalam foldernya langsung kontennya tanpa ada sub folder"): satu lagu = satu kartu,
 // judul & artis kartunya ikut tag file kalau ada (dulu tetap nama file walau tag sudah terbaca).
@@ -3062,6 +3115,7 @@ if(h.length>=10&&h[0]===0x49&&h[1]===0x44&&h[2]===0x33){const n=10+(h[6]&127)*20
 if(h.length>=8&&tp(h,0)==='fLaC'){let o=4,pic=null;for(let k=0;k<64;k++){const b=o+4<=h.length?h.subarray(o,o+4):await artGet(id,o,o+3);if(b.length<4)break;const ty=b[0]&127,n=(b[1]<<16)+(b[2]<<8)+b[3];
 if(n>0&&(ty===4&&out&&!out.tag||ty===6&&!(pic&&pic.k===3))){const d=o+4+n<=h.length?h.subarray(o+4,o+4+n):await artGet(id,o+4,o+3+n);if(ty===4)out.tag=tagVorb(d);else{const r=artFlacPic(d);if(r&&(!pic||r.k===3))pic=r}}
 if(b[0]&128||ty===127||pic&&pic.k===3&&(!out||out.tag))break;o+=4+n}return pic&&{t:pic.t,b:pic.b}}
+if(h.length>=27&&tp(h,0)==='OggS'){const d=await oggTags(id,h);if(!d)return null;if(out)out.tag=tagVorb(d);return vorbPic(d)}
 if(h.length<8||tp(h,4)!=='ftyp')return null;
 const hd=async o=>o+16<=h.length?h.subarray(o,o+16):await artGet(id,o,o+15),box=d=>{if(d.length<8)return null;let sz=u(d,0),hl=8;if(sz===1){if(d.length<16)return null;sz=u(d,8)*4294967296+u(d,12);hl=16}return{sz,hl,t:tp(d,4)}};
 let o=0,mo=null;for(let k=0;k<64;k++){const x=box(await hd(o));if(!x||(x.sz&&x.sz<x.hl))return null;if(x.t==='moov'){mo=[o+x.hl,x.sz?o+x.sz:Infinity];break}if(!x.sz)return null;o+=x.sz}if(!mo)return null;
@@ -3070,7 +3124,7 @@ for(let q=mo[0],k=0;q+8<=mo[1]&&k<64;k++){const x=box(await hd(q));if(!x||!x.sz|
 async function artSmall(r){const raw=new Blob([r.b],{type:r.t});try{const bm=await createImageBitmap(raw),k=Math.min(1,800/Math.max(bm.width,bm.height));if(k===1&&raw.size<350000){bm.close?.();return raw}
 const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();return await new Promise(res=>c.toBlob(b=>res(b||raw),'image/jpeg',.86))}catch(e){return null}}
 function artSet(id,v){ART[id]=v;const ks=Object.keys(ART);if(ks.length>3000)ks.slice(0,ks.length-3000).forEach(k=>delete ART[k]);sv('lk2_art',ART)}
-async function artMake(id){const o={},r=await artFind(id,o);tagSet(id,o.tag);const b=r&&await artSmall(r);if(!b){artSet(id,0);return 0}const c=await caches.open(ARTC);await c.put('/art/'+id,new Response(b,{headers:{'Content-Type':b.type||'image/jpeg'}}));artSet(id,1);return 1}
+async function artMake(id){const o={},r=await artFind(id,o);if(o.tag?.l){const{l,...t}=o.tag;await lySave(id,l);o.tag={...t,ly:1}}tagSet(id,o.tag);const b=r&&await artSmall(r);if(!b){artSet(id,0);return 0}const c=await caches.open(ARTC);await c.put('/art/'+id,new Response(b,{headers:{'Content-Type':b.type||'image/jpeg'}}));artSet(id,1);return 1}
 // gambar ulang tampilan yang memakai sampul (dikumpulkan, tidak tiap file)
 function artRefresh(){clearTimeout(artRT);artRT=setTimeout(()=>{if($('app').hidden)return;renderHome();if(curView==='list')renderList();if(curView==='cat'&&catC)showCat(catC);if($('modal').classList.contains('on')&&sheetKind==='series'&&isAsmr(S.find(x=>x.id===curSid)||{}))redraw();if(AE){renderA();mcFrom(aPic(AS,AE));setMeta()}},400)}
 const artNeed=e=>e&&e.aud&&ART[e.id]==null&&!artTried.has(e.id);
@@ -3098,7 +3152,7 @@ const set=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h||f.dataset.k
 im.addEventListener('load',set);if(im.complete)set()}
 $('mptx').onclick=()=>$('mptx').parentNode.classList.toggle('full');
 function renderA(){if(!AE)return;const s=AS,e=AE,i=s.eps.indexOf(e),inL=list.includes(s.id);
-$('mpfrom').textContent='Memutar dari';$('mpser').textContent=s.eps.length>1&&s.title!==e.name?s.title:s.cat||'AniDrive';const ap=aPic(s,e)||'';if($('mpart').dataset.k!==e.id+ap){$('mpart').dataset.k=e.id+ap;$('mpart').innerHTML=aArt(s,e);mpAr();$('mptx').parentNode.classList.remove('full');$('mpbi').innerHTML=ap?`<img src="${esc(ap)}" alt="" onerror="this.remove()">`:''}aMore(s);const tt=tTit(e),ar=tArt(s,e),mu=isMus(s);$('mptt').textContent=tt;$('mptx').title=tt;$('mpss').textContent=mu?([ar,s.eps.length>1?s.title:''].filter(Boolean).join(' · ')||s.cat||'Music')+(s.eps.length>1?` · Trek ${i+1}/${s.eps.length}`:''):s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=mu&&ar?ar:s.title===e.name||s.title===tt?(s.cat||'AniDrive'):s.title;
+$('mpfrom').textContent='Memutar dari';$('mpser').textContent=s.eps.length>1&&s.title!==e.name?s.title:s.cat||'AniDrive';const ap=aPic(s,e)||'';if($('mpart').dataset.k!==e.id+ap){$('mpart').dataset.k=e.id+ap;$('mpart').innerHTML=aArt(s,e);$('mpth').innerHTML=aArt(s,e);mpAr();$('mptx').parentNode.classList.remove('full');$('mpbi').innerHTML=ap?`<img src="${esc(ap)}" alt="" onerror="this.remove()">`:''}aMore(s);lyLoad(s,e);const tt=tTit(e),ar=tArt(s,e),mu=isMus(s);$('mptt').textContent=tt;$('mptx').title=tt;$('mpss').textContent=mu?([ar,s.eps.length>1?s.title:''].filter(Boolean).join(' · ')||s.cat||'Music')+(s.eps.length>1?` · Trek ${i+1}/${s.eps.length}`:''):s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=mu&&ar?ar:s.title===e.name||s.title===tt?(s.cat||'AniDrive'):s.title;
 $('mplike').innerHTML=inL?ADDED:ADD;$('mplike').classList.toggle('in',inL);$('mplike').setAttribute('aria-label',inL?'Hapus dari Daftarku':'Tambah ke Daftarku');
 $('mpshuf').classList.toggle('on',aShuf);$('mprep').classList.toggle('on',aRep>0);$('mprep').innerHTML=aRep===2?REP1:REP0;{const r=(aRate+'').replace('.',',')+'x';$('mprate').textContent=r;$('mprate').setAttribute('aria-label','Kecepatan '+r)}dlBtn();
 $('miniart').innerHTML=aArt(s,e);$('minitt').textContent=tt;
@@ -3106,6 +3160,22 @@ aQRender();$('mpq').innerHTML=s.eps.length>1?`<h4>Daftar trek</h4>`+s.eps.map((x
 function aUi(){const d=aDur(),at=A.currentTime||0,t=d?Math.min(at,d):0,pl=!A.paused;document.body.classList.toggle('aload',!!AE&&pl&&A.readyState<3);$('mppp').innerHTML=pl?PAUSE:PLAY;$('minipp').innerHTML=pl?PAUSE:PLAY;$('mp').classList.toggle('paused',!pl);
 const sk=$('mpseek');sk.max=d||100;if(!sk._drag){sk.value=t;sk.style.setProperty('--p',(d?t/d*100:0)+'%');$('mpcur').textContent=fmt(at)}$('mpdur').textContent=d?'-'+fmt(d-t):'0:00';$('minip').style.width=(d?t/d*100:0)+'%';
 const i=AS?AS.eps.indexOf(AE):-1;$('mpnext').disabled=!AS||(i>=AS.eps.length-1&&!aShuf&&aRep!==1&&!aQ.length&&!(isMus(AS)&&musStep(1,1)));$('mpprev').disabled=!AS}
+// ---------- lirik lagu di pemutar Music (Iyos 27 Des: "Kerjain semua") ----------
+// Sumber: file .lrc bernama sama di sebelah lagu, kalau tidak ada lirik di tag file (ID3 USLT, Vorbis/FLAC/Opus LYRICS, MP4 ©lyr).
+// LRC bertanda waktu = lirik jalan: baris yang sedang dinyanyikan menyala dan digulir ke tengah kotak, ketuk baris untuk lompat.
+// Tanpa tanda waktu = teks biasa. Panel hanya untuk Music, tidak ada di ASMR.
+let LYR={k:'',sync:false,l:[],i:-1};
+function lrcParse(t){const out=[];let off=0;for(const raw of String(t||'').replace(/\r/g,'').split('\n')){const m=raw.match(/^\s*\[offset:\s*([+-]?\d+)\s*\]/i);if(m){off=+m[1]/1000;continue}
+const ts=[...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)],x=raw.replace(/\[[^\]]*\]/g,'').trim();if(ts.length){for(const q of ts)out.push({t:+q[1]*60+parseFloat(q[2].replace(':','.')),x})}else if(x)out.push({t:null,x})}
+const syn=out.filter(z=>z.t!=null);if(syn.length>=3)return{sync:true,l:syn.map(z=>({t:Math.max(0,z.t-off),x:z.x})).sort((a,b)=>a.t-b.t)};return{sync:false,l:out.map(z=>({t:null,x:z.x}))}}
+async function lyLoad(s,e){const el=$('mply');if(!isMus(s)||!e){LYR.k='';el.hidden=true;el.innerHTML='';return}const k=e.id+'|'+(e.lrc||'')+'|'+(TAG[e.id]?.ly?1:0);if(LYR.k===k)return;LYR={k,sync:false,l:[],i:-1};el.hidden=true;el.innerHTML='';let t='';
+try{if(e.lrc){const r=await fetch(dimg(e.lrc));if(r.ok)t=txtDec(await r.arrayBuffer())}if(!t.trim()&&TAG[e.id]?.ly){const r=await caches.match('/lyr/'+encodeURIComponent(e.id));if(r)t=await r.text()}}catch(x){}
+if(LYR.k!==k||!t.trim())return;const p=lrcParse(t);if(!p.l.length)return;LYR={k,...p,i:-1};
+el.innerHTML=`<h4>Lirik</h4><div class="mplb ${p.sync?'sync':'plain'}" id="mplb">${p.sync?p.l.map((z,i)=>`<p data-ly="${i}">${esc(z.x)||'♪'}</p>`).join(''):`<p>${esc(p.l.map(z=>z.x).join('\n'))}</p>`}</div>`;el.hidden=false;lyTick(1)}
+function lyTick(force){if(!LYR.sync||!LYR.l.length)return;const t=A.currentTime||0;let i=-1;for(let j=0;j<LYR.l.length&&LYR.l[j].t<=t+.15;j++)i=j;if(i===LYR.i&&!force)return;LYR.i=i;const b=$('mplb');if(!b)return;
+[...b.children].forEach((p,j)=>{p.classList.toggle('on',j===i);p.classList.toggle('past',j<i)});const c=b.children[Math.max(0,i)];if(c&&b.scrollHeight>b.clientHeight)b.scrollTo({top:Math.max(0,c.offsetTop-b.clientHeight/3),behavior:force?'auto':'smooth'})}
+$('mply').addEventListener('click',ev=>{const p=ev.target.closest('[data-ly]');if(!p||!LYR.sync)return;const z=LYR.l[+p.dataset.ly];if(z){A.currentTime=z.t;if(A.paused)A.play().catch(()=>{})}});
+A.addEventListener('timeupdate',()=>lyTick());A.addEventListener('seeked',()=>lyTick(1));
 // durasi untuk tampilan: dari file kalau sudah terbaca, kalau belum dari riwayat/metadata Drive (0 = belum tahu)
 function aDur(){const d=A.duration;if(isFinite(d)&&d>0)return d;const p=AE&&prog[AE.id];return AE&&(p?.d||AE.dur)||0}
 function saveA(force){if(!AE||!A.duration)return;const now=Date.now();if(!force&&now-aSave<4000)return;aSave=now;prog[AE.id]={t:A.currentTime,d:A.duration,at:now,done:A.currentTime>A.duration*.95};sv('lk2_prog',prog);syncSoon()}
@@ -3155,7 +3225,7 @@ $('mpb15').onclick=()=>{A.currentTime=Math.max(0,A.currentTime-15)};$('mpf15').o
 $('mpshuf').onclick=()=>{aShuf=!aShuf;aShufBag=[];sv('lk2_ashuf',aShuf);renderA();toast(aShuf?'Acak aktif':'Acak mati')};
 $('mprep').onclick=()=>{aRep=(aRep+1)%3;sv('lk2_arep',aRep);renderA();toast(['Ulangi mati','Ulangi semua trek','Ulangi trek ini'][aRep])};
 $('mplike').onclick=()=>{if(!AS)return;const id=AS.id,i=list.indexOf(id);i<0?list.unshift(id):list.splice(i,1);sv('lk2_list',list);listAt=Date.now();sv('lk2_listAt',listAt);syncSoon();toast(i<0?'Ditambahkan ke Daftarku':'Dihapus dari Daftarku');renderA();if(curView==='list')renderList()};
-$('mpdown').onclick=mpDown;$('miniopen').onclick=mpOpen;$('minix').onclick=stopA;$('mpqb').onclick=()=>{const q=$('mpq');if(q.innerHTML)$('mpin').scrollTo({top:q.offsetTop-60,behavior:'smooth'})};
+$('mpdown').onclick=mpDown;$('miniopen').onclick=mpOpen;$('minix').onclick=stopA;$('mpqb').onclick=()=>{const q=['mpqq','mpq','mpmore'].map($).find(x=>x.innerHTML);if(q)$('mpin').scrollTo({top:q.offsetTop-60,behavior:'smooth'});else toast('Belum ada antrean')};
 $('mpq').onclick=e=>{const b=e.target.closest('[data-aplay]');if(!b)return;const[s,x]=epById(b.dataset.aplay);if(x===AE){aToggle();return}playA(s,x,null,true);A.play().catch(()=>{})};
 const sk=$('mpseek');sk.addEventListener('input',()=>{sk._drag=1;sk.style.setProperty('--p',(sk.value/(sk.max||1)*100)+'%');$('mpcur').textContent=fmt(+sk.value)});sk.addEventListener('change',()=>{A.currentTime=+sk.value;sk._drag=0;aUi()});
 let posT=0;A.addEventListener('timeupdate',()=>{aUi();saveA();const now=Date.now();if(now-posT>2000&&A.duration&&navigator.mediaSession?.setPositionState){posT=now;try{navigator.mediaSession.setPositionState({duration:A.duration,playbackRate:A.playbackRate,position:Math.min(A.currentTime,A.duration)})}catch(e){}}});
@@ -3952,9 +4022,24 @@ resume(id){natResume(id)},
 shown(){},
 updFail(m){toast('Update tidak terpasang: '+m)}};
 if(natOn()){
-// audio (ASMR) tetap diputar saat AniDrive di latar: aplikasi menahan prosesnya selama audio jalan
-const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?.name||'audio'):''});
-A.addEventListener('playing',()=>au(true));A.addEventListener('pause',()=>au(false));A.addEventListener('ended',()=>au(false))}
+// audio (Music & ASMR) tetap diputar saat AniDrive di latar: aplikasi menahan prosesnya selama audio jalan.
+// Mulai APK 3.8 (kode 25, Iyos 27 Des: "Kalau keluar masih bisa terputar di latar belakang") notifikasinya jadi kendali ala
+// aplikasi musik: sampul, judul, artis, sebelumnya/putar/berikutnya, juga di layar kunci dan tombol earphone. Notifikasi tetap
+// ada selama dijeda (sampai 15 menit) supaya lagu bisa dilanjutkan dari sana. APK lama tetap cara lama (berhenti saat dijeda).
+const auMed=(NATV?.code||0)>=25;let auP=0,auArtK='',auArtB='',auSentK=null;
+const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?tTit(AE):'audio'):''});
+// sampul untuk notifikasi: diperkecil ke 320 px lalu dikirim sebagai JPEG (aplikasi tidak bisa membaca cache sampul halaman)
+function auArt(src,cb){if(!src){cb('');return}if(src===auArtK){cb(auArtB);return}const im=new Image();if(!src.startsWith('/'))im.crossOrigin='anonymous';
+im.onload=()=>{let d='';try{const k=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',.82)}catch(e){}auArtK=src;auArtB=d;cb(d)};
+im.onerror=()=>{auArtK=src;auArtB='';cb('')};im.src=src}
+function auSend(){if(!auMed||!AE||!AS)return;const s=AS,e=AE,mu=isMus(s),p=aPic(s,e)||'';auArt(p,b=>{if(AE!==e)return;const nb=p!==auSentK;auSentK=p;
+natPost({t:'aum',ti:tTit(e),ar:mu?tArt(s,e)||(s.eps.length>1?s.title:s.cat||'Music'):(s.eps.length>1?s.title:s.cat||'ASMR'),al:mu?(TAG[e.id]?.b||(s.eps.length>1?s.title:s.cat)||''):(s.cat||''),pl:!A.paused,pos:A.currentTime||0,dur:aDur()||0,rate:A.playbackRate||1,nx:!$('mpnext').disabled,pv:true,ak:p,...(nb?{art:b}:{})})})}
+A.addEventListener('playing',()=>{clearTimeout(auP);au(true);auSend()});
+A.addEventListener('pause',()=>{if(!auMed){au(false);return}auSend();clearTimeout(auP);auP=setTimeout(()=>{if(A.paused){auSentK=null;au(false)}},15*60000)});
+A.addEventListener('ended',()=>{if(!auMed)au(false)});
+if(auMed){['seeked','durationchange','ratechange'].forEach(ev=>A.addEventListener(ev,()=>{if(AE)auSend()}));A.addEventListener('emptied',()=>{if(!AE){clearTimeout(auP);auSentK=null;au(false)}})}
+// tombol di notifikasi / layar kunci / earphone (dari aplikasi)
+window.natAu=c=>{if(!AE)return;if(c==='play')A.play().catch(()=>{});else if(c==='pause')A.pause();else if(c==='next')aNext();else if(c==='prev')aPrev();else if(String(c).startsWith('seek:')){const t=+String(c).slice(5);if(isFinite(t))A.currentTime=t}}}
 function natDlHtml(){return natOn()?`${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh sendiri, dihapus sesudah ditonton',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}`:''}
 function natPrefsHtml(){return natOn()?`${natTgCan()?pgTg('pgtgnat',PI.gauge,'Mesin Telegram asli',natTgTxt(),natTgOn):''}${(NATV?.code||0)>=NV_MIN?pgTg('pgnv',PI.gauge,'Pemutar ExoPlayer','Gambar & suara video lewat ExoPlayer (tampilan pemutar tetap). Mati: pemutar web',nvOn):''}${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
 ${natTgCan()&&(NATV?.code||0)>=18?`<div class="pr pri">${PI.gauge}<span class="tx"><b>Cache video</b><small id="natcsz" aria-live="polite">Bagian video yang sudah diambil disimpan di HP (maks 3 GB), jadi mundur & tonton ulang tak menunggu</small></span><button class="b pgout" id="natcclr">Kosongkan</button></div>`:''}
