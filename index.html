@@ -2481,13 +2481,16 @@ else if(d.type==='mkvsub'&&Array.isArray(d.ev)){for(const x of d.ev){let m=MK.ev
 // Salinan bytenya dioper ke sini dan dipindai pemindai yang sama dengan service worker (mkvsub.js), supaya subtitel bawaan,
 // terjemahan, dan pilihan trek Indonesia tetap jalan. MKV tanpa trek teks: aplikasi diminta berhenti mengoper.
 const TAPS=new Map(),TAPQ=[];let tapLd=null,tapBytes=0;
-function tapLoad(){if(window.MkvSub)return Promise.resolve();return tapLd||(tapLd=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/mkvsub.js';sc.onload=()=>{res();const q=TAPQ.splice(0);for(const a of q)natTap(...a)};sc.onerror=()=>{tapLd=null;TAPQ.length=0;rej(new Error('mkvsub'))};document.head.appendChild(sc)}))}
-function natTap(pid,off,u){const n=u[0]|u[1]<<8,id=new TextDecoder().decode(u.subarray(2,2+n)),b=u.subarray(2+n);tapBytes+=b.length;
+function tapLoad(){if(window.MkvSub)return Promise.resolve();return tapLd||(tapLd=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/mkvsub.js';sc.onload=()=>{res();const q=TAPQ.splice(0);for(const a of q)natTapB(...a)};sc.onerror=()=>{tapLd=null;TAPQ.length=0;rej(new Error('mkvsub'))};document.head.appendChild(sc)}))}
+function natTap(pid,off,u){const n=u[0]|u[1]<<8,id=new TextDecoder().decode(u.subarray(2,2+n)),b=u.subarray(2+n);tapBytes+=b.length;natTapB(pid,off,id,b)}
+function natTapB(pid,off,id,b){
 if(!MK||MK.id!==id){natPost({t:'tg',k:'tap',id,on:false});return}
-if(!window.MkvSub){if(TAPQ.length<48)TAPQ.push([pid,off,u]);tapLoad().catch(()=>{});return}
+// awal file bukan tanda MKV (1A 45 DF A3): aplikasi diminta berhenti mengoper byte
+if(off===0&&b.length>3&&(b[0]!==0x1A||b[1]!==0x45||b[2]!==0xDF||b[3]!==0xA3)){natPost({t:'tg',k:'tap',id,on:false});return}
+if(!window.MkvSub){if(TAPQ.length<48)TAPQ.push([pid,off,id,b]);tapLoad().catch(()=>{});return}
 let t=TAPS.get(pid);if(!t||t.at!==off||t.sc.dead){const meta=mkMeta[id]||MK.meta||null;if(off>0&&!meta)return;
 t={at:off,sc:new MkvSub.Scan({start:off,meta,onHead:m=>{mkMsg({type:'mkvhead',id,meta:m});tapNeed(id,m)},onEv:ev=>mkMsg({type:'mkvsub',id,ev})})};TAPS.set(pid,t);while(TAPS.size>3)TAPS.delete(TAPS.keys().next().value);if(meta)tapNeed(id,meta)}
-try{t.sc.push(b)}catch(x){}t.at+=b.length}
+try{t.sc.push(b)}catch(x){}t.at+=b.length;}
 function tapNeed(id,m){if(!m?.tr?.some(x=>x.t!=='img'))natPost({t:'tg',k:'tap',id,on:false})}
 function mkList(){if(MK.fixed||!MK.dirty)return MK.arr;MK.dirty=0;const t=MK.meta?.tr.find(x=>x.n===MK.tr),ass=t?.t==='ass';
 const a=[...(MK.ev.get(MK.tr)?.values()||[])].sort((p,q)=>p.s-q.s);MK.arr=a.map((x,i)=>{let j=i+1;while(j<a.length&&a[j].s<=x.s)j++;const nx=a[j];const e=x.d!=null&&x.d>0?x.s+x.d:Math.min(nx?nx.s:x.s+4000,x.s+8000);return Object.assign(ass?mkAssEv(x.x):{ro:i,l:0,st:'',ml:0,mr:0,mv:0,tx:srtAss(x.x)},{s:x.s,e})});return MK.arr}
@@ -3937,7 +3940,9 @@ function natSwitch(e,at){const s=curS,t=at!=null?at:(V.currentTime>1?V.currentTi
 // sekali saja ketahuan, sesudah itu langsung base64.
 let natBinNo=0;
 function natSend(id,c,bin){if(bin&&!natBinNo)try{const u=new Uint8Array(c.length+4);new DataView(u.buffer).setUint32(0,id,true);u.set(c,4);window.AniNative.postMessage(u.buffer);return}catch(e){natBinNo=1}natPost({t:'pd',id,d:natB64(c)})}
-async function natPump(id,src,a,b,w,bin){const p={want:w||6,wake:null,ac:new AbortController()};NP.set(id,p);let pos=a,head=false,total=-1;
+// tap: ExoPlayer memutar file unduhan atau lewat jalur cadangan (mesin Telegram asli belum siap/gagal). Bytenya diambil fetch() di sini,
+// yang tidak dipindai service worker, jadi subtitel bawaan MKV dipindai langsung dari sini. Dulu hilang di kedua jalur itu (Iyos 28 Des).
+async function natPump(id,src,a,b,w,bin){const p={want:w||6,wake:null,ac:new AbortController()};NP.set(id,p);let pos=a,head=false,total=-1;const tap=/[?&]mkv=1/.test(src)?(/\/drive\/([\w-]+)/.exec(src)||[])[1]:'';
 const alive=()=>NP.get(id)===p,wait=()=>new Promise(r=>{p.wake=()=>{p.wake=null;r()}});
 try{for(;;){const last=b>=0?b:(total>=0?total-1:-1);if(last>=0&&pos>last)break;
 const r=await fetch(src,{headers:{Range:`bytes=${pos}-${b>=0?b:''}`},signal:p.ac.signal,cache:'no-store'});
@@ -3952,7 +3957,7 @@ const rd=r.body.getReader(),p0=pos;
 for(;;){const{value,done}=await rd.read();if(done)break;if(!alive()){try{rd.cancel()}catch(x){}return}let v=value;
 if(skip){if(v.length<=skip){skip-=v.length;continue}v=v.subarray(skip);skip=0}
 if(b>=0&&pos+v.length>b+1)v=v.subarray(0,b+1-pos);
-for(let o=0;o<v.length;o+=262144){while(p.want<=0){await wait();if(!alive()){try{rd.cancel()}catch(x){}return}}p.want--;const c=v.subarray(o,o+262144);natSend(id,c,bin);pos+=c.length}
+for(let o=0;o<v.length;o+=262144){while(p.want<=0){await wait();if(!alive()){try{rd.cancel()}catch(x){}return}}p.want--;const c=v.subarray(o,o+262144);natSend(id,c,bin);if(tap&&MK&&MK.id===tap)try{natTapB(id,pos,tap,c)}catch(x){}pos+=c.length}
 if(b>=0&&pos>b){try{rd.cancel()}catch(x){}break}}
 if(r.status!==206||pos===p0)break}
 if(alive())natPost({t:'pe',id,err:''})}catch(x){if(alive()){if(!head)natPost({t:'ph',id,st:0,total:-1});natPost({t:'pe',id,err:String(x&&x.message||x)})}}finally{if(NP.get(id)===p)NP.delete(id)}}
@@ -4043,7 +4048,8 @@ P.style.setProperty('--vbt',v[0]+'px');P.style.setProperty('--vbb',v[1]+'px');P.
 function nvLoad(e){nvHook();nvA=true;nvE=e;nvShown=false;nvWarm=0;nvSubLast=undefined;nvSubOk=null;nvRectK='';nvAmbImg=null;nvCues=null;nvCueK='';
 Object.assign(NVS,{t:0,at:performance.now(),d:NaN,p:false,s:2,b:true,e:false,w:0,h:0,k:-1,tf:0,df:0,aud:[],seeking:false,wsk:false,meta:false});
 nvScroll(1);document.documentElement.classList.add('nvon');$('vbox').classList.add('nvc');sv('lk2_nvrun',Date.now());clearInterval(nvLoad.ci);nvLoad.ci=setInterval(()=>{if(nvA&&nvCues&&!NVS.p)nvCueTick()},150);
-const mkv=/matroska/.test(AWM[e.id]?.m||'')||/\.mkv$/i.test(e.fn||e.name||'')||!isAwkId(e.id),go=++nvPend;if(mkv&&natTg)tapLoad().catch(()=>{});natPost({t:'tg',k:'tap',id:e.id,on:true});
+// jenis file dari Telegram kadang kosong/umum (octet-stream): dianggap mungkin MKV, pemindai berhenti sendiri kalau ternyata bukan
+const mkv=!/mp4|m4v|quicktime|webm|msvideo|mp2t/i.test(AWM[e.id]?.m||''),go=++nvPend;if(mkv||nvLocal(e.id))tapLoad().catch(()=>{});natPost({t:'tg',k:'tap',id:e.id,on:true});
 // tunda sebentar: currentTime/playbackRate yang diatur play() sesudah ini ikut dalam satu perintah muat
 queueMicrotask(()=>{if(nvPend!==go||nvE!==e)return;nvPend=0;NVS.seeking=false;natPost({t:'nv',k:'load',ep:e.id,title:curS?.title||'',src:location.origin+dimg(e.id)+(nvLocal(e.id)?'?mkv=1':mkv?'?mkv=1&tap=1':''),at:NVS.t,rate:NVS.rate,vol:NVS.vol,mu:NVS.mu,go:!NVS.p,
 ext:[]});nvFilter();nvRect()})}
