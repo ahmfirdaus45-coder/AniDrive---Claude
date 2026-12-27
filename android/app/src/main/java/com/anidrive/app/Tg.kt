@@ -438,6 +438,48 @@ object Tg {
         }
     }
 
+    /**
+     * Halaman judul dibuka: bagian yang pasti dibaca pemutar saat episode itu diputar disiapkan duluan ke cache HP, satu per
+     * satu dengan prioritas rendah: awal file (header), ujung file (indeks Cues MKV / moov MP4), dan sekitar posisi lanjut
+     * tonton. Saat Putar diketuk, tiga bukaan pertama ExoPlayer langsung terjawab dari HP, tidak menunggu Telegram tiga kali
+     * (permintaan Iyos 27 Des: "penyiapan awalnya dipercepat lagi"). Dulu yang disiapkan hanya cache GramJS halaman, yang
+     * tidak dipakai ExoPlayer. Berhenti begitu ada video yang diputar.
+     */
+    private val preAt = ConcurrentHashMap<String, Long>()
+    @JvmStatic fun prewarm(id: String, frac: Double) {
+        val g = if (ready) map[id]?.first else null
+        if (g == null || g.isEmpty() || holds.isNotEmpty()) return
+        val now = SystemClock.elapsedRealtime()
+        val k = id + "@" + Math.round(frac * 100)
+        if (now - (preAt[k] ?: 0L) < 10 * 60_000) return
+        preAt[k] = now
+        scope.launch {
+            try {
+                val c = client ?: return@launch
+                val fs = g.map { fileOf(c, it) }
+                val total = fs.sumOf { it.size }
+                if (total <= 0) return@launch
+                val pos = if (frac in 0.01..0.98) (total * frac).toLong() else -1L
+                // [mulai, panjang] di file gabungan
+                val want = mutableListOf(0L to minOf(3L shl 20, total), maxOf(0L, total - (2L shl 20)) to minOf(2L shl 20, total))
+                if (pos > (3L shl 20)) want.add(maxOf(0L, pos - (2L shl 20)) to minOf(6L shl 20, total - maxOf(0L, pos - (2L shl 20))))
+                for ((st, n) in want) {
+                    var base = 0L
+                    for (f in fs) {
+                        val a = maxOf(st, base); val e = minOf(st + n, base + f.size)
+                        if (a < e) {
+                            // video lain mulai diputar, atau file ini dibuka pemutar (pemutar yang memegang unduhannya): berhenti
+                            if (holds.isNotEmpty()) return@launch
+                            if (c.getFileDownloadedPrefixSize(f.id, a - base).ok().size < e - a)
+                                withTimeoutOrNull(30_000) { c.downloadFile(f.id, 2, a - base, e - a, true) }
+                        }
+                        base += f.size
+                    }
+                }
+            } catch (e: Throwable) { Log.w(TAG, "siapkan duluan", e) }
+        }
+    }
+
     private fun say(s: String, x: String? = null) {
         st = s
         if (s == "qr") qrLink = x
@@ -600,7 +642,9 @@ object Tg {
         synchronized(d) {
             val inside = d.off >= 0 && off >= d.off && off < d.off + d.lim
             if (inside && active && off < d.off + d.lim - REFILL) return
-            if (!inside && active && now - d.at < 900) return
+            // pembaca lain baru saja memindah rentangnya: tunggu sebentar saja (dulu 900 ms tiap bukaan baru; pembaca yang sudah
+            // ditutup pemutar kini dihentikan, jadi tak ada lagi yang menarik rentangnya kembali)
+            if (!inside && active && now - d.at < 200) return
             if (inside && active && now - d.at < 300) return
             lim = minOf(WINDOW, f.size - off)
             d.off = off; d.lim = lim; d.at = now
@@ -761,7 +805,7 @@ object Tg {
             val a = aid ?: return
             if (tee && b.isNotEmpty() && !noTap.containsKey(a)) Web.tap(p.id, a, off, b)
         }
-        scope.launch {
+        val job = scope.launch {
             var head = false
             var ids: List<Int> = emptyList()
             val prio = if (light) 8 else 32
@@ -810,6 +854,8 @@ object Tg {
                 }
                 Pump.onEnd(p.id, "")
             } catch (e: Throwable) {
+                // ditutup pemutar (lompat ke indeks/posisi lain): berhenti diam-diam, bukan gagal
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.w(TAG, "pompa", e)
                 // thumbnail/pratinjau yang gagal tidak membuat video itu dijeda dari mesin ini
                 if (e !is Gone && !light) { lastErr = e.message ?: e.toString(); fail(src) }
@@ -820,5 +866,16 @@ object Tg {
                 if (ids.isNotEmpty()) release(ids, 3_000)
             }
         }
+        pumps[p.id] = job
+        job.invokeOnCompletion { pumps.remove(p.id) }
     }
+
+    /**
+     * Pemutar menutup alirannya (mis. membaca header di awal file lalu lompat ke indeks di ujung, lalu ke posisi lanjut
+     * tonton): pembacanya dihentikan saat itu juga, seperti TdDataSource Awanku yang membatalkan unduhan saat close. Dulu
+     * pembaca lama terus menunggu potongannya dan tiap 0,9 dtk menarik rentang unduhan file kembali ke posisinya, jadi
+     * bukaan baru menunggu tanpa ada data yang mengalir (laporan Iyos 27 Des: jaringan cuma beberapa KB/s saat menyiapkan).
+     */
+    private val pumps = ConcurrentHashMap<Int, kotlinx.coroutines.Job>()
+    @JvmStatic fun closed(id: Int) { pumps.remove(id)?.cancel() }
 }

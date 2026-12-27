@@ -65,6 +65,7 @@ final class Bridge {
             case "st": Web.call("tgSt", Tg.info().toString()); break;
             case "tap": Tg.tap(m.optString("id"), m.optBoolean("on", true)); break;
             case "warm": Tg.warm(m.optString("id")); break;
+            case "pre": Tg.prewarm(m.optString("id"), m.optDouble("at", 0)); break;
             case "csize": Tg.cacheSize(m.optInt("cb")); break;
             case "cclear": Tg.cacheClear(m.optInt("cb")); break;
             default: break;
