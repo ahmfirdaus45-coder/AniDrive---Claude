@@ -158,3 +158,12 @@ test('Ogg/Opus: judul, artis, dan sampul dari komentar Vorbis', async () => {
   assert.equal(out.tag.t, 'Gurenge');
   assert.equal(out.tag.a, 'LiSA');
 });
+
+test('lagu .mp4/.webm di Music tetap diputar di pemutar lagu, ketuk kartu langsung memutar', () => {
+  const c = { String, Uint8Array, Math, TextDecoder, Set };
+  vm.runInNewContext(['AUDEXT', 'MUS_CATS', 'isMusC', 'musNm', 'musLead'].map(n => extractConst(src, n)).join('\n') + '\n' + extractConst(src, 'musFix') + '\nthis.musFix=musFix;', c);
+  const s = c.musFix({ cat: 'Music', id: 'v', title: 'atarashii asa e', eps: [{ id: 'v', name: 'atarashii asa e', n: 9999, aud: 0 }] });
+  assert.equal(s.aud, 1);
+  assert.equal(s.eps[0].aud, 1);
+  assert.match(src, /if\(!np&&isMus\(s\)&&s\.eps\.length===1\)\{play\(s\.eps\[0\]\.id\);return\}/);
+});
