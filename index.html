@@ -1153,7 +1153,7 @@ if(!x){p.postMessage({ok:false,status:404,err:'Tidak ada di daftar'});return}
 if(d.img){const d0=Date.now(),run=()=>{if(vidWait()&&Date.now()-d0<15000){setTimeout(run,400);return}if(natTgUse(d.id)&&(NATV?.code||0)>=19&&/^image\/(jpe?g|png|webp)/.test(x.m||''))natTgRead({g:x.g,start:0,end:0,th:0,tm:0,img:1,w:d.w|0}).then(r=>{NTS.ok++;p.postMessage({ok:true,img:1,buf:r.buf,size:r.size,mime:'image/jpeg'},[r.buf])},err=>{if(err.status===404){p.postMessage({ok:false,status:404,err:err.message});return}NTS.fail++;NTS.err=String(err?.message||err).slice(0,120);natTgFail();p.postMessage({ok:true,img:0,buf:new ArrayBuffer(0),size:0})});else p.postMessage({ok:true,img:0,buf:new ArrayBuffer(0),size:0})};run();return}
 // aplikasi 3.0+: potongan diambil mesin Telegram asli (TDLib) di aplikasi; gagal -> jalur GramJS di bawah
 // gambar di aplikasi 3.1 lewat GramJS: dulu ratusan sampul ikut antre di mesin yang sama dengan video
-if(natTgUse(d.id)&&!((d.th||/^image\//.test(x.m||''))&&(NATV?.code||0)<19)){natTgRead({g:x.g,start:d.start||0,end:d.end||0,th:d.th?1:0,tm:x.tm||0}).then(r=>{NTS.ok++;p.postMessage({ok:true,buf:r.buf,size:r.size,mime:d.th?'image/jpeg':x.m||''},[r.buf])},err=>{if(err.status===404&&!d.th){p.postMessage({ok:false,status:404,err:err.message});return}NTS.fail++;NTS.err=String(err?.message||err).slice(0,120);natTgBadSet(d.id);natTgFail();awkRead(d,p,x)});return}
+if(natTgUse(d.id)&&!((d.th||/^image\//.test(x.m||''))&&(NATV?.code||0)<19)){natTgRead({g:x.g,start:d.start||0,end:d.end||0,th:d.th?1:0,tm:x.tm||0}).then(r=>{NTS.ok++;p.postMessage({ok:true,buf:r.buf,size:r.size,mime:d.th?'image/jpeg':x.m||''},[r.buf])},err=>{if(err.status===404&&!d.th){p.postMessage({ok:false,status:404,err:err.message});return}NTS.fail++;NTS.err=String(err?.message||err).slice(0,120);natTgBadSet(d.id);if(!(d.th||/^image\//.test(x.m||'')))natTgFail();awkRead(d,p,x)});return}
 NTS.web++;awkRead(d,p,x)});
 function awkRead(d,p,x){
 if(!d.th&&!TG.ok)awkStage({s:'tg'});tgStart().then(r=>{TG.ok=r==='ok';if(r!=='ok'&&r!=='offline')throw Object.assign(new Error('Awanku Drive belum tersambung'),{status:503});const q={t:'range',g:x.g,tm:x.tm||0,m:x.m||'',start:d.start||0,end:d.end||0,th:d.th?1:0};if(d.th||/^image\//.test(x.m||''))imgAsk(q,p);else tgW().postMessage(q,[p])})
@@ -2591,8 +2591,8 @@ const BUGI='<svg viewBox="0 0 24 24"><path d="M20 8h-2.8a6 6 0 0 0-1.8-2L17 4.4 
 // Teks laporan: perangkat, halaman, pemutar, pengaturan, dan catatan terakhir. Tidak memuat login, kunci, atau nomor telepon.
 function bugText(){const on=$('player').classList.contains('on'),e=curE,c=e&&CD[e.id],q=V.getVideoPlaybackQuality?.(),yn=x=>x?'ya':'tidak',sheet=$('modal').classList.contains('on')?sheetKind:'',t=S.find(s=>s.id===curSid)?.title;
 return['Laporan bug AniDrive · '+new Date().toLocaleString('id-ID'),pgDev().replace(/<br>/g,'\n').replace(/&amp;/g,'&'),`Halaman: ${on?'pemutar':sheet==='series'?'judul "'+t+'"':sheet||curView}${on&&$('player').classList.contains('land')?' (layar penuh)':''}`,
-e?`Terakhir diputar: ${curS?.title||''} · ${epLb(e)}${e.yt?' (YouTube)':''}\nVideo: ${V.videoWidth||0}x${V.videoHeight||0} · ${(c?.k||[]).join('+')||'codec belum dicek'} · detik ${Math.round(V.currentTime||0)} · siap ${V.readyState}${V.error?' · error '+V.error.code:''}${q?.totalVideoFrames?` · gambar terbuang ${q.droppedVideoFrames}/${q.totalVideoFrames}`:''}${subCur?' · subtitel file':MK?.tr>=0?' · subtitel MKV':''}`:'',
-`Gambar: warna ${['asli','kuat','ekstra'][picLv()]}${vivOff&&vivOff===e?' (dimatikan, tersendat)':''} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on)}`,
+e?`Terakhir diputar: ${curS?.title||''} · ${epLb(e)}${e.yt?' (YouTube)':''}\nVideo: ${nvA?NVS.w||0:V.videoWidth||0}x${nvA?NVS.h||0:V.videoHeight||0} · ${(c?.k||[]).join('+')||'codec belum dicek'} · detik ${Math.round(V.currentTime||0)} · siap ${V.readyState}${V.error?' · error '+V.error.code:''}${q?.totalVideoFrames?` · gambar terbuang ${q.droppedVideoFrames}/${q.totalVideoFrames}`:''}${subCur?' · subtitel file':MK?.tr>=0?' · subtitel MKV':''}`:'',
+`Gambar: warna ${['asli','kuat','ekstra'][picLv()]}${vivOff&&vivOff===e?' (dimatikan, tersendat)':''} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on||nvA&&NVS.sr)}`,
 natOn()?engText():'Mesin: browser (tanpa mesin Telegram asli & ExoPlayer)',memText(),
 `Lain: mode ringan ${yn(document.documentElement.classList.contains('ringan'))} · ${navigator.onLine===false?'offline':'online'} · ${S.length} judul · ${Object.keys(offl).length} unduhan · tema ${ld('lk2_theme','dark')==='light'?'terang':'gelap'} · Telegram ${TG.ok?'tersambung':'belum'}`,
 'Catatan terakhir:\n'+(LG.length?LG.slice(-15).map(x=>`${x.w} ${x.k}: ${x.t}${x.n>1?' (x'+x.n+')':''}`).join('\n'):'tidak ada galat'),natCrash?'Aplikasi pernah berhenti:\n'+natCrash:''].filter(Boolean).join('\n')}
@@ -3617,7 +3617,7 @@ if(!SR.on){SR.on=1;$('vbox').classList.add('sr');SR.t0=m.presentedFrames;SR.c0=0
 // lebih dari 1 dari 4 gambar terlewat: HP tidak kuat, kembali ke video biasa untuk episode ini
 SR.c0++;if(SR.c0>=120){const all=m.presentedFrames-SR.t0;if(all>SR.c0*1.34&&!V.paused){srOff(curE);return}SR.t0=m.presentedFrames;SR.c0=0}srArm()}
 function srArm(){if(!SR.h&&srCan())SR.h=V.requestVideoFrameCallback(srFrame)}
-function srSync(){if(!srCan()){srHide();return}try{if(!srInit())return srOff(curE)}catch(e){console.warn('resolusi super',e);return srOff(curE)}srArm()}
+function srSync(){if(nvA)nvFilter();if(!srCan()){srHide();return}try{if(!srInit())return srOff(curE)}catch(e){console.warn('resolusi super',e);return srOff(curE)}srArm()}
 $('vsr').addEventListener('webglcontextlost',e=>{e.preventDefault();SR.gl=null;srOff(curE)});
 ['loadeddata','playing','seeked'].forEach(t=>V.addEventListener(t,srSync));['emptied','error'].forEach(t=>V.addEventListener(t,srHide));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){SR.c0=0;SR.t0=0;srHide();srSync()}});
@@ -3816,7 +3816,7 @@ function natTgFail(){const n=Date.now();natTgBad=natTgBad.filter(t=>n-t<120000);
 function natTgBadSet(id){NTB.set(id,Date.now())}
 function natTgBoot(){if(!natTgCan()||!isAwk())return;tgCfg().then(c=>natPost({t:'tg',k:'cfg',apiId:+c.apiId,apiHash:String(c.apiHash),ch:ld('lk2_tgc',''),on:natTgOn})).catch(()=>{})}
 function natTgMapSoon(){if(!natTgCan())return;clearTimeout(natTgMapT);natTgMapT=setTimeout(()=>{const m={};for(const[k,v]of Object.entries(AWM))if(v?.g?.length)m[k]={g:v.g,m:v.m||''};natPost({t:'tg',k:'map',m})},800)}
-function natTgRead(q){return new Promise((res,rej)=>{const id=++ntrN,t=setTimeout(()=>{NTR.delete(id);rej(new Error('Mesin Telegram tidak menjawab'))},q.th||q.img?20000:15000);NTR.set(id,{res,rej,t});natPost({t:'tgr',id,g:q.g,s:q.start,e:q.end,th:q.th,tm:q.tm,img:q.img?1:0,w:q.w|0})})}
+function natTgRead(q){return new Promise((res,rej)=>{const id=++ntrN,t=setTimeout(()=>{NTR.delete(id);rej(new Error('Mesin Telegram tidak menjawab'))},q.th||q.img?45000:20000);NTR.set(id,{res,rej,t});natPost({t:'tgr',id,g:q.g,s:q.start,e:q.end,th:q.th,tm:q.tm,img:q.img?1:0,w:q.w|0})})}
 // jawaban biner dari aplikasi: 16 byte kepala (nomor, jenis 1 isi / 2 galat, ukuran file atau kode galat) lalu isinya
 if(natTgCan()&&window.AniNative?.addEventListener)window.AniNative.addEventListener('message',ev=>{const d=ev.data;if(!(d instanceof ArrayBuffer)||d.byteLength<16)return;const v=new DataView(d),id=v.getInt32(0,true),k=v.getInt32(4,true),n=v.getFloat64(8,true);if(k===3){if(d.byteLength>18)natTap(-id,n,new Uint8Array(d,16));return}const r=NTR.get(id);if(!r)return;NTR.delete(id);clearTimeout(r.t);
 if(k===1)r.res({buf:d.slice(16),size:n});else r.rej(Object.assign(new Error(new TextDecoder().decode(new Uint8Array(d,16))||'gagal'),{status:n||502}))});
@@ -3871,7 +3871,8 @@ $('player').addEventListener('scroll',kick,{passive:true});addEventListener('res
 new MutationObserver(kick).observe($('player'),{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',kick)}
 function nvAudList(){const L=NVS.aud.map((a,i)=>{const o={label:a.l,language:a.lang};Object.defineProperty(o,'enabled',{get(){return!!NVS.aud[i]?.on},set(v){if(v){NVS.aud.forEach((x,j)=>x.on=j===i);natPost({t:'nv',k:'aud',i})}}});return o});return L}
 function nvVol(){natPost({t:'nv',k:'vol',v:NVS.vol,m:NVS.mu});nvFire('volumechange')}
-function nvFilter(){natPost({t:'nv',k:'filter',f:V.style.filter||''})}
+// sr: pilihan Resolusi super juga mempertajam gambar ExoPlayer (Android 13+, digambar GPU aplikasi)
+function nvFilter(){natPost({t:'nv',k:'filter',f:V.style.filter||'',sr:!!(srWant&&!(srBadE&&srBadE===curE))})}
 function nvRect(){if(!nvA)return;const P=$('player'),b0=$('vbox').getBoundingClientRect(),hz=['hs','land','zoom'].every(c=>P.classList.contains(c))&&NVS.w>0&&NVS.h>0?hsBox(b0.width,b0.height,NVS.w/NVS.h):null,b=hz?{left:b0.left+hz.x,top:b0.top,width:hz.w,height:hz.h}:b0,vis=nvShown&&P.classList.contains('on')&&!P.classList.contains('ytm'),
 vv=globalThis.visualViewport,z=vv&&vv.scale>0?vv.scale:1,ox=vv?vv.offsetLeft:0,oy=vv?vv.offsetTop:0,
 // WebView yang memperkecil/memperbesar halaman (skala layar != 1): kotak video ikut ukuran yang benar-benar digambar, bukan ukuran CSS
@@ -3895,7 +3896,7 @@ ext:[]});nvFilter();nvRect()})}
 function nvScroll(on,y){const P=$('player'),I=$('pinfo');if(on){if(document.documentElement.classList.contains('nvon'))return;y=P.scrollTop;P.scrollTop=0;requestAnimationFrame(()=>{I.scrollTop=y})}else{I.scrollTop=0;P.scrollTop=y||0}}
 function nvOff(){if(!nvA)return;nvA=false;nvShown=false;sv('lk2_nvrun',0);sv('lk2_nvcrash',0);clearInterval(nvLoad.ci);nvE=null;nvPend=0;natPost({t:'nv',k:'stop'});const nvY=$('pinfo').scrollTop;document.documentElement.classList.remove('nvon');nvScroll(0,nvY);$('vbox').classList.remove('nvc');$('vcue').innerHTML='';nvRectK=''}
 // keadaan dari ExoPlayer (4x per detik): diubah jadi event <video> biasa
-function nvState(o){if(!nvA||!nvE||o.ep!==nvE.id)return;const was={...NVS},now=performance.now();
+function nvState(o){if(!nvA||!nvE||o.ep!==nvE.id)return;const was={...NVS},now=performance.now();NVS.sr=!!o.sr;
 if(!nvShown&&(o.s===3||o.e)){nvShown=true;nvRect()}
 // separuh episode: 4 MB pertama episode berikutnya disiapkan mesin Telegram asli (pindah episode langsung jalan)
 if(natTg&&!nvWarm&&o.d>0&&o.t>o.d*.5){nvWarm=1;const n=curS&&curE&&epNext(curS,curE);if(n&&!n.yt&&!n.aud)natPost({t:'tg',k:'warm',id:n.id})}

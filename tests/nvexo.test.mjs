@@ -31,7 +31,7 @@ function env(over = {}) {
     getComputedStyle: () => ({objectFit: 'contain', getPropertyValue: () => '#0f0c14'}), addEventListener() {}, devicePixelRatio: 2,
     requestAnimationFrame: f => setTimeout(f, 0), performance, location: {origin: 'https://x'}, queueMicrotask,
     dimg: id => '/drive/' + encodeURIComponent(id), isAwkId: id => id.startsWith('awk_'), AWM: {awk_mp4: {m: 'video/mp4'}, awk_mkv: {m: 'video/x-matroska'}},
-    curS: {title: 'Judul'}, curE: null, MK: null, subCur: null, subSt: {sz: 'm', pos: 'n'},
+    curS: {title: 'Judul'}, curE: null, MK: null, subCur: null, subSt: {sz: 'm', pos: 'n'}, srWant: false, srBadE: null,
     esc: s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c])),
     natTg: false, tapLoad: () => Promise.resolve(), natAsk: (o, cb) => setTimeout(() => cb({text: ''}), 0),
     toast: t => toasts.push(t), play: (id, at) => played.push([id, at]), NTR: new Map(), ntrN: 0, ImageData: class {},

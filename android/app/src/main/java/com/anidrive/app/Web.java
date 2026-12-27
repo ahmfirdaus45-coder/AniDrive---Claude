@@ -164,7 +164,11 @@ public final class Web {
                 boolean crash = Build.VERSION.SDK_INT >= 26 && d.didCrash();
                 Log.w(TAG, "mesin tampilan mati, crash=" + crash);
                 Context app = v.getContext().getApplicationContext();
-                App.note(app, crash ? "Mesin tampilan galat, dimulai ulang" : "Mesin tampilan dimatikan Android (memori), dimulai ulang");
+                // dicatat juga apakah aplikasi sedang dibuka atau di latar: di latar Android memang membuang tampilan lebih dulu
+                android.app.ActivityManager.RunningAppProcessInfo ri = new android.app.ActivityManager.RunningAppProcessInfo();
+                android.app.ActivityManager.getMyMemoryState(ri);
+                String when = ri.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ? "saat dibuka" : "saat di latar";
+                App.note(app, (crash ? "Mesin tampilan galat, dimulai ulang" : "Mesin tampilan dimatikan Android (memori), dimulai ulang") + " · " + when + (Nv.isPlaying() ? " · video tetap jalan" : ""));
                 hideView(v);
                 if (v == view) { view = null; ctx = null; chrome = null; back = null; }
                 v.destroy();

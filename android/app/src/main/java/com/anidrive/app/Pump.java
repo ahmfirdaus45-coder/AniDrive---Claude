@@ -114,9 +114,13 @@ public final class Pump {
         if (!nat) Web.call("close", String.valueOf(id));
     }
 
-    /** Halaman mati: semua aliran yang menunggu langsung gagal (lalu dicoba lagi), tidak menggantung sampai batas waktu. */
+    /**
+     * Halaman mati: aliran lewat halaman langsung gagal (lalu dicoba lagi), tidak menggantung sampai batas waktu. Aliran dari
+     * mesin Telegram asli tidak butuh halaman, jadi dibiarkan: video ExoPlayer tetap jalan selagi tampilan dibuat ulang
+     * (dulu ikut diputus, laporan Iyos 27 Des: tampilan dimatikan Android 3x lalu video berhenti di "memuat").
+     */
     static void failAll(String why) {
-        for (Integer id : new java.util.ArrayList<>(ALL.keySet())) onEnd(id, why);
+        for (Pump p : new java.util.ArrayList<>(ALL.values())) if (!p.nat) onEnd(p.id, why);
     }
 
     // ----- dari halaman (utas UI) -----
