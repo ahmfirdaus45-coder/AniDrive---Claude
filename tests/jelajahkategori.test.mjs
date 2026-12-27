@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { html } from './_util.mjs';
 const h = html(), src = h.slice(h.indexOf('function katGrid(){'), h.indexOf("$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-kg]"));
-const run = S => new Function('S', 'CT', 'sGen', 'gLab', 'posterSrc', 'rates', 'alOf', 'esc', 'imgTag', src + 'return katGrid()')(S, ['Anime'], s => s.g, g => g, s => s.id, {}, () => null, String, u => `[${u}]`);
+const isHen = new Function('return ' + h.match(/const isHen=(g=>[^\n]+?);\n/)[1])();
+const run = S => new Function('S', 'CT', 'sGen', 'gLab', 'posterSrc', 'rates', 'alOf', 'esc', 'imgTag', 'isHen', src + 'return katGrid()')(S, ['Anime'], s => s.g, g => g, s => s.id, {}, () => null, String, u => `[${u}]`, isHen);
 const mk = (n, g) => Array.from({ length: n }, (_, i) => ({ id: g[0][0] + i, cat: 'Anime', g }));
 test('genre dewasa tidak ditampilkan, jumlah kotak kelipatan tiga', () => {
   const o = run([...mk(4, ['Action']), ...mk(4, ['Romance']), ...mk(4, ['Hentai']), ...mk(4, ['Drama'])]);
@@ -16,13 +17,13 @@ test('nama kategori tampil tanpa ikon (Iyos 24 Des: keramean)', () => {
   assert.match(o, /<span class="kh"><b>Anime<\/b><\/span>/);
   assert.doesNotMatch(o, /<svg/);
 });
-test('koleksi tanpa data genre tidak menampilkan bagian kosong', () => assert.equal(run(mk(5, ['Ecchi'])), ''));
+test('koleksi tanpa data genre tidak menampilkan bagian kosong', () => assert.equal(run(mk(5, ['Hentai'])), ''));
 test('tiap kotak paling banyak 3 poster', () => {
   const o = run([...mk(9, ['Action', 'Drama', 'Comedy'])]);
   for (const k of o.split('class="kt"').slice(1)) assert.equal(k.match(/<i>/g).length, 3);
 });
 
-const ks = h.slice(h.indexOf("const KOLK='"), h.indexOf('const kolBits=')), mkK = S => new Function('S', 'isAsmr', 'posterSrc', 'sGen', 'isFilm', 'alOf', 'rates', ks + 'return kolNow')(S, () => false, s => s.id, s => s.g, () => false, () => null, {});
+const ks = h.slice(h.indexOf("const KOLK='"), h.indexOf('const kolBits=')), mkK = S => new Function('S', 'isAsmr', 'posterSrc', 'sGen', 'isFilm', 'alOf', 'rates', 'isHen', ks + 'return kolNow')(S, () => false, s => s.id, s => s.g, () => false, () => null, {}, isHen);
 const G = (n, g) => Array.from({ length: n }, (_, i) => ({ id: g[0] + i, title: g[0] + i, g }));
 test('koleksi pilihan: tema mengikuti tanggal, dan tidak memuat judul yang tidak cocok', () => {
   const f = mkK([...G(8, ['Slice of Life']), ...G(8, ['Horror', 'Romance']), ...G(8, ['Fantasy', 'Adventure'])]);

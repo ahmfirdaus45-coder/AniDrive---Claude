@@ -1043,6 +1043,8 @@ const aman=(f,d='')=>{try{return f()}catch(e){console.error('bagian dilewati',e)
 let cfg={cid:DEF_CID,root:DEF_ROOT,...ld('lk2_cfg',{})};if(!cfg.cid)cfg.cid=DEF_CID;if(!cfg.root)cfg.root=DEF_ROOT;let prog=Object.fromEntries(Object.entries(ld('lk2_prog',{})).filter(([,p])=>p&&typeof p==='object')),list=ld('lk2_list',[]).filter(x=>typeof x==='string'),token=null,tokExp=0,tc=null,S=[],BN=[],CT=[],SA=[],CA=[],user=null,bi=0,bT=0; // hanya untuk tampilan: email tersimpan dipakai saat userinfo belum/tidak bisa diambil (offline)
 const who=()=>String(user||ld('lk2_hint','')||'');
 let safe=ld('lk2_safe',false);const SAFE_HIDE=['asmr','hentai','sex'],safeHid=c=>safe&&SAFE_HIDE.includes(String(c||'').trim().toLowerCase());
+// Genre yang disaring mode aman & rak Beranda: hanya Hentai. Ecchi tetap tampil (Iyos 27 Des: "yg cuman ecchi gapapa tampilin aja, kecuali hentai atau sex").
+const isHen=g=>/^hentai$/i.test(String(g||'').trim());
 function safeApply(){S=SA.filter(s=>!safeHid(s.cat));CT=CA.filter(c=>!safeHid(c))}
 const MORE='<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>',PIN='<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z"/></svg>';
 const HEADP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2v-8H5v-1a7 7 0 0 1 14 0v1h-2v8h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>';const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
@@ -1272,7 +1274,7 @@ if(loose.length)res.push(mkSeries({id:rootId(),name:'Video lainnya',createdTime:
 const old=SA;
 // Judul YouTube diambil dari yang sudah ada/tersimpan, jadi judul baru di Drive langsung muncul tanpa menunggu katalog YouTube dipindai ulang (itu jalan sendiri di latar lewat ytBg).
 let y=old.filter(s=>s.yt);if(!y.length){const yc=await ytGet('lib');if(ytLibOk(yc)&&yc.S?.length)y=ytFixTitles(yc.S)}if(y.length){res.push(...y);for(const c of new Set(y.map(x=>x.cat)))if(!CATS.includes(c))CATS.push(c)}
-markDups(res);SA=res.filter(s=>s.eps.length&&!(hideDup&&s.dupOf));CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{if(aw&&!bnF&&AWK?.bn?.length)BN=AWK.bn.slice();else if(bnF||!aw||token)BN=(await ch(bnF?bnF.id:BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=cS=Date.now();
+cSV=SCANV;markDups(res);SA=res.filter(s=>s.eps.length&&!(hideDup&&s.dupOf));CA=CATS.sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).filter(c=>SA.some(s=>s.cat===c));safeApply();try{if(aw&&!bnF&&AWK?.bn?.length)BN=AWK.bn.slice();else if(bnF||!aw||token)BN=(await ch(bnF?bnF.id:BANNER_ROOT)).filter(f=>f.mimeType.startsWith('image/')).map(f=>f.id)}catch(e){}carryInfo(old);cFD=[...FD];cTok=tok;cT=cS=Date.now();
 // Penanda perubahan Awanku baru dimajukan setelah daftar barunya benar-benar tersimpan. Kalau tidak, app yang ditutup atau
 // memori browser yang penuh membuat daftar lama dianggap sudah terbaru, dan file yang dipindah tidak pernah ikut pindah.
 if(saveCache()&&aw&&awNew!=null){awPts=awNew;sv('lk2_awpts',awPts)}awNew=null;
@@ -1567,7 +1569,7 @@ const isNew=s=>{const t=epLast(s);return t&&Date.now()-t<NEWMS&&t>=newMin()&&!s.
 // sampul ASMR diperbesar sampai penuh ke bingkai (pinggir yang lebih dipotong), bukan utuh dengan latar buram
 const acImg=src=>imgTag(src,'','acf');
 // tanpa aria-label: nama tombol diambil dari tulisan kartu (Baru, judul, jumlah episode), jadi pembaca layar & kontrol suara dapat semuanya
-const sCard=(s,sub)=>`<button class="card${s.wide?' w':''}${isMus(s)?' mu':''}" data-s="${esc(s.id)}"><span class="im">${isNew(s)?'<span class="nb">Baru</span>':''}${posterSrc(s)?(isAsmr(s)?acImg(posterSrc(s)):s.yt&&!s.wide&&!alOf(s)?.p?imgTag(posterSrc(s),'','lsb')+imgTag(posterSrc(s),'','lsf'):imgTag(cardImg(posterSrc(s)),'','',posterFb(s))):phTag(s)}</span><span class="cap">${esc(s.title)}</span><span class="sm">${typeof sub==='string'?esc(sub):s.wide||(s.eps.length===1&&!s.aud)?(s.eps[0]?.dur?fmt(s.eps[0].dur):(s.wide?'Video':isFilm(s)?'Film':'1 episode')):(s.aud&&s.art?esc(s.art)+' · ':'')+(ssList(s)?ssList(s).length+(s.aud?' CD · ':' season · '):'')+s.eps.length+(s.aud?' trek':' episode')}</span></button>`;
+const sCard=(s,sub)=>`<button class="card${s.wide?' w':''}${isMus(s)?' mu':''}" data-s="${esc(s.id)}"><span class="im">${isNew(s)?'<span class="nb">Baru</span>':''}${posterSrc(s)?(isAsmr(s)?acImg(posterSrc(s)):s.yt&&!s.wide&&!alOf(s)?.p?imgTag(posterSrc(s),'','lsb')+imgTag(posterSrc(s),'','lsf'):imgTag(cardImg(posterSrc(s)),'','',posterFb(s))):phTag(s)}</span><span class="cap">${esc(s.title)}</span><span class="sm">${typeof sub==='string'?esc(sub):isMus(s)&&s.eps.length===1?esc(s.art||(s.eps[0]?.dur?fmt(s.eps[0].dur):'Lagu')):s.wide||(s.eps.length===1&&!s.aud)?(s.eps[0]?.dur?fmt(s.eps[0].dur):(s.wide?'Video':isFilm(s)?'Film':'1 episode')):(s.aud&&s.art?esc(s.art)+' · ':'')+(ssList(s)?ssList(s).length+(s.aud?' CD · ':' season · '):'')+s.eps.length+(s.aud?' trek':' episode')}</span></button>`;
 const QADD='<svg viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2v-3h2v3h3v2h-3v3h-2v-3h-3v-2z"/></svg>';
 const INFO='<svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>';
 const cCard=(s,e)=>{const p=prog[e.id],d=e.dur||p?.d||0,pct=p&&d?Math.min(100,p.t/d*100):0,po=s.wide?(e.thumb||posterSrc(s)):posterSrc(s);return `<div class="ccard"><button class="cc" data-play="${esc(e.id)}" aria-label="Lanjut ${esc(s.title)}"><span class="im"${s.wide?' style="aspect-ratio:2/3"':''}>${po?(isAsmr(s)?acImg(po):imgTag(po,'','')):phTag(s)}<span class="pc">${PLAY}</span></span><span class="cbar2"><i style="width:${pct}%"></i></span></button><div class="cfoot"><small>${s.wide?esc(s.title):esc(short(e))}</small><button class="ci" data-s="${esc(s.id)}" aria-label="Info ${esc(s.title)}">${INFO}</button></div></div>`};
@@ -1588,7 +1590,7 @@ if(!j?.data)break;const t=Date.now();g.forEach(id=>{TOP.f[id]=t;delete TOP.r[id]
 // rak muncul begitu cukup data, lalu diperbarui sekali lagi di akhir
 if(!shown&&!$('app').hidden&&topRow()){shown=1;renderHome()}await alWait(2100)}}catch(e){}finally{topRun=false}
 if(!$('app').hidden)renderHome()}
-function topRow(){const seen=new Set(),L=S.map(s=>[s,alIdOf(s)]).filter(([s,i])=>i&&TOP.r[i]>0&&!isAsmr(s)&&!(safe&&sGen(s).some(g=>/^(hentai|ecchi)$/i.test(g))))
+function topRow(){const seen=new Set(),L=S.map(s=>[s,alIdOf(s)]).filter(([s,i])=>i&&TOP.r[i]>0&&!isAsmr(s)&&!(safe&&sGen(s).some(isHen)))
 .sort((a,b)=>TOP.r[b[1]]-TOP.r[a[1]]||(b[0].eps.some(e=>prog[e.id])?1:0)-(a[0].eps.some(e=>prog[e.id])?1:0)).filter(([s,i])=>!seen.has(i)&&seen.add(i)).slice(0,10).map(x=>x[0]);
 if(L.length<3)return'';return row('Top 10 Minggu Ini',L.map((s,i)=>sCard(s).replace('class="card','class="card tp').replace('<span class="im">',`<span class="tn" aria-hidden="true">${i+1}</span><span class="vh">Nomor ${i+1}: </span><span class="im">`)).join(''))}
 function newRow(){const now=Date.now(),L=S.filter(s=>!s.yt&&!isAsmr(s)).map(s=>{const ts=s.eps.map(e=>Date.parse(e.added||'')||0).filter(t=>t&&now-t<NEWROW);return[s,ts]}).filter(x=>x[1].length).sort((a,b)=>Math.max(...b[1])-Math.max(...a[1])).slice(0,16);
@@ -1633,12 +1635,12 @@ const KOLK='\u0001kol',KOL=[
 {k:'jelajah',t:'Petualangan Dunia Lain',b:'Pergi jauh tanpa beranjak',g:{Fantasy:3,Adventure:3,Supernatural:1},x:[],film:0,p:'b',n:14},
 {k:'bara',t:'Semangat Membara',b:'Laga yang bikin deg-degan',g:{Action:3,Sports:3,Mecha:1},x:[],film:0,p:'e',n:14},
 {k:'santai',t:'Santai Sore Hari',b:'Ringan, lucu, dan menghangatkan',g:{'Slice of Life':3,Comedy:3},x:['Horror','Thriller'],film:0,p:'b',n:10}];
-function kolList(T){return S.filter(s=>!s.aud&&!isAsmr(s)&&posterSrc(s)).map(s=>{const g=sGen(s);if(!g.length||g.some(x=>T.x.includes(x)||/^(hentai|ecchi)$/i.test(x)))return null;const v=g.reduce((a,x)=>a+(T.g[x]||0),0);return v>1?[s,v+(T.film&&isFilm(s)?T.film:0)+(alOf(s)?.sc||60)/50+(rates[s.id]||0)*.5]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]||a[0].title.localeCompare(b[0].title,'id')).slice(0,40).map(x=>x[0])}
+function kolList(T){return S.filter(s=>!s.aud&&!isAsmr(s)&&posterSrc(s)).map(s=>{const g=sGen(s);if(!g.length||g.some(x=>T.x.includes(x)||isHen(x)))return null;const v=g.reduce((a,x)=>a+(T.g[x]||0),0);return v>1?[s,v+(T.film&&isFilm(s)?T.film:0)+(alOf(s)?.sc||60)/50+(rates[s.id]||0)*.5]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]||a[0].title.localeCompare(b[0].title,'id')).slice(0,40).map(x=>x[0])}
 function kolNow(now=new Date()){const m=now.getMonth()+1,d=now.getDate(),w=Math.floor(now.getTime()/6048e5),wk=KOL.filter(T=>!T.on),L=[KOL.find(T=>T.on?.(m,d)),...wk.map((_,i)=>wk[(w+i)%wk.length])];for(const T of L){if(!T)continue;const l=kolList(T);if(l.length>5)return{T,l}}return null}
 const kolBits=T=>Array.from({length:T.n},(_,i)=>`<i style="left:${(i*37+11)%100}%;--s:${(.55+(i*29%10)/11).toFixed(2)};--d:${9+(i*13)%9}s;--w:-${(i*17)%15}s">${T.p==='\u2744'?T.p:''}</i>`).join('');
 function kolRow(){const c=kolNow();if(!c)return'';const{T,l}=c;return `<div class="row kol k-${T.k}"><div class="kbg" aria-hidden="true"><span class="kl"></span>${kolBits(T)}</div><div class="khd"><h2>${esc(T.t)}</h2><p>${esc(T.b)}</p></div><div class="rw"><div class="rail">${l.slice(0,14).map(s=>sCard(s)).join('')}</div></div><button class="b p kall" data-kol>Lihat semua</button></div>`}
 // ---------- Jelajahi Kategori (contoh gambar dari Iyos, 24 Des 21.02): kotak per kategori/genre dengan 3 poster dari koleksi sendiri ----------
-function katGrid(){const n=new Map();S.forEach(s=>{if(!s.aud)sGen(s).forEach(g=>{if(!/^(hentai|ecchi)$/i.test(g))n.set(g,(n.get(g)||0)+1)})});
+function katGrid(){const n=new Map();S.forEach(s=>{if(!s.aud)sGen(s).forEach(g=>{if(!isHen(g))n.set(g,(n.get(g)||0)+1)})});
 const cat=CT.map(c=>[c,S.filter(s=>s.cat===c&&!s.aud)]).filter(x=>x[1].length>2).sort((a,b)=>b[1].length-a[1].length)[0];
 const T=(cat?[{a:`data-kc="${esc(cat[0])}"`,t:cat[0],l:cat[1]}]:[]).concat([...n].filter(x=>x[1]>2).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([g])=>({a:`data-kg="${esc(g)}"`,t:gLab(g),l:S.filter(s=>!s.aud&&sGen(s).includes(g))}))).slice(0,9);
 T.length-=T.length%3;if(T.length<3)return'';
@@ -1826,7 +1828,7 @@ let recentQ=ld('lk2_rq',[]).filter(x=>typeof x==='string'),rqT=0;
 // ---------- filter genre di Cari (genre dari AniList) ----------
 const GL={Action:'Aksi',Adventure:'Petualangan',Comedy:'Komedi',Drama:'Drama',Ecchi:'Ecchi',Fantasy:'Fantasi',Horror:'Horor','Mahou Shoujo':'Mahou Shoujo',Mecha:'Mecha',Music:'Musik',Mystery:'Misteri',Psychological:'Psikologis',Romance:'Romansa','Sci-Fi':'Fiksi Ilmiah','Slice of Life':'Keseharian',Sports:'Olahraga',Supernatural:'Supernatural',Thriller:'Thriller',Hentai:'Hentai'};
 const gLab=g=>GL[g]||g,sGen=s=>alOf(s)?.g||[];let gSel='';
-function renderGflt(){const n=new Map();S.forEach(s=>sGen(s).forEach(g=>{if(!(safe&&/^(hentai|ecchi)$/i.test(g)))n.set(g,(n.get(g)||0)+1)}));if(gSel&&!n.has(gSel))gSel='';
+function renderGflt(){const n=new Map();S.forEach(s=>sGen(s).forEach(g=>{if(!(safe&&isHen(g)))n.set(g,(n.get(g)||0)+1)}));if(gSel&&!n.has(gSel))gSel='';
 const L=[...n].sort((a,b)=>b[1]-a[1]||gLab(a[0]).localeCompare(gLab(b[0]),'id')),h=L.length?`<button data-g="" class="${gSel?'':'on'}" aria-pressed="${!gSel}">Semua</button>`+L.map(([g,c])=>`<button data-g="${esc(g)}" class="${g===gSel?'on':''}" aria-pressed="${g===gSel}">${esc(gLab(g))}<small>${c}</small></button>`).join(''):'',el=$('gflt');
 if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;const on=el.querySelector('.on');if(on&&gSel)on.scrollIntoView({block:'nearest',inline:'center'})}el.hidden=!L.length}
 $('gflt').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;e.stopPropagation();gSel=b.dataset.g===gSel?'':b.dataset.g;renderSearch();scrollTo({top:0})});
@@ -1856,7 +1858,7 @@ if(!d||tk!==srT)return;const mine=new Map();for(const s of S){const m=alOf(s)?.m
 R.insertAdjacentHTML('beforeend',G.map(g=>`<h3 class="pph" style="grid-column:1/-1">${g.k}: ${esc(g.n)}</h3>`+g.l.map(sCard).join('')).join(''))},700)}
 $('sres').addEventListener('click',e=>{const b=e.target.closest('[data-rq],[data-rqclr]');if(!b)return;e.stopPropagation();if(b.dataset.rqclr!=null){recentQ=[];sv('lk2_rq',recentQ);renderSearch();return}$('q').value=b.dataset.rq;renderSearch()});
 const isAsmr=s=>!!s.aud||AUD_CATS.includes((s.cat||'').trim().toLowerCase());let ltab=ld('lk2_ltab','v');
-function aCard(s){const p=posterSrc(s),on=AS&&AS.id===s.id,pl=on&&!A.paused;return `<div class="card sq${isMus(s)?' mu':''}${on?' cur':''}"><div class="imw"><button class="acb" data-s="${esc(s.id)}" aria-label="${esc(s.title)}"><span class="im">${p?acImg(p):`<span class="aph">${HEADP}</span>`}</span></button><button class="apl" data-lplay="${esc(s.id)}" aria-label="${pl?'Jeda':'Putar'} ${esc(s.title)}">${pl?PAUSE:PLAY}</button></div><button class="acb" data-s="${esc(s.id)}" tabindex="-1"><span class="cap">${esc(s.title)}</span><span class="sm">${s.art?esc(s.art)+' · ':''}${s.eps.length} trek</span></button></div>`}
+function aCard(s){const p=posterSrc(s),on=AS&&AS.id===s.id,pl=on&&!A.paused;return `<div class="card sq${isMus(s)?' mu':''}${on?' cur':''}"><div class="imw"><button class="acb" data-s="${esc(s.id)}" aria-label="${esc(s.title)}"><span class="im">${p?acImg(p):`<span class="aph">${HEADP}</span>`}</span></button><button class="apl" data-lplay="${esc(s.id)}" aria-label="${pl?'Jeda':'Putar'} ${esc(s.title)}">${pl?PAUSE:PLAY}</button></div><button class="acb" data-s="${esc(s.id)}" tabindex="-1"><span class="cap">${esc(s.title)}</span><span class="sm">${isMus(s)&&s.eps.length===1?esc(s.art||'Lagu'):`${s.art?esc(s.art)+' · ':''}${s.eps.length} trek`}</span></button></div>`}
 function aRow(s){const p=posterSrc(s),last=s.eps.reduce((m,e)=>Math.max(m,prog[e.id]?.at||0),0),on=AS&&AS.id===s.id,pl=on&&!A.paused;return `<div class="arow${on?' cur':''}"><button class="arm" data-s="${esc(s.id)}"><span class="ac">${p?acImg(p):HEADP}</span><span class="at"><b>${esc(s.title)}</b><small>${s.art?esc(s.art)+' · ':''}${s.eps.length} trek${last?' · diputar '+ago(last):''}</small></span></button><button class="apl" data-lplay="${esc(s.id)}" aria-label="${pl?'Jeda':'Putar'} ${esc(s.title)}">${pl?PAUSE:PLAY}</button></div>`}
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'baru saja':m<60?m+' mnt lalu':m<1440?Math.round(m/60)+' jam lalu':Math.round(m/1440)+' hari lalu'}
 function renderList(){const all=list.map(id=>S.find(s=>s.id===id)).filter(Boolean);
@@ -2680,7 +2682,7 @@ ${grp('play','Pemutaran',`${pgTg('tgsaver',PI.data,'Hemat kuota','Poster kecil, 
 ${grp('sub','Subtitel',`${pgTg('pgsub',PI.cc,'Subtitel otomatis','Nyala kalau episode punya subtitel',subOn)}<div class="pgsst" id="pgsst">${subStyleHtml('h3')}<div class="sprev" aria-hidden="true"><span>Contoh subtitel seperti ini</span></div></div>`)}
 ${grp('dl','Unduhan',`<div id="pgdls" aria-live="polite">${dlsHtml()}</div>${natDlHtml()}${pgTg('pgwifi',PI.wifi,'Hanya Wi-Fi',ct?'Tidak pakai data seluler':'Browser ini tidak memberi tahu jenis koneksi',ct&&wifiOnly,!ct)}
 <button class="pr" id="offclr"${nOff?'':' disabled'}>${PI.trash}<span class="tx"><b>Hapus semua unduhan</b><small id="offinfo">${nOff?`${nOff} file · ${mb(dlB)}`:'Belum ada unduhan'}</small></span></button><div class="pgsto" id="pgsto"></div>`)}
-${grp('look','Tampilan',`${pgTg('pgthm',PI.sun,'Mode terang','',ld('lk2_theme','dark')==='light')}${pgTg('pgtrl',PI.film,'Trailer otomatis','Diputar di halaman judul sesudah 5 detik',trlOn)}${pgTg('pgalcov',PI.film,'Utamakan sampul AniList','Kalau mati: gambar di folder dulu, AniList untuk yang tidak punya',alCov)}${pgTg('tgsafe',PI.shield,'Mode aman','Sembunyikan ASMR, Hentai, dan Sex',safe)}${pgTg('tgdup',PI.copy,'Sembunyikan video ganda',dupMsg(),hideDup)}`)}
+${grp('look','Tampilan',`${pgTg('pgthm',PI.sun,'Mode terang','',ld('lk2_theme','dark')==='light')}${pgTg('pgtrl',PI.film,'Trailer otomatis','Diputar di halaman judul sesudah 5 detik',trlOn)}${pgTg('pgalcov',PI.film,'Utamakan sampul AniList','Kalau mati: gambar di folder dulu, AniList untuk yang tidak punya',alCov)}${pgTg('tgsafe',PI.shield,'Mode aman','Sembunyikan ASMR, Hentai, dan Sex. Ecchi tetap tampil',safe)}${pgTg('tgdup',PI.copy,'Sembunyikan video ganda',dupMsg(),hideDup)}`)}
 ${grp('al','AniList',alSyncHtml())}
 ${grp('not','Notifikasi',pgTg('pgnot',PI.bell,'Izinkan notifikasi',!nt?'Perangkat ini tidak mendukung notifikasi':np==='denied'?'Diblokir di pengaturan HP atau browser':'Kabari saat unduhan selesai atau gagal',nt&&notifOn&&np==='granted',!nt))}
 ${natOn()?grp('app','Aplikasi',natPrefsHtml()):''}
@@ -2831,8 +2833,12 @@ let r;try{r=await fetch('/api/tmdb?q='+encodeURIComponent(q)+(y?'&y='+y:''))}cat
 if(r.status===503||r.status===404||r.status===403){tmOff=Date.now()+6*36e5;break}if(!r.ok)break;const j=await r.json().catch(()=>null);if(!j)break;
 TM[s.id]={n:nm,t:Date.now(),m:j.m&&typeof j.m==='object'?tmClean(j.m):null};sv('lk2_tm',TM);if(TM[s.id].m&&++got%6===0)alUi();await alWait(250)}}finally{tmRun=false;if(got%6)alUi()}}
 // ---------- cache daftar judul: cek perubahan Drive dulu, scan ulang hanya kalau ada yang berubah ----------
-const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='',cFD=[],cT=0,cS=0,libBusy=null,libChk=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
-function saveCache(){const o={v:2,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
+const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='',cFD=[],cT=0,cS=0,libBusy=null,libChk=0;
+// Versi cara baca katalog. Naikkan kalau scan() membaca folder dengan cara baru (mis. kategori Music, 27 Des), supaya daftar
+// lama di cache langsung dibaca ulang saat app dibuka. Dulu cache tetap dipakai sampai 3 jam/ada perubahan, jadi folder Music
+// masih tampil sebagai satu kartu "Tanpa kategori" walau versi barunya sudah dirilis.
+const SCANV=2;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
+function saveCache(){const o={v:2,sv:SCANV,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
 function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
 async function drvChanged(){const known=new Set(cFD);SA.forEach(s=>{known.add(s.id);[s.cover,s.banner,s.info].forEach(x=>x&&known.add(x));s.eps.forEach(e=>{known.add(e.id);(e.subs||[]).forEach(x=>known.add(x.id))})});BN.forEach(x=>known.add(x));if(isAwk()&&awBn)known.add('awk_'+awBn);
@@ -2850,7 +2856,7 @@ async function catRefresh(){if(catBusy){toast('Katalog sedang dibaca ulang…');
 const n0=S.length;try{libChk=Date.now();const up=await refreshLib(true);if(up){CL=[];if(curView==='clip'&&!$('player').classList.contains('on'))renderClips();renderHome();if(curView==='list')renderList();afterLib()}toast(`Katalog diperbarui · ${S.length} judul`+(S.length!==n0?` (${S.length>n0?'+':''}${S.length-n0})`:''))}
 catch(e){toast('Katalog belum bisa dibaca: '+(e.message||'coba lagi'))}finally{catBusy=false}}
 // dipakai saat buka app & di latar belakang: kembalikan true kalau daftar judul diperbarui
-function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length?true:await drvChanged().catch(()=>null);
+function refreshLib(force){if(libBusy)return libBusy;libBusy=(async()=>{try{const ch=force||!SA.length||cSV!==SCANV&&navigator.onLine!==false&&(!isAwk()||tgOn())?true:await drvChanged().catch(()=>null);
 // dihitung dari cS, bukan cT: cT ikut maju tiap pengecekan, jadi pembacaan ulang harian dulu tidak pernah terjadi
 if(ch===false&&Date.now()-cS<(isAwk()?3*36e5:STALE)){cT=Date.now();saveCache();renderSyncNote();return false}
 await scan();return true}finally{libBusy=null}})();return libBusy}
@@ -2945,7 +2951,7 @@ if(!st){if(force)toast('Internet masih belum tersambung');return}clearInterval(n
 addEventListener('online',()=>{if(netE)return void setTimeout(()=>netTry(1),1000);const e=curE;if(!netOpen(e)||e.yt||V.paused||!V.currentSrc)return;const t0=V.currentTime;
 setTimeout(()=>{if(netOpen(e)&&!V.paused&&V.readyState<3&&Math.abs(V.currentTime-t0)<1)play(e.id,V.currentTime||null)},4000)});
 
-function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(musTag);BN=c.BN||[];CA=c.CT||[];safeApply();if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
+function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(musTag);BN=c.BN||[];CA=c.CT||[];safeApply();cSV=c.sv||0;if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
 async function boot(){if(isAwk())return bootAwk();if($('app').hidden)showScr('loading');setTimeout(ytBg,5000);
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){const c=ld('lk2_cache',null);if(c?.S?.length&&ld('lk2_signed',0)){if($('app').hidden)showCached(c);needTap=true;$('reauth').classList.add('on');return}showScr('login');return}
