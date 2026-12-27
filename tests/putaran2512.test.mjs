@@ -8,8 +8,8 @@ const H = html();
 // dlsHtml dijalankan dengan pengganti kecil untuk fungsi tampilan; S = sesudah mode aman, SA = semua judul
 function dls(offl, S, SA) {
   const code = ['epById', 'epByIdA', 'dlsHtml'].map(n => extractConst(H, n)).join('\n') + '\nreturn dlsHtml();';
-  const f = new Function('offl', 'S', 'SA', 'ld', 'dcur', 'DQ', 'fmtB', 'ring', 'esc', 'DLOK', 'epLb', code);
-  return f(offl, S, SA, (k, d) => d, null, [], b => b + 'B', () => '', x => String(x), '', e => e.name);
+  const f = new Function('offl', 'S', 'SA', 'ld', 'dcur', 'DQ', 'fmtB', 'ring', 'esc', 'DLOK', 'epLb', 'PI', 'posterSrc', 'isAsmr', 'isMus', 'acImg', 'imgTag', 'dlOpen', code);
+  return f(offl, S, SA, (k, d) => d, null, [], b => b + 'B', () => '', x => String(x), '', e => e.name, {}, () => '', () => false, () => false, () => '', () => '', '');
 }
 const A = { id: 'a', title: 'Anime A', cat: 'Anime', eps: [{ id: 'a1', name: 'Ep 1', subs: [] }] };
 const R = { id: 'r', title: 'ASMR R', cat: 'ASMR', eps: [{ id: 'r1', name: 'Trek 1', subs: [] }] };
