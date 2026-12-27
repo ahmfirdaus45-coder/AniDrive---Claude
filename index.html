@@ -3477,12 +3477,9 @@ const st=m.info?.playerState??(m.event==='onStateChange'?m.info:undefined);if(st
 addEventListener('message',msg);f.addEventListener('load',()=>{con=1;try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),DTR_O)}catch(e){}setTimeout(()=>{if(!api)show()},1200)},{once:true});return f}
 let trlT=0,trlEnd=0,trlVis=true,trlPlaying=false;
 function trlStop(){clearTimeout(trlT);clearTimeout(trlEnd);trlPlaying=false;document.querySelectorAll('#hero iframe.ytr').forEach(f=>f.remove());$('hero')?.classList.remove('trl')}
-function trlKick(){trlStop();if(!trlOk()||!trlVis||document.hidden)return;const F=featList();if(!F.length||!$('hero').querySelector('.feat'))return;
-trlT=setTimeout(()=>{if(!trlOk()||!trlVis||document.hidden||$('home').style.display==='none'||$('player').classList.contains('on')||$('modal').classList.contains('on')||$('peek')?.classList.contains('on'))return;
-const s=F[bi],id=s&&alOf(s)?.tr,fs=$('slides')?.children[bi];if(!id||!fs||fs.querySelector('iframe.ytr'))return;trlPlaying=true;
-fs.insertBefore(trlFrame(id,()=>$('hero').classList.add('trl')),fs.querySelector('.fin'));
-// 40 detik lalu kembali ke gambar dan sorotan bergeser lagi
-trlEnd=setTimeout(()=>{trlStop();if(NB>1)goBn(bi+1)},40000)},2500)}
+// 23 Des Iyos: trailer tidak diputar di banner Beranda. 27 Des Iyos lapor muncul lagi: pkHide (pratinjau tekan lama ditutup)
+// masih memanggil trlKick yang memasang trailer di sorotan. trlKick kini hanya membersihkan, tidak pernah memasang trailer di #hero.
+function trlKick(){trlStop()}
 // 23 Des 21.32 WIB Iyos: trailer TIDAK diputar di banner Beranda lagi, tapi di banner halaman judul.
 // Ketuk gambar banner = trailer langsung diputar di tempat; halaman judul didiamkan 5 detik = trailer mulai sendiri.
 // Mulai tanpa suara (tombol suara kecil di pojok), tanpa kontrol YouTube, berhenti saat halaman ditutup / digulir jauh /
@@ -3547,7 +3544,7 @@ return `<div class="pkc"><div class="pkm${s.banner||s.wide?' w':''}">${big?imgTa
 <div class="pkbt"><button class="b wb" data-pkplay="${esc(nx.id)}">${PLAY}${p&&!p.done&&p.t>15?'Lanjut':'Putar'}</button><button class="b gb" data-pktog="${esc(s.id)}" aria-pressed="${inL}">${inL?CHECK:PLUS}<span>Daftarku</span></button><button class="b gb" data-pkmore="${esc(s.id)}">Detail</button></div></div></div>`}
 function pkOpen(s){if(!s||$('peek').classList.contains('on'))return;pkS=s;trlStop();const pk=$('peek');pk.innerHTML=pkHtml(s);pk.setAttribute('aria-label','Pratinjau '+s.title);navPush({t:'peek'});pk.classList.add('on');
 const id=alOf(s)?.tr;clearTimeout(pkT);if(id&&trlOk()&&!isAsmr(s))pkT=setTimeout(()=>{const m=$('pkt');if(m&&pkS===s)m.appendChild(trlFrame(id,()=>m.parentNode.classList.add('trl')))},500)}
-function pkHide(){clearTimeout(pkT);const pk=$('peek');if(!pk.classList.contains('on'))return;pk.classList.remove('on');pk.querySelectorAll('iframe').forEach(f=>f.remove());pkS=null;setTimeout(()=>{if(!pk.classList.contains('on'))pk.innerHTML=''},250);trlKick()}
+function pkHide(){clearTimeout(pkT);const pk=$('peek');if(!pk.classList.contains('on'))return;pk.classList.remove('on');pk.querySelectorAll('iframe').forEach(f=>f.remove());pkS=null;setTimeout(()=>{if(!pk.classList.contains('on'))pk.innerHTML=''},250);trlStop()}
 const pkClose=then=>{if(topNav()?.t==='peek'){afterPop=then||null;history.back()}else{pkHide();then?.()}};
 $('peek').addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(!e.target.closest('.pkc'))pkClose();return}e.stopPropagation();
 if(b.dataset.pkplay){const id=b.dataset.pkplay;pkClose(()=>play(id));return}if(b.dataset.pkmore){const id=b.dataset.pkmore;pkClose(()=>openSeries(id));return}
