@@ -111,7 +111,8 @@ public final class Pump {
         if (closed) return;
         closed = true;
         ALL.remove(id);
-        if (!nat) Web.call("close", String.valueOf(id));
+        if (nat) Tg.closed(id);
+        else Web.call("close", String.valueOf(id));
     }
 
     /**

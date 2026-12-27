@@ -1147,6 +1147,9 @@ ch.port1.onmessage=ev=>{const d=ev.data||{};p.postMessage(d,d.buf?[d.buf]:[]);en
 // Siapkan awal video sebelum tombol putar ditekan: saat halaman judul dibuka, baris episode disentuh, atau app baru dibuka
 const WARM=new Map();
 function awkWarm(e){if(!isAwk()||!tgOn()||!e||e.yt||e.aud||saver||navigator.connection?.saveData||offl[e.id]||!isAwkId(e.id)||vidWait())return;const x=AWM[e.id];if(!x||Date.now()-(WARM.get(e.id)||0)<3*60000)return;WARM.set(e.id,Date.now());
+// aplikasi 3.7+: yang disiapkan cache mesin Telegram asli (dipakai ExoPlayer): awal, ujung (indeks), dan posisi lanjut tonton.
+// Cache GramJS halaman tidak dipakai ExoPlayer, jadi hanya menyita jalur internet.
+if(natTg&&(NATV?.code||0)>=24&&natTgUse(e.id)){const p=prog[e.id],d=e.dur||p?.d||0;natPost({t:'tg',k:'pre',id:e.id,at:p&&!p.done&&d?p.t/d:0});return}
 tgStart().then(r=>{if(r==='ok')return tgCall('warm',{g:x.g})}).catch(()=>WARM.delete(e.id))}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-play]');if(b)awkWarm(epById(b.dataset.play)?.[1])},{capture:true,passive:true});
 navigator.serviceWorker?.addEventListener('message',e=>{const d=e.data;if(d?.type!=='awk-read')return;const p=e.ports[0],x=AWM[d.id];if(!p)return;
