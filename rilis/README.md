@@ -2,7 +2,8 @@
 
 | Versi | File | Ukuran | SHA-256 file |
 |---|---|---|---|
-| 3.6 (terbaru) | [AniDrive-3.6.apk](AniDrive-3.6.apk) | 35,6 MB | `0eaec73b5c673555d2c8af962dd450709ae87af3ac811aa2af300a58dc8f0815` |
+| 3.8 (terbaru) | [AniDrive-3.8.apk](AniDrive-3.8.apk) | 35,6 MB | `16908f736a58316fecf2dba0ec1bd961bd85a56778f83c82a7c09fc326200dbe` |
+| 3.6 | [AniDrive-3.6.apk](AniDrive-3.6.apk) | 35,6 MB | `0eaec73b5c673555d2c8af962dd450709ae87af3ac811aa2af300a58dc8f0815` |
 | 3.5 | [AniDrive-3.5.apk](AniDrive-3.5.apk) | 35,6 MB | `47451523b8033acacfc30935622707bdf9243c76a0510dfcf3e94dbab21537b2` |
 | 3.4 | [AniDrive-3.4.apk](AniDrive-3.4.apk) | 35,6 MB | `b65ebc854dbb46cb05d26b1f97c30ec8690061f5577a8662aa8685e2d72343c2` |
 | 3.3 | [AniDrive-3.3.apk](AniDrive-3.3.apk) | 35,6 MB | `9cb1fbe54e9402d7e699535ada8f4ad25d587959bfdbcd7c216cce953a4a095f` |
@@ -23,7 +24,7 @@
 | 1.3 | [AniDrive-1.3.apk](AniDrive-1.3.apk) | 2,0 MB | `30b6eed649be2fe91c56c935fbf7685ca229c5045bdfff593ec70a3829617fb3` |
 | 1.1 | [AniDrive-1.1.apk](AniDrive-1.1.apk) | 1,7 MB | `f7cf08deb052372359e250712fa0efef5893e15282cc18281850ea3145605507` |
 
-**Pasang:** unduh `AniDrive-3.6.apk` dari folder ini (buka file → **Download raw file**) atau dari [Releases](https://github.com/ahmfirdaus45-coder/AniDrive---Claude/releases/latest) → buka file di HP → izinkan pemasangan dari sumber ini. Mulai 2.0, versi berikutnya cukup lewat **Pengaturan Aplikasi → Cek update**.
+**Pasang:** unduh `AniDrive-3.8.apk` dari folder ini (buka file → **Download raw file**) atau dari [Releases](https://github.com/ahmfirdaus45-coder/AniDrive---Claude/releases/latest) → buka file di HP → izinkan pemasangan dari sumber ini. Mulai 2.0, versi berikutnya cukup lewat **Pengaturan Aplikasi → Cek update**.
 
 **Dari 1.3/1.4/1.5 ke 2.x:** langsung pasang di atas aplikasi lama (kuncinya sama). 2.x adalah aplikasi asli (bukan Chrome lagi), jadi login Telegram/Awanku Drive perlu diulang sekali di aplikasi; riwayat, progres, dan thumbnail tersimpan di Awanku Drive jadi kembali sendiri.
 
