@@ -5,10 +5,10 @@ import { html, extractConst } from './_util.mjs';
 const H = html();
 const f = new Function(extractConst(H, 'isHsLab') + extractConst(H, 'base') + extractConst(H, 'subsFor') + extractConst(H, 'HS_CUT') + extractConst(H, 'hsBox') + 'return{isHsLab,subsFor,hsBox}')();
 
-test('.hardsub.srt dikenali, subtitel biasa tidak', () => {
+test('.hardsub.srt tidak ikut lagi, subtitel biasa tetap', () => {
   const L = f.subsFor({ name: 'Ep 01.mkv' }, [{ id: 'a', name: 'Ep 01.hardsub.srt' }, { id: 'b', name: 'Ep 01.id.srt' }]);
-  assert.deepEqual(L.map(x => f.isHsLab(x.label)), [true, false]);
-  assert.equal(f.isHsLab('Ep 01 hardsub'), true);
+  assert.deepEqual(L.map(x => x.id), ['b']);
+  assert.equal(f.isHsLab('Hardsub'), true); // daftar lama yang masih tersimpan di perangkat
 });
 
 test('zoom: tulisan asli (mulai ~80,5% tinggi gambar) keluar dari layar, atas gambar utuh, tanpa pita kosong', () => {
