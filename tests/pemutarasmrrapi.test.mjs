@@ -8,23 +8,24 @@ test('pemutar ASMR: layar pertama = kepala, panggung sampul, blok kendali', () =
   assert.match(mp, /<div class="mpmain">\n<div class="mphd">/);
   assert.match(mp, /<div class="mpstage"><div class="mpart" id="mpart"><\/div><\/div>\n<div class="mpdock">/);
   // antrean & "Dengarkan berikutnya" di luar layar pertama, tetap di dalam #mpin (mpqb menggulir ke offsetTop #mpq)
-  assert.match(mp, /<\/div><\/div>\n<div class="mpq" id="mpqq"><\/div><div class="mpq" id="mpq"><\/div><div class="mpmore" id="mpmore"><\/div>/);
+  assert.match(mp, /<\/div><\/div>\n<div class="mply" id="mply" hidden><\/div><div class="mpq" id="mpqq"><\/div><div class="mpq" id="mpq"><\/div><div class="mpmore" id="mpmore"><\/div>/);
 });
 
-test('pemutar ASMR: mundur/maju 15 di baris utama, alat tambahan satu baris ikon', () => {
+test('pemutar audio ala aplikasi musik: acak · sebelumnya · putar · berikutnya · ulangi; alat tambahan satu baris', () => {
   const ctl = mp.match(/<div class="mpctl">([\s\S]*?)<\/div>\n/)[1];
-  assert.deepEqual([...ctl.matchAll(/id="(mp[a-z0-9]+)"/g)].map(m => m[1]), ['mpb15', 'mpprev', 'mppp', 'mpnext', 'mpf15']);
+  assert.deepEqual([...ctl.matchAll(/id="(mp[a-z0-9]+)"/g)].map(m => m[1]), ['mpshuf', 'mpprev', 'mppp', 'mpnext', 'mprep']);
   const bot = mp.match(/<div class="mpbot">([\s\S]*?)<\/div>\n/)[1];
-  assert.deepEqual([...bot.matchAll(/<button id="(mp[a-z0-9]+)"/g)].map(m => m[1]), ['mprate', 'mpsleep', 'mpshuf', 'mprep', 'mpdl']);
+  assert.deepEqual([...bot.matchAll(/<button[^>]* id="(mp[a-z0-9]+)"/g)].map(m => m[1]), ['mpb15', 'mpf15', 'mprate', 'mpsleep', 'mpdl', 'mpqb']);
   assert.match(bot, /<span id="mpsl">Timer<\/span>/);
-  assert.match(h, /\.mp #mpshuf::after\{content:'Acak'\}\.mp #mprep::after\{content:'Ulangi'\}/);
+  assert.match(mp, /<div class="mpti"><span class="mpth" id="mpth" aria-hidden="true"><\/span><div id="mptx">/, 'sampul kecil 1:1 di samping judul');
+  assert.match(h, /\.mp \.mpctl \.big\{width:72px;height:72px;background:var\(--acc\)/, 'tombol putar warna aksen AniDrive');
 });
 
-test('pemutar ASMR: sampul mengikuti bentuk gambar, tidak dipaksa persegi', () => {
+test('pemutar audio: gambar besar selebar layar mengikuti bentuk gambar', () => {
   assert.match(h, /\.mp \.mpart\{--ar:1;[^}]*aspect-ratio:var\(--ar\)/);
-  assert.match(h, /@supports\(width:1cqh\)\{\.mp \.mpart\{width:min\(100cqw,calc\(100cqh\*var\(--ar\)\),560px\)\}\}/);
+  assert.match(h, /\.mp \.mpstage \.mpart\{display:block;width:100%;[^}]*aspect-ratio:var\(--ar\)/);
   assert.match(h, /Math\.min\(16\/9,Math\.max\(2\/3,w\/h\)\)/);
-  assert.match(h, /\$\('mpart'\)\.innerHTML=aArt\(s,e\);mpAr\(\);/);
+  assert.match(h, /\$\('mpart'\)\.innerHTML=aArt\(s,e\);\$\('mpth'\)\.innerHTML=aArt\(s,e\);mpAr\(\);/);
 });
 
 test('pemutar ASMR: kepala tidak menabrak kamera/pil status di aplikasi Android', () => {

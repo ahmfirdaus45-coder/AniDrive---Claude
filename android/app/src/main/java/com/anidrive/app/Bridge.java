@@ -22,6 +22,7 @@ final class Bridge {
                 case "pe": Pump.onEnd(m.getInt("id"), m.optString("err")); break;
                 case "play": play(m); break;
                 case "bg": BgService.set(m.optString("k", "x"), m.optBoolean("on"), m.optString("text")); break;
+                case "aum": AuMedia.update(m); break;
                 case "peek": Peek.ask(m.getInt("cb"), m.getString("src"), m.optDouble("at", 0)); break;
                 case "peekx": Peek.close(); break;
                 case "thumb": Thumb.grab(m.getInt("cb"), m.getString("src"), m.optDouble("at", 0.3)); break;
