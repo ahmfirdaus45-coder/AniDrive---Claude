@@ -999,9 +999,17 @@ const DISCDIR=/^(?:cd|disc|disk|keping)\s*[-_.]?\s*0*(\d{1,2})\s*$/i;
 // "01. Judul", "01 - Artis - Judul", "Artis - Judul", "Artis_-_Judul" -> {t:judul, a:artis}. "1999" dan "7 Rings" tidak dipotong.
 const musNm=(n,art)=>{let t=String(n||'').replace(AUDEXT,'').replace(/_/g,' ').replace(/\s+/g,' ').trim();const t0=t;
 t=t.replace(/^(?:\d{1,3}\s*[.)\-–]\s*|0\d\s+)/,'').trim()||t0;let a='';const m=t.match(/^(.+?)\s+[-–]\s+(.+)$/);
-if(m&&(!art||m[1].trim().toLowerCase()===String(art).trim().toLowerCase())){a=m[1].trim();t=m[2].trim()}return{t:t||t0,a:a||art||''}};
+if(m&&(!art||m[1].trim().toLowerCase()===String(art).trim().toLowerCase())){a=m[1].trim();t=m[2].trim();t=t.replace(/^\d{1,3}\s*[.)\-–]\s+/,'').trim()||t}return{t:t||t0,a:a||art||''}};
+// nomor trek di depan nama: "05 - Judul", "05. Judul", "10 Judul", disc-trek ala iTunes "1-05 Judul" -> {d:disc|null, n:trek, r:sisa nama}.
+// Hanya dipakai kalau SEMUA lagu di album bernomor depan, jadi judul lagu yang memang diawali angka ("7 Rings", "22") tidak terpotong.
+const musLead=n=>{const x=String(n||'').replace(AUDEXT,'').replace(/_/g,' ').trim(),m=/^(?:(\d{1,2})-(\d{1,3})|(\d{1,3}))(?=[\s.)\-–]|$)[\s.)\-–]*/.exec(x),r=m?x.slice(m[0].length).trim():'';return r?{d:m[1]!=null?+m[1]:null,n:+(m[2]??m[3]),r}:null};
 // tampilan trek musik di daftar (nama file asli e.name tetap untuk pencocokan subtitel/riwayat)
-function musFix(s){if(!s||!isMusC(s.cat))return s;for(const e of s.eps){const m=musNm(e.name,s.art);e.tt=m.t;if(m.a&&m.a!==s.art)e.ta=m.a}return s}
+// Album yang semua lagunya bernomor depan: urutan & "Trek N" dari nomor itu (dulu "05 - 7 Rings" jadi trek 7 karena angka sesudah " - "),
+// judulnya tanpa nomor (dulu "03 Judul" bersih tapi "10 Judul" tidak), dan "1-05" dari beberapa disc dikelompokkan per CD seperti folder CD1/CD2.
+function musFix(s){if(!s||!isMusC(s.cat))return s;const L=s.eps.length>1?s.eps.map(e=>musLead(e.name)):null,all=!!L&&L.every(Boolean);
+const dd=all?new Set(L.map(x=>x.d)):null,disc=all&&!dd.has(null)&&dd.size>1&&s.eps.every(e=>e.ss==null);
+s.eps.forEach((e,i)=>{const x=all?L[i]:null,m=musNm(x?x.r:e.name,s.art);e.tt=m.t;if(m.a&&m.a!==s.art)e.ta=m.a;if(x){e.n=x.n;if(disc)e.ss=x.d}});
+if(all){if(disc){s.ssl={...(s.ssl||{})};for(const d of dd)s.ssl[d]??='CD '+d}s.eps.sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}))}return s}
 const FLAT_CATS=['sex'],SUBEXT=/\.(srt|vtt|ass|ssa)\s*$/i;
 function subsFor(v,subf){const b=base(v.name);return subf.filter(x=>{const c=base(x.name);return c.startsWith(b)&&!/^\d/.test(c.slice(b.length))}).map(x=>({id:x.id,fmt:/\.vtt\s*$/i.test(x.name)?'vtt':/\.(ass|ssa)\s*$/i.test(x.name)?'ass':'srt',label:(base(x.name).slice(b.length).replace(/^[\s._-]+/,'')||'Subtitel').replace(/^[a-z]{2,3}$/i,c=>c.toUpperCase()).replace(/^./,c=>c.toUpperCase())}))}
 const base=n=>n.replace(/\.\w{2,5}\s*$/,'').trim().toLowerCase();
@@ -3033,11 +3041,18 @@ function tagMp4(d){const C=new Set(['moov','udta','meta','ilst']),K={'\xA9nam':'
 const walk=(a,b,dep)=>{for(let o=a;o+8<=b;){let sz=rd(o),hl=8;const t=ty(o+4);if(sz===1){if(o+16>b)return;sz=rd(o+8)*4294967296+rd(o+12);hl=16}else if(sz===0)sz=b-o;if(sz<hl||o+sz>b)return;
 if(K[t]&&!r[K[t]]){for(let q=o+hl;q+16<=o+sz;){const n=rd(q);if(n<16||q+n>o+sz)break;if(ty(q+4)==='data'&&rd(q+8)===1){try{const v=new TextDecoder('utf-8').decode(d.subarray(q+16,q+n)).trim().slice(0,200);if(v)r[K[t]]=v}catch(e){}break}q+=n}}
 else if(C.has(t)&&dep<6){let s=o+hl;if(t==='meta'&&s+4<=o+sz&&rd(s)===0)s+=4;walk(s,o+sz,dep+1)}o+=sz}};walk(0,d.length,0);return r.t||r.a||r.b?r:null}
+// FLAC: blok VORBIS_COMMENT (TITLE/ARTIST/ALBUM, angka little-endian) dan PICTURE (jenis 3 = sampul depan). Dulu FLAC tak pernah dapat sampul/tag dari file.
+function tagVorb(d){const le=o=>(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0,r={},K={TITLE:'t',ARTIST:'a',ALBUM:'b'};if(d.length<8)return null;let p=4+le(0);if(p+4>d.length)return null;const n=le(p);p+=4;
+const td=new TextDecoder('utf-8');for(let i=0;i<n&&i<1000&&p+4<=d.length;i++){const l=le(p);p+=4;if(p+l>d.length)break;const x=td.decode(d.subarray(p,p+l)),q=x.indexOf('=');if(q>0){const k=K[x.slice(0,q).toUpperCase()];if(k&&!r[k]){const v=x.slice(q+1).trim().slice(0,200);if(v)r[k]=v}}p+=l}return r.t||r.a||r.b?r:null}
+function artFlacPic(d){const be=o=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3];if(d.length<32)return null;const k=be(0);let p=8+be(4);if(p+4>d.length)return null;p+=4+be(p)+16;if(p+4>d.length)return null;const n=be(p);p+=4;if(p+n>d.length)return null;const img=d.subarray(p,p+n),m=artMime(img);return m?{t:m,b:img,k}:null}
 function tagSet(id,t){if(!t)return;TAG[id]=t;const ks=Object.keys(TAG);if(ks.length>5000)ks.slice(0,ks.length-5000).forEach(k=>delete TAG[k]);sv('lk2_tag',TAG)}
 async function artGet(id,a,b){const r=await fetch(dimg(id),{headers:{Range:`bytes=${a}-${b}`}});if(r.status===416)return new Uint8Array(0);if(r.status!==206){try{r.body?.cancel()}catch(x){}throw new Error('http '+r.status)}return new Uint8Array(await r.arrayBuffer())}
 // cari sampul di file: hasil {t,b} | null (pasti tidak ada); gagal jaringan -> lempar galat (dicoba lagi lain waktu)
 async function artFind(id,out){const h=await artGet(id,0,65535),u=(d,o)=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3],tp=(d,o)=>String.fromCharCode(d[o],d[o+1],d[o+2],d[o+3]);
 if(h.length>=10&&h[0]===0x49&&h[1]===0x44&&h[2]===0x33){const n=10+(h[6]&127)*2097152+(h[7]&127)*16384+(h[8]&127)*128+(h[9]&127);if(n>ARTMAX)return null;const d=n<=h.length?h.subarray(0,n):await artGet(id,0,n-1);if(out)out.tag=tagId3(d);return artId3(d)}
+if(h.length>=8&&tp(h,0)==='fLaC'){let o=4,pic=null;for(let k=0;k<64;k++){const b=o+4<=h.length?h.subarray(o,o+4):await artGet(id,o,o+3);if(b.length<4)break;const ty=b[0]&127,n=(b[1]<<16)+(b[2]<<8)+b[3];
+if(n>0&&(ty===4&&out&&!out.tag||ty===6&&!(pic&&pic.k===3))){const d=o+4+n<=h.length?h.subarray(o+4,o+4+n):await artGet(id,o+4,o+3+n);if(ty===4)out.tag=tagVorb(d);else{const r=artFlacPic(d);if(r&&(!pic||r.k===3))pic=r}}
+if(b[0]&128||ty===127||pic&&pic.k===3&&(!out||out.tag))break;o+=4+n}return pic&&{t:pic.t,b:pic.b}}
 if(h.length<8||tp(h,4)!=='ftyp')return null;
 const hd=async o=>o+16<=h.length?h.subarray(o,o+16):await artGet(id,o,o+15),box=d=>{if(d.length<8)return null;let sz=u(d,0),hl=8;if(sz===1){if(d.length<16)return null;sz=u(d,8)*4294967296+u(d,12);hl=16}return{sz,hl,t:tp(d,4)}};
 let o=0,mo=null;for(let k=0;k<64;k++){const x=box(await hd(o));if(!x||(x.sz&&x.sz<x.hl))return null;if(x.t==='moov'){mo=[o+x.hl,x.sz?o+x.sz:Infinity];break}if(!x.sz)return null;o+=x.sz}if(!mo)return null;
