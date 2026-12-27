@@ -7,7 +7,7 @@ test('file biner dilewati, diff besar dipotong', () => {
   assert.equal(rapikanDiff(D, 50).potong, true);
 });
 test('model: Flash terbaru dulu, atau Flash-Lite dulu', () => {
-  const n = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash-image', 'gemini-3.1-pro'];
+  const n = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash-image', 'gemini-3.1-pro', 'gemini-4-hydrogen'];
   assert.deepEqual(urutModel(n), ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']);
   assert.equal(urutModel(n, true)[0], 'gemini-3.5-flash-lite');
 });
