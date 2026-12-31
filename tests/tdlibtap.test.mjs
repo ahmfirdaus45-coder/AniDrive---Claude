@@ -237,3 +237,32 @@ test('3.7: aliran yang ditutup pemutar langsung dihentikan (tak menarik rentang 
   assert.match(tg, /if \(!inside && active && now - d\.at < 200\) return/);
   assert.match(read('android/app/src/main/java/com/anidrive/app/Pump.java'), /if \(nat\) Tg\.closed\(id\);\n\s*else Web\.call\("close"/);
 });
+
+// 28 Des: file unduhan & jalur cadangan diambil fetch() di halaman (natPump), tidak lewat service worker: subtitel bawaan hilang
+const pump = h.slice(h.indexOf('async function natPump('), h.indexOf('\nfunction natThumb('));
+async function putar(file, src, MK) {
+  const msgs = [], posts = [], sent = [];
+  const fetch = async (u, o) => { const a = +/bytes=(\d+)-/.exec(o.headers.Range)[1]; return new Response(file.slice(a), { status: 206, headers: { 'Content-Range': `bytes ${a}-${file.length - 1}/${file.length}` } }); };
+  const api = new Function('window', 'MkvSub', 'MK', 'mkMeta', 'natPost', 'mkMsg', 'document', 'fetch', 'NP', 'natSend', code + ';' + pump + ';return natPump')(
+    { MkvSub: G.MkvSub }, G.MkvSub, MK, {}, o => posts.push(o), d => msgs.push(d), {}, fetch, new Map(), (id, c) => sent.push(c.length));
+  await api(9, src, 0, -1, 99, true);
+  return { msgs, posts, n: sent.reduce((x, y) => x + y, 0) };
+}
+test('file unduhan / jalur cadangan: subtitel bawaan MKV tetap terbaca', { skip: !mkvSrt && 'ffmpeg tak ada' }, async () => {
+  for (const q of ['?mkv=1', '?mkv=1&tap=1']) {
+    const t = await putar(mkvSrt, 'https://x/drive/awk_a' + q, { id: 'awk_a', meta: null });
+    assert.equal(t.n, mkvSrt.length);
+    assert.ok(t.msgs.some(m => m.type === 'mkvhead' && m.meta.tr.some(x => x.l === 'ind')));
+    assert.deepEqual(t.msgs.filter(m => m.type === 'mkvsub').flatMap(m => m.ev).map(x => x.x), ['Halo dari TDLib', 'Baris kedua']);
+  }
+  const lain = await putar(mkvSrt, 'https://x/drive/awk_b?mkv=1', { id: 'awk_a', meta: null });
+  assert.equal(lain.msgs.length, 0);
+});
+test('bukan MKV: video tetap terkirim utuh, aplikasi diminta berhenti mengoper', async () => {
+  const b = new Uint8Array(5000); b.set([0, 0, 0, 32, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]); const t = await putar(b, 'https://x/drive/awk_a?mkv=1&tap=1', { id: 'awk_a', meta: null });
+  assert.equal(t.n, 5000); assert.equal(t.msgs.length, 0);
+  assert.ok(t.posts.some(p => p.k === 'tap' && p.on === false));
+});
+test('jenis file kosong/umum tetap dipindai, mp4 tidak', () => {
+  assert.match(h, /const mkv=!\/mp4\|m4v\|quicktime\|webm\|msvideo\|mp2t\/i\.test\(AWM\[e\.id\]\?\.m\|\|''\)/);
+});
