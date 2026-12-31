@@ -1,7 +1,9 @@
 # Membuat APK Android AniDrive (aplikasi asli: WebView + pemutar ExoPlayer/FFmpeg) dari folder android/.
-# Hasilnya ada di bagian Artifacts tiap run. Kalau secret ANIDRIVE_KEYSTORE_B64 sudah diisi,
-# APK langsung ditandatangani dengan kunci itu (AniDrive.apk); kalau belum, yang keluar versi belum ditandatangani.
-# Build di main tanpa kunci juga menaruh APK belum ditandatangani di draft release "apk-unsigned",
+# Hasilnya ada di bagian Artifacts tiap run (artifact "AniDrive-apk").
+# Kalau secret kunci sudah diisi (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+# ANDROID_KEY_PASSWORD; nama lama ANIDRIVE_KEYSTORE_B64/ANIDRIVE_KS_PASS juga masih dibaca), APK langsung
+# ditandatangani (AniDrive.apk) dan sidik sertifikatnya dicek harus sama dengan kunci anidrive. Kalau belum,
+# yang keluar versi belum ditandatangani, dan build push menaruhnya di draft release "apk-unsigned"
 # supaya bisa diunduh lewat API lalu ditandatangani di luar CI dan dimasukkan ke rilis/.
 name: Android APK
 
@@ -32,26 +34,45 @@ jobs:
       - name: Build release APK
         run: gradle -p android assembleRelease --no-daemon
       - name: Sign APK (kalau secret kunci tersedia)
+        id: sign
         env:
-          KS_B64: ${{ secrets.ANIDRIVE_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.ANIDRIVE_KS_PASS }}
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.ANIDRIVE_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.ANIDRIVE_KS_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'anidrive' }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || secrets.ANIDRIVE_KS_PASS }}
         run: |
+          set -euo pipefail
           OUT=android/app/build/outputs/apk/release
-          if [ -z "$KS_B64" ]; then echo "Secret kunci belum diisi, APK tidak ditandatangani."; exit 0; fi
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/anidrive.keystore"
+          if [ -z "${KS_B64:-}" ] || [ -z "${KS_PASS:-}" ]; then
+            echo "Secret kunci belum diisi, APK tidak ditandatangani."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "APK **belum ditandatangani** (secret kunci belum diisi)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          KS="$RUNNER_TEMP/anidrive.keystore"
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KS_B64" | tr -d ' \r\n' | base64 -d > "$KS"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" sign --ks "$RUNNER_TEMP/anidrive.keystore" --ks-key-alias anidrive \
-            --ks-pass "pass:${KS_PASS:-android}" --key-pass "pass:${KS_PASS:-android}" \
+          # Sandi dibaca apksigner dari env (env:NAMA), jadi tidak pernah muncul di baris perintah atau log.
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
             --out "$OUT/AniDrive.apk" "$OUT/app-release-unsigned.apk"
-          "$BT/apksigner" verify --print-certs "$OUT/AniDrive.apk"
-          rm -f "$RUNNER_TEMP/anidrive.keystore"
+          rm -f "$KS" "$OUT/AniDrive.apk.idsig"
+          GOT=$("$BT/apksigner" verify --print-certs "$OUT/AniDrive.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          WANT=c772d45c84f0179dd132115acb298851f969980813e5cbb299e2740e25c5a83d
+          if [ "$GOT" != "$WANT" ]; then
+            echo "::error::Sidik sertifikat APK ($GOT) bukan kunci anidrive. Cek isi secret ANDROID_KEYSTORE_BASE64 dan ANDROID_KEY_ALIAS."
+            rm -f "$OUT/AniDrive.apk"
+            exit 1
+          fi
+          echo "Ditandatangani dengan kunci anidrive (sidik SHA-256 cocok)."
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          echo "APK **ditandatangani** dengan kunci anidrive, sidik SHA-256 \`$GOT\` cocok. Ambil \`AniDrive.apk\` dari artifact AniDrive-apk." >> "$GITHUB_STEP_SUMMARY"
       - name: Simpan APK belum ditandatangani ke draft release (push, tanpa kunci)
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.sign.outputs.signed != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          KS_B64: ${{ secrets.ANIDRIVE_KEYSTORE_B64 }}
         run: |
-          if [ -n "$KS_B64" ]; then echo "Sudah ditandatangani di CI, draft tidak perlu."; exit 0; fi
           if ! gh release view apk-unsigned >/dev/null 2>&1; then
             gh release create apk-unsigned --draft --target "$GITHUB_SHA" --title "APK belum ditandatangani (otomatis)" \
               --notes "Dibuat otomatis oleh workflow Android APK. Jangan dipasang: APK ini belum ditandatangani."
