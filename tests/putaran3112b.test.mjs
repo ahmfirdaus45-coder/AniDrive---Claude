@@ -51,7 +51,7 @@ test('trek versi lain tetap dikenali (unduhan), tanpa mengubah versi saat dicari
 });
 
 test('play() dan Unduhan memakai trek versi lain', () => {
-  assert.match(src, /function play\(id,at\)\{let\[s,e\]=epById\(id\);if\(!s\)\{const x=epVer\(id,S\);if\(x\[0\]\)\{asSet\(x\[0\],x\[2\]\.n\)/);
+  assert.match(src, /function play\(id,at,vp\)\{let\[s,e\]=epById\(id\);if\(!s\)\{const x=epVer\(id,S\);if\(x\[0\]\)\{asSet\(x\[0\],x\[2\]\.n\)/);
   assert.match(src, /let r=epById\(id\);if\(!r\[0\]\)r=epVer\(id,S\);/);
   assert.match(src, /const E=\(o\.s\.eps\?asAll\(o\.s\):\[\]\)\.filter\(e=>offl\[e\.id\]\)/);
   assert.match(src, /!epByIdA\(id\)\[0\]&&!epVer\(id\)\[0\]\):asAll\(s\)/);

@@ -205,7 +205,7 @@ test('lagu Music berupa video: video bisu di gambar besar, suara tetap dari audi
 test('Music: file video ditandai vid saat scan & dari katalog tersimpan', () => {
   const h = html();
   assert.match(h, /function musFix\(s\)\{if\(!s\|\|!isMusC\(s\.cat\)\)return s;s\.eps\.forEach\(e=>\{if\(!e\.aud\)e\.vid=1;e\.aud=1\}\);/);
-  assert.match(h, /x\.eps\.forEach\(e=>\{if\(!e\.aud\)e\.vid=1;e\.aud=1\}\);x\.aud=1\}musTag\(x\)\}/);
+  assert.match(h, /x\.eps\.forEach\(e=>\{if\(!e\.aud\)e\.vid=1;e\.aud=1\}\);x\.aud=1\}else if\(isAsmr\(x\)\)asVid\(x\);musTag\(x\)\}/);
   assert.match(h, /aMore\(s\);lyLoad\(s,e\);mvOn\(\);/);
   assert.match(h, /\.mp \.mpart \.mpv\{position:absolute;inset:0;/);
 });

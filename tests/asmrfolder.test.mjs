@@ -23,7 +23,8 @@ test('susunan bertingkat: MP3 jadi utama, format lain jadi pilihan versi, urutan
   assert.ok(s.vers.every(v => v.eps.length === 4));
   assert.ok(s.eps.every(e => e.lrc) && new Set(s.eps.map(e => e.lrc)).size === 4);
   assert.equal(s.aud, 1);
-  assert.equal(s.vers[2].aud, 0);
+  assert.equal(s.vers[2].aud, 1, 'versi video ikut pemutar ASMR');
+  assert.ok(s.vers[2].eps.every(e => e.aud && e.vid) && s.eps.every(e => !e.vid));
   const w = await baca(LAY, new Proxy({}, { get: () => 'WAV' }));
   assert.equal(w.eps, w.vers[1].eps, 'versi pilihan diingat');
 });
