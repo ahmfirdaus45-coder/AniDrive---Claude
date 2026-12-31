@@ -7,7 +7,7 @@ const H = html();
 
 // dlsHtml dijalankan dengan pengganti kecil untuk fungsi tampilan; S = sesudah mode aman, SA = semua judul
 function dls(offl, S, SA) {
-  const code = ['epById', 'epByIdA', 'dlsHtml'].map(n => extractConst(H, n)).join('\n') + '\nreturn dlsHtml();';
+  const code = ['epById', 'epByIdA', 'epVer', 'asAll', 'dlsHtml'].map(n => extractConst(H, n)).join('\n') + '\nreturn dlsHtml();';
   const f = new Function('offl', 'S', 'SA', 'ld', 'dcur', 'DQ', 'fmtB', 'ring', 'esc', 'DLOK', 'epLb', 'PI', 'posterSrc', 'isAsmr', 'isMus', 'acImg', 'imgTag', 'dlOpen', code);
   return f(offl, S, SA, (k, d) => d, null, [], b => b + 'B', () => '', x => String(x), '', e => e.name, {}, () => '', () => false, () => false, () => '', () => '', '');
 }
@@ -24,7 +24,7 @@ test('unduhan judul yang disembunyikan mode aman tidak dianggap "sudah tidak ada
 });
 
 test('hapus "yang sudah tidak ada di Drive", isi subtitel offline, dan hapus subtitel unduhan memakai semua judul (SA)', () => {
-  assert.match(H, /const ids=lost\?Object\.keys\(offl\)\.filter\(id=>!epByIdA\(id\)\[0\]\)/);
+  assert.match(H, /const ids=lost\?Object\.keys\(offl\)\.filter\(id=>!epByIdA\(id\)\[0\]&&!epVer\(id\)\[0\]\)/);
   assert.match(H, /for\(const id of Object\.keys\(offl\)\)await offSubs\(epByIdA\(id\)\[1\],c\)/);
   assert.match(H, /for\(const x of epByIdA\(id\)\[1\]\?\.subs\|\|\[\]\)await c\.delete/);
 });
