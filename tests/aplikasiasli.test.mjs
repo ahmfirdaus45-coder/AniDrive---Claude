@@ -41,7 +41,7 @@ function env(fetch) {
     URLSearchParams, $: () => null, S: [], prog: {},
     fetch, AbortController, btoa: s => Buffer.from(s, 'binary').toString('base64'), atob: s => Buffer.from(s, 'base64').toString('binary'),
     setTimeout, clearTimeout, Promise, Uint8Array, Map, JSON, String, Math, Error, Blob, Date,
-    ld: (k, d) => d, sv() {}, CD: {}, CDV: 1, cdBad: () => ({ v: [], a: [] }),
+    ld: (k, d) => d, sv() {}, CD: {}, CDV: 1, nvWant: () => false, cdBad: () => ({ v: [], a: [] }),
     A: { addEventListener() {} }, dimg: id => '/drive/' + id,
   };
   ctx.window.AniNative = { postMessage: s => msgs.push(JSON.parse(s)) };
@@ -111,6 +111,11 @@ test('pemutar asli hanya untuk codec yang tidak didukung, kecuali diatur selalu'
   e.ctx.cdBad = () => ({ v: [], a: ['DTS'] });
   assert.equal(e.ctx.natWant({ id: 'a' }), true);
   assert.equal(e.ctx.natWant({ id: 'a', yt: 'x' }), false);
+  // pemutar utama (ExoPlayer) sanggup: catatan codec browser tidak memindahkan film ke pemutar asli
+  e.ctx.nvWant = () => true;
+  assert.equal(e.ctx.natWant({ id: 'a' }), false);
+  e.ctx.nvWant = () => false;
+  assert.equal(e.ctx.natWant({ id: 'a' }), true);
 });
 
 test('hook di index.html terpasang', () => {

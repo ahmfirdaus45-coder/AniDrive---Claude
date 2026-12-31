@@ -120,7 +120,7 @@ public class PlayerActivity extends AppCompatActivity {
     };
     private MediaSession ses;
     /** Koneksi putus: disambung lagi sendiri beberapa kali sebelum menampilkan galat. */
-    private int tries;
+    private int tries, decTry;
     private long okAt;
     private final Runnable again = () -> { if (player != null) player.prepare(); };
     private final SessionManagerListener<CastSession> castL = new SessionManagerListener<CastSession>() {
@@ -235,6 +235,16 @@ public class PlayerActivity extends AppCompatActivity {
                     toast("Subtitel terpisah gagal dimuat, video dilanjutkan tanpa subtitel itu");
                     return;
                 }
+                // Decoder HP menolak: sering karena jalur SDR ke HDR (mis. HEVC 10-bit) atau decoder baru saja dipakai pemutar
+                // lain. Dicoba lagi di detik yang sama tanpa HDR, baru sesudah itu galatnya ditampilkan.
+                if (e.errorCode >= 4000 && e.errorCode < 5000 && decTry < 2) {
+                    decTry++;
+                    if (kind == 2) { canUp = false; dress(); toast("Video ini tidak kuat dijadikan HDR, dipakai warna biasa"); }
+                    else say("Menyiapkan ulang…");
+                    h.removeCallbacks(again);
+                    h.postDelayed(again, 500);
+                    return;
+                }
                 showError(e);
             }
         });
@@ -253,6 +263,7 @@ public class PlayerActivity extends AppCompatActivity {
             title.setText(name);
             ended = false;
             tries = 0;
+            decTry = 0;
             okAt = 0;
             h.removeCallbacks(again);
             setIntent(new android.content.Intent(getIntent()).putExtra("item", json));
@@ -673,7 +684,7 @@ public class PlayerActivity extends AppCompatActivity {
         retry.setBackground(pill(Color.WHITE));
         retry.setOnClickListener(v -> {
             if (castSes != null && cast != null) { castPos(); cast.getSessionManager().endCurrentSession(true); return; }
-            tries = 0; errBox.setVisibility(View.GONE); player.prepare(); player.play();
+            tries = 0; decTry = 0; errBox.setVisibility(View.GONE); player.prepare(); player.play();
         });
         errBox.addView(msg);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);

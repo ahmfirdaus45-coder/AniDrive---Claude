@@ -3938,8 +3938,9 @@ function natPost(o){try{window.AniNative.postMessage(JSON.stringify(o));return t
 let natCbN=0,natCur=null,natAlways=!!ld('lk2_natpl',false);const natCbs=new Map(),NP=new Map();
 function natAsk(o,on,multi){const id=++natCbN;natCbs.set(id,{on,multi});natPost({...o,cb:id});return id}
 function natB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
-// pemutar asli: file yang codec-nya sudah tercatat tidak didukung browser, atau semua video kalau "Selalu pakai pemutar asli"
-function natWant(e){if(!natOn()||!e||e.yt||e.aud)return false;if(natAlways)return true;const c=CD[e.id];if(!c||c.v!==CDV)return false;const b=cdBad(c);return b.v.length+b.a.length>0}
+// pemutar asli: file yang codec-nya sudah tercatat tidak didukung browser DAN tidak bisa lewat ExoPlayer pemutar utama (dulu catatan
+// codec saja sudah memindahkan film ke sana, padahal pemutar utama memakai ExoPlayer + FFmpeg yang sama), atau semua video kalau "Selalu pakai pemutar asli"
+function natWant(e){if(!natOn()||!e||e.yt||e.aud)return false;if(natAlways)return true;if(nvWant(e))return false;const c=CD[e.id];if(!c||c.v!==CDV)return false;const b=cdBad(c);return b.v.length+b.a.length>0}
 function natItem(s,e,at){return{src:location.origin+dimg(e.id)+(nvLocal(e.id)?'?mkv=1':''),title:s.eps.length===1?s.title:`${epLb(e)} · ${s.title}`,ep:e.id,at:Math.max(0,at||0),rate,subs:!!subOn,look:picLv(),hdr:!!hdrWant,files:natSubs(e),sst:{sz:subSt.sz,bg:subSt.bg,pos:subSt.pos,cl:subSt.cl},skip:natSkip(s,e)}}
 // penanda intro/rekap/outro untuk pemutar aplikasi (APK 2.5+): tanda buatanmu, data AniSkip, lalu izin menebak (g). Panjang video dicek di aplikasi
 function natSkip(s,e){const mal=alOf(s)?.mal,n=mal&&askEp(s,e),c=n?ASK[mal+':'+n]:null,im=intro[s.id];return{im:im?{s:im.s,e:im.e}:null,r:(c?.r||[]).filter(x=>x.e>x.s),g:!s.wide&&!MOVIE_CATS.includes((s.cat||'').trim().toLowerCase()),one:s.eps.length===1}}
@@ -4003,7 +4004,7 @@ if(natTgCan())setTimeout(()=>natPost({t:'tg',k:'st'}),1500);
 // (decoder HP + FFmpeg) yang digambar aplikasi di bawah halaman, subtitel ASS bawaan file oleh libass. Elemen <video>
 // (V) dibiarkan sebagai kotak, sifat-sifatnya (currentTime, paused, play(), ...) dibelokkan ke ExoPlayer selama nvA,
 // jadi kode pemutar yang lain tidak perlu tahu. Gagal -> nvFail memutar ulang lewat pemutar web di detik yang sama.
-const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='',nvShown=false,nvWarm=0;const nvBad=new Set();
+const NV_MIN=17;let nvOn=ld('lk2_nv',true),nvA=false,nvE=null,nvPend=0,nvSubLast=undefined,nvSubOk=null,nvRectK='',nvRaf=0,nvAmbImg=null,nvAmbBusy=0,nvCues=null,nvCueK='',nvShown=false,nvWarm=0;const nvBad=new Set(),nvRe=new Map();
 const NVS={t:0,at:0,d:NaN,p:true,s:1,b:false,e:false,w:0,h:0,rate:1,vol:1,mu:false,k:0,tf:0,df:0,aud:[],seeking:false,meta:false};
 const nvCan=()=>nvOn&&natOn()&&(NATV?.code||0)>=NV_MIN;
 // aplikasi tertutup mendadak 2x berturut-turut saat ExoPlayer memutar: pemutar web dipakai lagi (sakelar di Pengaturan)
@@ -4083,7 +4084,10 @@ if(o.s===3&&!o.p&&(was.s!==3||was.p||was.b))nvFire('playing');
 if(o.b&&!o.p&&!was.b)nvFire('waiting');
 if(o.e&&!was.e){NVS.e=true;NVS.p=true;nvFire('timeupdate');nvFire('ended');return}if(!o.e)NVS.e=false;
 nvFire('timeupdate');nvCueTick();if(MK&&nvAssSync()){const o=$('asub');if(o&&o.childNodes.length)asubClear()}}
-function nvFail(ep,t,why){if(!nvA||nvE?.id!==ep)return;const e=nvE;nvBad.add(ep);nvOff();toast('ExoPlayer gagal memutar ('+String(why||'galat').trim()+'), dilanjutkan pemutar web');if(curE===e&&$('player').classList.contains('on'))play(e.id,t>0?t:null)}
+function nvFail(ep,t,why){if(!nvA||nvE?.id!==ep)return;const e=nvE,on=()=>curE===e&&$('player').classList.contains('on');
+// decoder HP kadang gagal sesaat (baru dipakai video lain): dicoba sekali lagi di detik yang sama sebelum pindah pemutar
+if(/DECOD/.test(String(why))&&!(Date.now()-(nvRe.get(ep)||0)<120000)&&on()){nvRe.set(ep,Date.now());nvOff();setTimeout(()=>{if(on()&&!nvA)play(e.id,t>0?t:null)},400);return}
+nvBad.add(ep);setTimeout(()=>nvBad.delete(ep),600000);nvOff();toast('ExoPlayer gagal memutar ('+String(why||'galat').trim()+'), dilanjutkan pemutar web');if(curE===e&&$('player').classList.contains('on'))play(e.id,t>0?t:null)}
 // subtitel teks file terpisah (SRT/VTT, juga hasil terjemahan): digambar halaman di #vcue, karena <track> butuh video asli
 function nvVtt(t){const L=[];for(const b of String(t).replace(/\r/g,'').split(/\n{2,}/)){const m=/(?:(\d+):)?(\d+):(\d+)[.,](\d+)\s*-->\s*(?:(\d+):)?(\d+):(\d+)[.,](\d+)([^\n]*)\n([\s\S]*)/.exec(b);if(!m)continue;
 const ts=(h,mi,se,ms)=>(+h||0)*3600+ +mi*60+ +se+ +('0.'+ms),ln=/line:\s*(-?[\d.]+)(%?)/.exec(m[9]||'');L.push({s:ts(m[1],m[2],m[3],m[4]),e:ts(m[5],m[6],m[7],m[8]),x:m[10].trim(),top:!!ln&&(ln[2]?+ln[1]<40:+ln[1]>=0&&+ln[1]<4)})}return L}

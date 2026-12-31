@@ -143,6 +143,15 @@ test('ExoPlayer gagal: episode itu diputar pemutar web di detik yang sama', asyn
   t.api.setCurE(e);
   t.api.nvLoad(e);
   await flush();
+  // decoder gagal sekali: dicoba lagi di ExoPlayer, belum pindah
+  t.api.nvFail('awk_mp4', 321.5, 'ERROR_CODE_DECODING_FAILED');
+  await new Promise(r => setTimeout(r, 450));
+  assert.deepEqual(t.played, [['awk_mp4', 321.5]]);
+  assert.equal(t.api.nvWant(e), true);
+  assert.equal(t.toasts.length, 0);
+  t.played.length = 0;
+  t.api.nvLoad(e);
+  await flush();
   t.api.nvFail('awk_mp4', 321.5, 'ERROR_CODE_DECODING_FAILED');
   assert.deepEqual(t.played, [['awk_mp4', 321.5]]);
   assert.equal(t.api.nvA, false);
