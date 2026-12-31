@@ -44,8 +44,15 @@ final class CastServer {
         StringBuilder t = new StringBuilder();
         for (byte b : r) t.append(String.format(Locale.ROOT, "%02x", b));
         token = t.toString();
+        // hanya didengar di alamat Wi-Fi/LAN yang diberikan ke TV, bukan di semua jaringan HP (seluler, VPN);
+        // kalau alamat HP berubah sejak cast sebelumnya, server dibuka ulang di alamat yang baru
+        InetAddress at = InetAddress.getByName(ip);
+        if (ss != null && !at.equals(ss.getInetAddress())) {
+            try { ss.close(); } catch (IOException ignored) {}
+            ss = null;
+        }
         if (ss == null || ss.isClosed()) {
-            ss = new ServerSocket(0);
+            ss = new ServerSocket(0, 50, at);
             Thread th = new Thread(CastServer::loop, "cast-http");
             th.setDaemon(true);
             th.start();
