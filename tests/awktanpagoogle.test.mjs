@@ -32,5 +32,5 @@ test('tokFresh: sumber Google Drive tetap memperbarui token seperti biasa', () =
 });
 
 test('rak YouTube (pakai API key) tidak menunggu token Google saat sumbernya Awanku', () => {
-  assert.match(src, /async function ytBg\(\)\{if\(!ytKey\)return;if\(!token&&!isAwk\(\)\)return setTimeout\(ytBg,5000\);/);
+  assert.match(src, /async function ytBg\(\)\{await ytCek\(\);if\(!ytHas\(\)\)return;if\(!token&&!isAwk\(\)\)return setTimeout\(ytBg,5000\);/);
 });

@@ -44,12 +44,28 @@ test('cover MyAnimeList lama diganti cover AniList lewat ID MAL', async () => {
 test('hasil Jikan (MyAnimeList) ditukar ke data AniList yang jernih', async () => {
   const jk = { id: 'mal5', idMal: 5, coverImage: { extraLarge: 'https://cdn.myanimelist.net/l.webp' } };
   const al = { id: 55, idMal: 5, coverImage: { extraLarge: 'https://s4.anilist.co/xl.jpg' } };
-  const f = new Function('alClean', 'ktFetch', 'jkFetch', 'alPick', 'alWait', 'alByMal', 'async ' + extractConst(src, 'altFind') + 'return altFind');
-  const altFind = f(q => ({ q, y: '' }), async () => [], async () => [jk], l => l[0] || null, async () => {}, async () => new Map([[5, al]]));
+  const f = new Function('alClean', 'ktFetch', 'jkFetch', 'alPick', 'alWait', 'alByMal', 'tmFetch', 'alByName', 'async ' + extractConst(src, 'altFind') + 'return altFind');
+  const altFind = f(q => ({ q, y: '' }), async () => [], async () => [jk], l => l[0] || null, async () => {}, async () => new Map([[5, al]]), async () => [], async () => null);
   assert.equal(await altFind(['Judul']), al);
-  const g = f(q => ({ q, y: '' }), async () => [], async () => [jk], l => l[0] || null, async () => {}, async () => new Map());
+  const g = f(q => ({ q, y: '' }), async () => [], async () => [jk], l => l[0] || null, async () => {}, async () => new Map(), async () => [], async () => null);
   assert.equal(await g(['Judul']), jk, 'tidak ada di AniList: tetap pakai yang ada');
 });
 test('jadwal tayang pakai cover AniList ukuran large', () => {
   assert.match(src, /coverImage\{large medium\}/);
+});
+
+test('sampul YouTube: hasil Kitsu ditukar ke AniList kalau ada, TMDB hanya cadangan terakhir', async () => {
+  const kt = { id: 'kt1', title: { romaji: 'X' }, coverImage: { extraLarge: 'https://media.kitsu.app/x.jpg' } }, al = { id: 9, coverImage: { extraLarge: 'https://s4.anilist.co/x.jpg' } }, tm = { id: 'tmtv1', coverImage: { extraLarge: 'https://image.tmdb.org/t/p/w500/x.jpg' } };
+  const f = (k, j, t, by) => new Function('alClean', 'ktFetch', 'jkFetch', 'alPick', 'alWait', 'alByMal', 'tmFetch', 'alByName', 'async ' + extractConst(src, 'altFind') + 'return altFind')(q => ({ q, y: '' }), async () => k, async () => j, l => l[0] || null, async () => {}, async () => new Map(), async () => t, async () => by);
+  assert.equal(await f([kt], [], [tm], al)(['Judul']), al);
+  assert.equal(await f([kt], [], [tm], null)(['Judul']), kt);
+  assert.equal(await f([], [], [tm], null)(['Judul']), tm);
+  assert.equal(await f([], [], [], null)(['Judul']), null);
+});
+test('judul YouTube: kategori sendiri, tanpa sampul tidak tampil, katalog lama ikut pindah', () => {
+  const g = src.slice(src.indexOf('function safeApply()'), src.indexOf('\n', src.indexOf('function safeApply()')));
+  const r = new Function(`const YT_CAT='YouTube',safeHid=()=>false,alOf=s=>s.al;let S,CT,SA=[{id:1,cat:'Anime'},{id:2,yt:1,cat:YT_CAT,al:{p:'x'}},{id:3,yt:1,cat:YT_CAT,al:{p:''}},{id:4,yt:1,cat:YT_CAT}],CA=['Anime',YT_CAT];${g};safeApply();const a=[S.map(s=>s.id),CT.slice()];SA=SA.filter(s=>s.id!==2);safeApply();return[...a,CT]`)();
+  assert.deepEqual(r, [[1, 2], ['Anime', 'YouTube'], ['Anime']]);
+  const h = src.slice(src.indexOf('function ytFixTitles('), src.indexOf('\n', src.indexOf('function ytFixTitles(')));
+  assert.equal(new Function(`const YT_CAT='YouTube',AL={},CJK=/x/;${h};return ytFixTitles([{yt:1,cat:'Anime'}])[0].cat`)(), 'YouTube');
 });
