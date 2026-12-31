@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { html, extractConst } from './_util.mjs';
 
 const src = html();
-const names = ['mkIsId', 'isIdLab', 'mkPlain', 'mkTrText', 'casualTxt', 'CASUAL', 'CASW', 'CASRE', 'casualW'];
+const names = ['mkIsId', 'isIdLab', 'mkPlain', 'mkTrText', 'casualTxt', 'CASUAL'];
 function env(over = {}) {
   const queued = [];
   const ctx = { MKT: { map: new Map(), q: new Set() }, subSt: { lang: 'santai' }, mkTrQ: (p) => queued.push(p), ...over };
