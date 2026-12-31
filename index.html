@@ -1364,12 +1364,14 @@ try{return D('utf-8',{fatal:true})}catch(e){return D('windows-1252')}};
 // karya seperti itu tidak muncul. Sekarang semua subfolder (sampai 4 tingkat) dibaca: isi yang sama dalam format lain jadi pilihan versi
 // (s.vers), bukan trek ganda; folder dengan trek berbeda (mis. bonus) menyambung sebagai trek biasa.
 const asKey=n=>String(n||'').replace(/\.(?:lrc|vtt|srt|ass|ssa|txt)\s*$/i,'').replace(AUDEXT,'').replace(VIDEXT,'').normalize('NFKC').toLowerCase().replace(/[\s_\-.]+/g,'');
+// kunci trek antarversi: nama + kelompok folder (Disc 1/Disc 2 bisa sama-sama punya "01")
+const asK=e=>asKey(e.name)+(e.ss?'#'+e.ss:'');
 const AS_NOSE=/(?:\bse|効果音|sound\s*effects?)\s*[-_]?\s*(?:cut|カット|無し|なし|無|off|less)|(?:\bno|without)[\s_-]*(?:se\b|sound)/i,AS_BONUS=/おまけ|特典|フリートーク|\b(?:bonus|extra|omake|free\s*talk)/i;
 const asFmt=n=>{const m=AUDEXT.exec(n);return m?m[1].toUpperCase():'Video'},asRank=x=>['MP3','M4A','AAC','OPUS','OGG','OGA','FLAC','WAV'].indexOf(x);
 // "JTrack01, STrack01, JTrack02": nomor sama milik dua seri berbeda. Tiap seri diurutkan sendiri, bonus paling akhir
 function asOrd(eps){const P=e=>{const m=/^(\D*?)[\s_\-.#]*0*(\d+)/.exec(e.name.normalize('NFKC').trim());return m?[m[1].trim().toLowerCase(),+m[2]]:null},p=new Map(eps.map(e=>[e,P(e)]));if(eps.length<2||[...p.values()].some(x=>!x))return eps;
 const g=[...new Set([...p.values()].map(x=>x[0]))];if(g.length<2||new Set([...p.values()].map(x=>x[1])).size===eps.length)return eps;
-return eps.sort((a,b)=>{const x=p.get(a),y=p.get(b);return(AS_BONUS.test(x[0])?1:0)-(AS_BONUS.test(y[0])?1:0)||x[0].localeCompare(y[0],'id',{numeric:true})||x[1]-y[1]||a.name.localeCompare(b.name,'id',{numeric:true})})}
+return eps.sort((a,b)=>{const x=p.get(a),y=p.get(b);return(a.ss||0)-(b.ss||0)||(AS_BONUS.test(x[0])?1:0)-(AS_BONUS.test(y[0])?1:0)||x[0].localeCompare(y[0],'id',{numeric:true})||x[1]-y[1]||a.name.localeCompare(b.name,'id',{numeric:true})})}
 // teks trek (.lrc/.vtt/.srt/.ass): dari folder yang sama dulu, kalau tidak ada dari folder mana pun di karya itu
 // naskah PDF (Iyos 31 Des: "1 pdf ini buat semua audio di situ"): dipakai trek yang tidak punya teks sendiri. any=false (file lepas): hanya PDF bernama sama
 function asPdf(eps,files,any){const P=files.filter(x=>/\.pdf\s*$/i.test(x.name));if(!P.length)return;const sc=/台本|脚本|セリフ|せりふ|字幕|script|transcript|subtitle|naskah|teks/i;
@@ -1384,10 +1386,13 @@ for(const f of all.filter(isMedF)){const se=AS_NOSE.test(f._d)?1:0,fm=asFmt(f.na
 const gs=[...G.values()].sort((a,b)=>a.se-b.se||(a.fm==='Video')-(b.fm==='Video')||asRank(a.fm)-asRank(b.fm)),vs=[];
 for(const g of gs){const m=vs[0],ks=new Set(m?m.f.map(x=>asKey(x.name)):[]),same=g.f.filter(x=>ks.has(asKey(x.name))).length;
 if(m&&(g.se!==m.se||g.sub||same*2>=g.f.length))vs.push(g);else if(m)m.f.push(...g.f);else vs.push(g)}
-const rest=all.filter(x=>!isMedF(x)),im=rest.filter(x=>x.mimeType.startsWith('image/')),mk=g=>{const ds=new Set(g.f.map(x=>x._d)),seen=new Set(),fs=[];
-// folder berbeda berisi file bernama sama dalam format yang sama (mis. disalin dua kali): sekali saja
-for(const x of g.f){const q=asKey(x.name);if(ds.size>1&&seen.has(q))continue;seen.add(q);fs.push(x)}
-const s=mkSeries(t,[...fs,...im,...rest.filter(x=>!x.mimeType.startsWith('image/')&&(ds.has(x._d)||!x._d))],cat);s.eps=asOrd(s.eps);asLyr(s.eps,all);return s};
+const rest=all.filter(x=>!isMedF(x)),im=rest.filter(x=>x.mimeType.startsWith('image/')),mk=g=>{const ds=new Set(g.f.map(x=>x._d)),seen=new Set(),fs=[],nm=new Map();
+// folder berbeda berisi file yang sama persis (nama & ukuran sama, mis. disalin dua kali): sekali saja. Dulu cukup namanya yang sama,
+// jadi "Disc 1/01.mp3" dan "Disc 2/01.mp3" (isi beda) dianggap salinan: seluruh trek Disc 2 hilang dari app
+for(const x of g.f){const q=asKey(x.name),z=q+'|'+(x.size||'');if(ds.size>1&&seen.has(z))continue;seen.add(z);fs.push(x);if(!nm.has(q))nm.set(q,new Set());nm.get(q).add(x._d)}
+// nama trek berulang di beberapa folder: tiap folder jadi kelompok sendiri (seperti CD di Music), supaya urutan & riwayatnya tidak tercampur
+let ssl;if([...nm.values()].some(v=>v.size>1)){const dl=[...new Set(fs.map(x=>x._d))];ssl={};fs.forEach((x,i)=>{const j=dl.indexOf(x._d)+1;fs[i]={...x,_ss:j};ssl[j]=x._d.split('/').pop()||'Bagian '+j})}
+const s=mkSeries(t,[...fs,...im,...rest.filter(x=>!x.mimeType.startsWith('image/')&&(ds.has(x._d)||!x._d))],cat,ssl);s.eps=asOrd(s.eps);asLyr(s.eps,all);return s};
 const L=vs.map(g=>({g,s:mk(g)})),s=L[0]?.s||mkSeries(t,k,cat);
 if(L.length>1)s.vers=L.map(({g,s})=>({n:(g.fm==='Video'?'Video':g.fm)+(g.se?' tanpa efek suara':''),aud:s.aud,eps:s.eps}));
 // folder yang namanya cuma kode karya: pakai nama filenya kalau isinya satu
@@ -1397,14 +1402,14 @@ return asVer(s)}
 let ASV=ld('lk2_asver',{});function asVer(s){const v=s.vers?.find(x=>x.n===ASV[s.id])||s.vers?.[0];if(v){s.eps=v.eps;s.aud=v.aud}return s}
 // ganti versi: riwayat dengar trek bernama sama ikut pindah (dulu progres, kartu Lanjutkan, dan tanda selesai hilang begitu versinya diganti),
 // yang lebih baru menang supaya bolak-balik versi tidak memundurkan posisi
-function asProg(old,neu){let ch=0;for(const e of neu){const k=asKey(e.name);let b=null;for(const o of old)if(o!==e&&o.id!==e.id&&prog[o.id]&&asKey(o.name)===k&&(!b||(prog[o.id].at||0)>(prog[b.id].at||0)))b=o;
+function asProg(old,neu){let ch=0;for(const e of neu){const k=asK(e);let b=null;for(const o of old)if(o!==e&&o.id!==e.id&&prog[o.id]&&asK(o)===k&&(!b||(prog[o.id].at||0)>(prog[b.id].at||0)))b=o;
 if(b&&(prog[b.id].at||0)>(prog[e.id]?.at||0)){prog[e.id]={...prog[b.id]};ch=1}}if(ch){sv('lk2_prog',prog);syncSoon()}}
 function asSet(s,n){const old=s.vers?s.vers.flatMap(v=>v.eps):s.eps;ASV[s.id]=n;sv('lk2_asver',ASV);asVer(s);asProg(old,s.eps);saveCache()}
 // trek dari versi yang sedang tidak dipilih (mis. unduhan MP3 sesudah pindah ke WAV): [judul, trek, versi]
 const epVer=(id,L=SA)=>{for(const s of L)if(!s.eps.some(x=>x.id===id))for(const v of s.vers||[]){const e=v.eps.find(x=>x.id===id);if(e)return[s,e,v]}return[]};
 const asAll=s=>{if(!s.vers)return s.eps;const m=new Map();for(const e of[...s.eps,...s.vers.flatMap(v=>v.eps)])if(!m.has(e.id))m.set(e.id,e);return[...m.values()]};
 function asPick(s,n){const o=AS===s?AE:null,on=o&&!A.paused;asSet(s,n);
-if(o&&!s.eps.includes(o)){const e=s.eps.find(x=>x.aud&&asKey(x.name)===asKey(o.name));if(e){playA(s,e,A.currentTime||0,true);if(on)A.play().catch(()=>{})}else renderA()}
+if(o&&!s.eps.includes(o)){const e=s.eps.find(x=>x.aud&&asK(x)===asK(o));if(e){playA(s,e,A.currentTime||0,true);if(on)A.play().catch(()=>{})}else renderA()}
 if($('modal').classList.contains('on')&&curSid===s.id)redraw()}
 const asChips=s=>s.vers?.length>1?`<div class="chips2 asv" role="group" aria-label="Versi audio">${s.vers.map(v=>`<button class="chip${v.eps===s.eps||v.eps[0]?.id===s.eps[0]?.id?' on':''}" data-asv="${esc(v.n)}" aria-pressed="${v.eps[0]?.id===s.eps[0]?.id}">${esc(v.n)}</button>`).join('')}</div>`:'';
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-asv]');if(!b)return;e.stopPropagation();const s=S.find(x=>x.id===curSid);if(s)asPick(s,b.dataset.asv)});
@@ -1554,7 +1559,8 @@ if(X.length){if(segs.length<2)out.forEach(e=>e.ss=1);X.forEach((e,j)=>{e.ss=EXS;
 // gabung beberapa seri/playlist jadi satu: season tiap bagian disambung berurutan, Ekstra tetap di belakang
 function ytJoin(parts){let off=0;const seen=new Set(),eps=[],ex=[],ssl={};for(const{s:p,n:want,lab}of parts){const fresh=p.eps.filter(e=>!seen.has(e.yt));if(!fresh.length)continue;fresh.forEach(e=>seen.add(e.yt));const L=[...new Set(fresh.filter(e=>e.ss!==EXS).map(e=>e.ss??1))].sort((a,b)=>a-b);const st=Math.max(want||0,off+1)-1,map={};L.forEach((v,i)=>{map[v]=st+i+1;const l=p.ssl?.[v]||(L.length===1?lab:'');if(l)ssl[st+i+1]=l});
 for(const e of fresh)(e.ss===EXS?ex:eps).push({...e,ss:e.ss===EXS?EXS:map[e.ss??1]});if(L.length)off=st+L.length}eps.sort((a,b)=>a.ss-b.ss);ex.forEach((e,j)=>e.n=j+1);return{eps:[...eps,...ex],ssl}}
-const ssLab=(s,n)=>n===EXS?'Ekstra':(s.ssp?'Part ':'Season ')+n+(s.ssl?.[n]?' · '+s.ssl[n]:'');
+// audio (album CD, karya ASMR berfolder Disc): cukup nama foldernya ("CD 1", "Disc 2"), bukan "Season 1 · CD 1"
+const ssLab=(s,n)=>n===EXS?'Ekstra':s.aud&&s.ssl?.[n]?s.ssl[n]:(s.aud?'Bagian ':s.ssp?'Part ':'Season ')+n+(s.ssl?.[n]?' · '+s.ssl[n]:'');
 const epNext=(s,e)=>{const n=s.eps[s.eps.indexOf(e)+1];return n&&(n.ss===EXS)!==(e.ss===EXS)?null:n};
 // judul kanji: pakai judul AniList (Inggris/romaji) kalau sudah ketemu
 function ytFixTitles(L){for(const s of L){const t=AL[s.id]?.m?.t;if(t&&CJK.test(s.title))s.title=t}return L}
@@ -1910,7 +1916,7 @@ const epsIn=s=>{const c=ssCur(s);return c==null?s.eps:s.eps.filter(e=>e.ss===c)}
 function menuSet(w,open,kb){w.classList.toggle('open',open);w.querySelector('[aria-haspopup]')?.setAttribute('aria-expanded',open);if(open&&kb){const m=w.querySelectorAll('[role=menuitemradio]');([...m].find(x=>x.getAttribute('aria-checked')==='true')||m[0])?.focus({preventScroll:true})}}
 function menuKey(e){const w=[...document.querySelectorAll('.sshd.open,#cflt.open')].find(x=>x.getClientRects().length);if(!w)return false;if(e.key==='Escape'){const back=w.contains(document.activeElement);menuSet(w,false);if(back)w.querySelector('[aria-haspopup]')?.focus({preventScroll:true});return true}
 if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'||!w.contains(document.activeElement))return false;const m=[...w.querySelectorAll('[role=menuitemradio]')];if(!m.length)return false;const i=m.indexOf(document.activeElement),d=e.key==='ArrowDown'?1:-1;m[i<0?(d>0?0:m.length-1):(i+d+m.length)%m.length].focus({preventScroll:true});return true}
-function ssHead(s){const l=ssList(s);if(!l)return'';const c=ssCur(s);return`<div class="sshd"><button class="ssbtn" data-ssopen="${esc(s.id)}" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>${esc(ssLab(s,c))}</button><span class="ssct">${epsIn(s).length} episode</span><div class="ssmenu" role="menu">${l.map(n=>`<button role="menuitemradio" aria-checked="${n===c}" data-ssn="${n}" data-ssid="${esc(s.id)}" class="${n===c?'on':''}">${esc(ssLab(s,n))}<small>${s.eps.filter(e=>e.ss===n).length} ep</small></button>`).join('')}</div></div>`}
+function ssHead(s){const l=ssList(s);if(!l)return'';const c=ssCur(s);return`<div class="sshd"><button class="ssbtn" data-ssopen="${esc(s.id)}" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>${esc(ssLab(s,c))}</button><span class="ssct">${epsIn(s).length} ${s.aud?'trek':'episode'}</span><div class="ssmenu" role="menu">${l.map(n=>`<button role="menuitemradio" aria-checked="${n===c}" data-ssn="${n}" data-ssid="${esc(s.id)}" class="${n===c?'on':''}">${esc(ssLab(s,n))}<small>${s.eps.filter(e=>e.ss===n).length} ${s.aud?'trek':'ep'}</small></button>`).join('')}</div></div>`}
 document.addEventListener('click',e=>{const o=e.target.closest('[data-ssopen]');document.querySelectorAll('.sshd.open').forEach(x=>{if(!o||x!==o.parentNode)menuSet(x,false)});if(o){e.stopPropagation();menuSet(o.parentNode,!o.parentNode.classList.contains('open'),e.detail===0);return}
 const b=e.target.closest('[data-ssn]');if(!b)return;e.stopPropagation();ssSel[b.dataset.ssid]=+b.dataset.ssn;if($('modal').classList.contains('on')&&curSid===b.dataset.ssid)redraw();if($('player').classList.contains('on')&&curS?.id===b.dataset.ssid){renderPinfo();if($('ppanel').classList.contains('on'))epsPanel()}},true);
 function redraw(){const sh=$('sheet'),y=sh.scrollTop;openSeries(curSid,1);sh.scrollTop=y}
@@ -1971,7 +1977,7 @@ setTimeout(()=>{if(curSid===id&&$('modal').classList.contains('on'))awkWarm(next
 const sim=S.filter(x=>x.id!==s.id&&x.cat===s.cat).sort((a,b)=>(rates[b.id]||0)-(rates[a.id]||0)||(b.added||'').localeCompare(a.added||'')).slice(0,18);
 dtrPark();{const sh=$('sheet');if(sh.dataset.sid!==id||!sh.querySelector('.art')||!$('modal').classList.contains('on')){sh.dataset.sid=id;sh.classList.add('dfr');kbAt=Date.now();clearTimeout(dfrT);dfrT=setTimeout(()=>sh.classList.remove('dfr'),900)}sh.style.setProperty('--kbd',-((Date.now()-kbAt)/1000).toFixed(2)+'s')}
 $('sheet').innerHTML=`<div class="dtop"><button class="dbk" data-close aria-label="Kembali">${BACK}</button><span class="dtt" aria-hidden="true">${esc(s.title)}</span></div><div class="art wd${hero||s.wide||!po?'':' tall'}${isAsmr(s)?' aud':''}${isMus(s)?' mu':''}">${!hero&&!po?`<span class="ph" style="--h:${hue(s.title)}"></span>`:hero?`${imgTag(hero,'','blur')}${imgTag(heroL(hero,s.wide),'','',heroL(hero,s.wide)!==hero?hero:po)}`:s.wide?`${imgTag(sm||po,'','blur')}${imgTag(po,'','','',sm)}`:`${imgTag(sm||po,'','blur')}${imgTag(po,'','',hero||posterFb(s),sm)}`}</div>
-<div class="in${isAsmr(s)?' aud':''}"><h3>${esc(s.title)}</h3>${isAsmr(s)?'<button class="tmore" data-tmore hidden>Lihat judul lengkap</button>':''}<div class="meta">${yr?`<span>${yr}</span>`:''}${al?.sc?`<span class="alsc">★ ${(al.sc/10).toFixed(1)}</span>`:''}${s.cat?`<span class="cbadge">${esc(s.cat)}</span>`:''}${AL_FMT[al?.f]?`<span>${AL_FMT[al.f]}</span>`:''}<span>${one?(d?fmt(d):s.aud?'Audio':'Video'):(n=>n>1?n+(s.ssp?' Part · ':' Season · '):'')((ssList(s)||[]).filter(n=>n!==EXS).length)+s.eps.length+(s.aud?' Trek':' Episode')}</span>${one&&p?.done?`<span>✓ Sudah ${s.aud?'didengar':'ditonton'}</span>`:''}${s.dupOf?'<span>Salinan ganda</span>':s.dupN?`<span>${s.dupN+1} salinan di Drive</span>`:''}</div>
+<div class="in${isAsmr(s)?' aud':''}"><h3>${esc(s.title)}</h3>${isAsmr(s)?'<button class="tmore" data-tmore hidden>Lihat judul lengkap</button>':''}<div class="meta">${yr?`<span>${yr}</span>`:''}${al?.sc?`<span class="alsc">★ ${(al.sc/10).toFixed(1)}</span>`:''}${s.cat?`<span class="cbadge">${esc(s.cat)}</span>`:''}${AL_FMT[al?.f]?`<span>${AL_FMT[al.f]}</span>`:''}<span>${one?(d?fmt(d):s.aud?'Audio':'Video'):(n=>n>1?n+(s.aud?' Bagian · ':s.ssp?' Part · ':' Season · '):'')((ssList(s)||[]).filter(n=>n!==EXS).length)+s.eps.length+(s.aud?' Trek':' Episode')}</span>${one&&p?.done?`<span>✓ Sudah ${s.aud?'didengar':'ditonton'}</span>`:''}${s.dupOf?'<span>Salinan ganda</span>':s.dupN?`<span>${s.dupN+1} salinan di Drive</span>`:''}</div>
 ${al?.g?.length?`<div class="gch">${al.g.map(g=>`<button data-gen="${esc(g)}">${esc(gLab(g))}</button>`).join('')}</div>`:''}
 ${r>0?`<div class="rbadge"><span>${THF}</span>${r===2?'Paling kamu sukai':'Kamu suka ini'}</div>`:''}
 <button class="b wb" data-play="${esc(nx.id)}">${PLAY}${part?'Lanjut':'Putar'}</button>${s.yt?`<a class="b gb" href="https://www.youtube.com/playlist?list=${esc(s.id.slice(4))}" target="_blank" rel="noopener">Buka di YouTube</a>`:`<a class="b gb" ${dlA(nx)}>${DL}Download${one||isAsmr(s)?'':' '+esc(short(nx))}</a>`}
@@ -3031,7 +3037,7 @@ const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='
 // Versi cara baca katalog. Naikkan kalau scan() membaca folder dengan cara baru (mis. kategori Music, 27 Des), supaya daftar
 // lama di cache langsung dibaca ulang saat app dibuka. Dulu cache tetap dipakai sampai 3 jam/ada perubahan, jadi folder Music
 // masih tampil sebagai satu kartu "Tanpa kategori" walau versi barunya sudah dirilis.
-const SCANV=5;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
+const SCANV=6;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
 function saveCache(){const o={v:2,sv:SCANV,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
 function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
