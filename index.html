@@ -3472,15 +3472,15 @@ if(tg&&tg.isContentEditable||tn==='TEXTAREA'||tn==='SELECT'||(tn==='INPUT'&&tg.i
 if(k===' '||k==='k'){e.preventDefault();if(e.repeat)return;if(tn==='BUTTON')tg.blur();aToggle();return}
 if(k==='ArrowLeft'||k==='j'){e.preventDefault();$('mpb15').click();return}if(k==='ArrowRight'||k==='l'){e.preventDefault();$('mpf15').click();return}
 if(k==='n'){aNext();return}if(k==='p'){aPrev()}}
-function aToggle(){if(!AE)return;if(A.paused){if(aBk){const p=aBk===AE.id&&prog[AE.id];aBk='';if(p&&!p.done&&Math.abs(p.t-A.currentTime)>2)A.currentTime=p.t}if(slFade){clearInterval(slFade);slFade=0;A.volume=1}A.play().catch(()=>{})}else A.pause()}
+function aToggle(){if(!AE)return;aUsr();if(A.paused){if(aBk){const p=aBk===AE.id&&prog[AE.id];aBk='';if(p&&!p.done&&Math.abs(p.t-A.currentTime)>2)A.currentTime=p.t}if(slFade){clearInterval(slFade);slFade=0;A.volume=1}A.play().catch(()=>{})}else A.pause()}
 function mpOpen(){if($('mp').classList.contains('on'))return;$('mp').classList.add('on');$('mp').setAttribute('aria-hidden','false');navPush({t:'mp'});$('mpin').scrollTop=0;mvOn()}
 function mpHide(){$('mp').classList.remove('on');$('mp').setAttribute('aria-hidden','true');$('mpsh').classList.remove('on');mvOn()}
 function mpDown(){if(topNav()?.t==='mp')history.back();else mpHide()}
-function stopA(){saveA(1);syncPush();A.pause();A.removeAttribute('src');A.load();AE=AS=null;clearSleep();document.body.classList.remove('hasmini');if($('mp').classList.contains('on'))mpDown();try{navigator.mediaSession.metadata=null}catch(e){}renderHome()}
+function stopA(){aUsr();saveA(1);syncPush();A.pause();A.removeAttribute('src');A.load();AE=AS=null;clearSleep();document.body.classList.remove('hasmini');if($('mp').classList.contains('on'))mpDown();try{navigator.mediaSession.metadata=null}catch(e){}renderHome()}
 // timer tidur
 function clearSleep(){dimOn(false);clearTimeout(slDimT);slDimT=0;clearInterval(slT);slT=0;slEnd=0;slEOT=false;if(slFade){clearInterval(slFade);slFade=0;A.volume=1}slLabel()}
 function slLabel(){const on=slEnd||slEOT;$('mpsleep').classList.toggle('on',!!on);const t=slEOT?'Akhir trek':slEnd?Math.max(1,Math.ceil((slEnd-Date.now())/60000))+' mnt':'Timer';$('mpsl').textContent=t;$('mpsleep').setAttribute('aria-label',on?'Timer tidur '+t:'Timer tidur')}
-function fadeStop(){if(slFade)return;let v=1;slFade=setInterval(()=>{v-=.01;if(v<=0){clearInterval(slFade);slFade=0;A.pause();A.volume=1;saveA(1);slDone();toast('Timer tidur selesai')}else A.volume=v},400)}
+function fadeStop(){if(slFade)return;let v=1;slFade=setInterval(()=>{v-=.01;if(v<=0){clearInterval(slFade);slFade=0;aUsr();A.pause();A.volume=1;saveA(1);slDone();toast('Timer tidur selesai')}else A.volume=v},400)}
 // Timer selesai saat layar sedang digelapkan: layar tetap gelap (tidak tiba-tiba terang saat tidur), tulisannya bilang selesai
 let slDim=ld('lk2_sldim',false);function dimOn(on,done){const d=$('mpdim');d.classList.toggle('on',on);d.firstElementChild.textContent=on&&done?'Timer tidur selesai \u00b7 ketuk untuk kembali':'Timer tidur jalan \u00b7 ketuk untuk kembali'}
 function slDone(){const on=$('mpdim').classList.contains('on');clearSleep();if(on)dimOn(true,1)}
@@ -3505,10 +3505,17 @@ A.addEventListener('play',()=>{if(!slEnd&&!slEOT&&!slDimT&&$('mpdim').classList.
 A.addEventListener('ended',()=>{saveA(1);if(slEOT){slDone();toast('Timer tidur selesai');return}if(aRep===2){A.currentTime=0;A.play().catch(()=>{});return}aNext(true)});
 A.addEventListener('loadedmetadata',()=>{if(A._at!=null){if(A._at>0&&Math.abs(A.currentTime-A._at)>1)A.currentTime=A._at;A._at=null}});
 A.addEventListener('error',()=>{if(!A.getAttribute('src'))return;if(AE?.vid&&!isMus(AS)&&Date.now()-aPl<30000&&mvVis()&&navigator.onLine!==false){aFull();return}toast('File audio ini nggak bisa diputar')});
+// Video ASMR/Music berhenti saat aplikasi ditutup ke latar (Iyos 31 Des): Chrome Android menjeda sendiri file yang berisi video begitu halamannya
+// tersembunyi, walau hanya suaranya yang dipakai. Jeda dari mesin itu selalu tepat sesudah halaman tersembunyi atau sesudah trek baru dimuat di
+// latar; hanya yang seperti itu yang dilanjutkan. Jeda dari tombol, timer tidur, atau telepon masuk tetap dihormati.
+let aHidAt=0,aMetaAt=0,aUsrAt=0,aLagi=0;const aUsr=()=>{aUsrAt=Date.now()};
+const aBgOk=(o,n)=>o.hid&&o.vid&&!o.end&&n-o.usr>1200&&o.x<4&&(n-o.hidAt<3000||n-o.metaAt<3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){aHidAt=Date.now();aLagi=0}});A.addEventListener('loadedmetadata',()=>{aMetaAt=Date.now();aLagi=0});
+A.addEventListener('pause',()=>{const e=AE;if(!e||!aBgOk({hid:document.hidden,vid:e.vid||e.vq,end:A.ended,usr:aUsrAt,x:aLagi,hidAt:aHidAt,metaAt:aMetaAt},Date.now()))return;aLagi++;setTimeout(()=>{if(AE===e&&A.paused&&document.hidden&&Date.now()-aUsrAt>1200)A.play().catch(()=>{})},150)});
 // Satu suara saja: ASMR dan video tidak boleh berbunyi bersamaan. Yang mulai main menjeda yang lain, lewat jalur mana pun
 // (pemutar video, pemutar mini, klip bersuara, YouTube, tombol layar kunci/earphone). Dulu hanya play() yang menjeda ASMR.
 function soloA(){if(!V.paused)V.pause();try{if(ytOn()&&!mPaused())YP.pauseVideo()}catch(x){}document.querySelectorAll('#clip video').forEach(v=>{if(!v.paused&&!v.muted){v.pause();v.closest('.cl')?.classList.add('paused')}})}
-function soloV(){if(AE&&!A.paused)A.pause()}
+function soloV(){if(AE&&!A.paused){aUsrAt=Date.now();A.pause()}}
 document.addEventListener('play',e=>{const t=e.target;if(t===A)soloA();else if(t instanceof HTMLVideoElement&&!t.muted)soloV()},true);
 document.addEventListener('volumechange',e=>{const t=e.target;if(t instanceof HTMLVideoElement&&!t.paused&&!t.muted)soloV()},true);
 // ASMR macet: tombol menunjukkan main dan data sudah ada, tapi waktunya tidak bergerak 6 detik -> jeda lalu putar lagi
@@ -3524,7 +3531,7 @@ function msRestore(){const ms=navigator.mediaSession;if(!ms)return;try{if(AE){se
 function msState(){if(!msVid())return;try{navigator.mediaSession.playbackState=mPaused()?'paused':'playing'}catch(x){}}
 if(navigator.mediaSession){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
 const vPlay=()=>{if(ytOn())YP.playVideo();else V.play().catch(()=>{})},vPause=()=>{if(ytOn())YP.pauseVideo();else V.pause()};
-h('play',()=>msVid()?vPlay():A.play().catch(()=>{}));h('pause',()=>msVid()?vPause():A.pause());
+h('play',()=>msVid()?vPlay():A.play().catch(()=>{}));h('pause',()=>{if(msVid())return vPause();aUsr();A.pause()});
 h('nexttrack',()=>{if(!msVid())return aNext();const nx=epNext(curS,curE);if(nx){saveProg(1);play(nx.id)}});
 h('previoustrack',()=>{if(!msVid())return aPrev();const i=curS.eps.indexOf(curE),pv=i>0&&curS.eps[i-1];if(mT()>5||!pv||(pv.ss===EXS)!==(curE.ss===EXS))mSeek(0);else{saveProg(1);play(pv.id)}});
 h('seekbackward',d=>{if(msVid())return mSeek(mT()-(d?.seekOffset||10));A.currentTime=Math.max(0,A.currentTime-(d?.seekOffset||15))});
@@ -4329,7 +4336,7 @@ A.addEventListener('pause',()=>{if(!auMed){au(false);return}auSend();clearTimeou
 A.addEventListener('ended',()=>{if(!auMed)au(false)});
 if(auMed){['seeked','durationchange','ratechange'].forEach(ev=>A.addEventListener(ev,()=>{if(AE)auSend()}));A.addEventListener('emptied',()=>{if(!AE){clearTimeout(auP);auSentK=null;au(false)}})}
 // tombol di notifikasi / layar kunci / earphone (dari aplikasi)
-window.natAu=c=>{if(!AE)return;if(c==='play')A.play().catch(()=>{});else if(c==='pause')A.pause();else if(c==='next')aNext();else if(c==='prev')aPrev();else if(String(c).startsWith('seek:')){const t=+String(c).slice(5);if(isFinite(t))A.currentTime=t}}}
+window.natAu=c=>{if(!AE)return;if(c==='play')A.play().catch(()=>{});else if(c==='pause'){aUsr();A.pause()}else if(c==='next')aNext();else if(c==='prev')aPrev();else if(String(c).startsWith('seek:')){const t=+String(c).slice(5);if(isFinite(t))A.currentTime=t}}}
 function natDlHtml(){return natOn()?`${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh sendiri, dihapus sesudah ditonton',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}`:''}
 function natPrefsHtml(){return natOn()?`${natTgCan()?pgTg('pgtgnat',PI.gauge,'Mesin Telegram asli',natTgTxt(),natTgOn):''}${(NATV?.code||0)>=NV_MIN?pgTg('pgnv',PI.gauge,'Pemutar ExoPlayer','Gambar & suara video lewat ExoPlayer (tampilan pemutar tetap). Mati: pemutar web',nvOn):''}${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
 ${natTgCan()&&(NATV?.code||0)>=18?`<div class="pr pri">${PI.gauge}<span class="tx"><b>Cache video</b><small id="natcsz" aria-live="polite">Bagian video yang sudah diambil disimpan di HP (maks 3 GB), jadi mundur & tonton ulang tak menunggu</small></span><button class="b pgout" id="natcclr">Kosongkan</button></div>`:''}

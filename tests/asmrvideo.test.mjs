@@ -47,3 +47,11 @@ test('teks Indonesia ASMR ditampilkan luwes, bukan baku; teks asli tidak disentu
   assert.equal(f('Begitu hujan turun, dia pulang.'), 'Gitu hujan turun, dia pulang.'.replace('Gitu', f('Begitu')));
   assert.match(src, /if\(e\.lri&&!ori&&!isMus\(s\)&&subSt\.lang!=='formal'\)p\.l\.forEach\(z=>\{z\.x=casualTxt\(casualW\(z\.x\)\)\}\)/);
 });
+test('suara video ASMR lanjut di latar kalau yang menjeda mesin Chrome, bukan pengguna', () => {
+  const f = new Function(pick('aBgOk') + '\nreturn aBgOk')(), b = { hid: true, vid: 1, end: false, usr: 0, x: 0, hidAt: 1e6, metaAt: 0 };
+  assert.ok(f(b, 1e6 + 300), 'baru ditutup');
+  assert.ok(f({ ...b, hidAt: 1, metaAt: 1e6 }, 1e6 + 500), 'trek berikutnya di latar');
+  assert.ok(!f({ ...b, usr: 1e6 + 200 }, 1e6 + 300), 'dijeda pengguna');
+  assert.ok(!f(b, 1e6 + 60000), 'telepon masuk / aplikasi lain');
+  assert.ok(!f({ ...b, hid: false }, 1e6 + 300)); assert.ok(!f({ ...b, vid: 0 }, 1e6 + 300)); assert.ok(!f({ ...b, end: true }, 1e6 + 300)); assert.ok(!f({ ...b, x: 4 }, 1e6 + 300));
+});
