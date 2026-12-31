@@ -568,13 +568,13 @@ html.nat :is(.rail>.card,.grid>.card,.eps>li){content-visibility:visible!importa
 .acg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.act{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:112px;padding:15px;border-radius:16px;background:var(--card);text-align:left}.act svg{margin-bottom:auto;color:var(--ink)}.act b{font-size:15.5px;line-height:1.25;margin-top:12px}.act small{font-size:12.5px;color:var(--mute)}
 .acs{padding:16px;border-radius:16px;background:var(--card);margin-bottom:10px}.acsh{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}.acsh i{flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%;background:#8a8a8a}.acsh i.ok{background:#3ac47d}.acsh i.bad{background:#ffb020}.acsh b{display:block;font-size:16px}.acsh small{display:block;margin-top:2px;font-size:13.5px;color:var(--mute)}
 .ac2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.acin{width:100%;height:46px;margin:0 0 12px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
-.acf{margin:0 0 10px}.acf summary{margin:0;cursor:pointer;list-style:none;border-radius:14px}.acf summary::-webkit-details-marker{display:none}.acf .pc{transition:transform .2s}.acf[open] .pc{transform:rotate(90deg)}.acfb{padding:14px 4px 6px}.acout{margin-top:22px;border-radius:14px;color:#ff6b5e}
+details.acf{margin:0 0 10px}.acf summary{margin:0;cursor:pointer;list-style:none;border-radius:14px}.acf summary::-webkit-details-marker{display:none}.acf .pc{transition:transform .2s}.acf[open] .pc{transform:rotate(90deg)}.acfb{padding:14px 4px 6px}.acout{margin-top:22px;border-radius:14px;color:#ff6b5e}
 /* ---------- gerak halaman Jadwal, Rekap, Akun, sorotan, dan bilah menu ----------
    Hanya transform/opacity (dikerjakan GPU), dan semuanya berhenti sendiri: tidak ada gerakan tanpa henti yang memakan baterai. */
 @keyframes barUp{from{transform:scaleY(0)}}@keyframes barGo{from{transform:scaleX(0)}}@keyframes popIn{from{opacity:0;transform:scale(.86)}}@keyframes kbZoom{from{transform:scale(1)}to{transform:scale(1.09)}}@keyframes slideIn{from{opacity:0;transform:translateX(22px)}}@keyframes bellR{0%,100%{transform:none}20%{transform:rotate(14deg)}45%{transform:rotate(-11deg)}70%{transform:rotate(6deg)}}
 @media (prefers-reduced-motion:no-preference){
 .rkhero,.jdn,.acp{animation:popIn .5s cubic-bezier(.16,1,.3,1) both}.rkhero img{animation:kbZoom 14s ease-out both}.jdn .ps{animation:slideIn .55s .1s cubic-bezier(.16,1,.3,1) both}.jdnx .cd{animation:popIn .45s .35s cubic-bezier(.34,1.6,.5,1) both}
-.rk3 div,.act,.jdd button,.rkt li,.rkg,.jdl li,.acs,.acct>.pr,.acf{animation:upIn .45s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--n,0)*45ms)}
+.rk3 div,.act,.jdd button,.rkt li,.rkg,.jdl li,.acs,.acct>.pr,details.acf{animation:upIn .45s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--n,0)*45ms)}
 .act:active svg{animation:bellR .5s ease-out}
 :is(.rk3 div,.act,.jdd button,.rkt li,.rkg,.jdl li):nth-child(2){--n:1}:is(.rk3 div,.act,.jdd button,.rkt li,.rkg,.jdl li):nth-child(3){--n:2}:is(.act,.jdd button,.rkt li,.rkg,.jdl li):nth-child(4){--n:3}:is(.jdd button,.rkt li,.rkg,.jdl li):nth-child(5){--n:4}:is(.jdd button,.jdl li):nth-child(6){--n:5}:is(.jdd button,.jdl li):nth-child(n+7){--n:6}
 .rkw i,.sb i{transform-origin:bottom;animation:barUp .7s cubic-bezier(.16,1,.3,1) both}.rkb i{transform-origin:left;animation:barGo .8s .15s cubic-bezier(.16,1,.3,1) both}:is(.rkw div,.sb):nth-child(2) i{animation-delay:50ms}:is(.rkw div,.sb):nth-child(3) i{animation-delay:.1s}:is(.rkw div,.sb):nth-child(4) i{animation-delay:.15s}:is(.rkw div,.sb):nth-child(5) i{animation-delay:.2s}:is(.rkw div,.sb):nth-child(6) i{animation-delay:.25s}:is(.rkw div,.sb):nth-child(7) i{animation-delay:.3s}
@@ -601,7 +601,7 @@ html.nat :is(.rail>.card,.grid>.card,.eps>li){content-visibility:visible!importa
 .cdiv{flex:none;width:1px;height:22px;background:var(--line)}
 .cmenu{position:absolute;left:0;top:40px;z-index:30;min-width:190px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.28);display:none}.cflt.open .cmenu{display:block}
 .cmenu button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:0;border-radius:10px;background:none;color:var(--fg);font-weight:500;font-size:14px;line-height:1.2;font-family:inherit;text-align:left}.cmenu button.on{font-weight:700}.cmenu button.on::after{content:'✓';color:var(--acc)}
-.snack{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(84px + var(--sb));z-index:70;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 16px;border-radius:12px;background:#222a2c;color:#fff;font-size:14px;box-shadow:0 10px 30px #0008;opacity:0;pointer-events:none;transition:.2s;width:max-content;max-width:calc(100% - 24px);white-space:normal;line-height:1.35}.snack.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}body.hasmini .snack{bottom:calc(132px + var(--sb))}.snack button{min-height:32px;padding:0 12px;border-radius:8px;color:var(--acc);font-weight:700;white-space:nowrap;flex:none}
+.snack{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(84px + var(--sb));z-index:70;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 16px;border-radius:12px;background:#222a2c;color:#fff;font-size:14px;box-shadow:0 10px 30px #0008;opacity:0;pointer-events:none;transition:.2s;width:max-content;max-width:calc(100% - 24px);white-space:normal;line-height:1.35}.snack.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}body.hasmini .snack{bottom:calc(158px + var(--sb))}.snack button{min-height:32px;padding:0 12px;border-radius:8px;color:var(--acc);font-weight:700;white-space:nowrap;flex:none}
 .upd{position:fixed;left:50%;top:calc(64px + var(--st));transform:translate(-50%,-20px);z-index:75;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:#fff;color:#111;font-size:14px;font-weight:600;box-shadow:0 10px 30px #0006;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}.upd.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.upd button{min-height:32px;padding:0 14px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700}
 .ccard.lp .cc{transform:scale(.96);transition:transform .15s}
 .lseg{display:flex;gap:6px;margin:10px 0 12px}.lseg button{min-height:28px;padding:0 12px;border-radius:14px;border:1px solid #ffffff38;background:#ffffff12;font-weight:600;font-size:12.5px;color:#ddd;display:flex;align-items:center;gap:5px}.lseg button i{font-style:normal;font-size:11px;opacity:.7}.lseg button.on{background:#fff;color:#000;border-color:#fff}
@@ -615,12 +615,16 @@ html.light .lseg button{background:#fff;border-color:#00000024;color:var(--ink)}
 .mpq button.cur .t b,.mpq button.cur .n{color:#1ed760}.mpq .eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.mpq .eq i{width:3px;background:#1ed760;animation:eq .9s ease-in-out infinite}.mpq .eq i:nth-child(2){animation-delay:-.3s}.mpq .eq i:nth-child(3){animation-delay:-.6s}.mp.paused .mpq .eq i{animation-play-state:paused}
 @keyframes eq{0%,100%{height:3px}50%{height:14px}}
 .mpsh{position:absolute;inset:0;z-index:3;background:#000a;display:none;align-items:flex-end}.mpsh.on{display:flex}.mpsh .in{width:100%;max-width:560px;margin:0 auto;background:#282828;border-radius:16px 16px 0 0;padding:10px 8px calc(14px + var(--sb))}.mpsh h4{margin:6px 14px 6px;font-size:16px}.mpsh button{display:flex;width:100%;min-height:50px;padding:0 14px;align-items:center;justify-content:space-between;border-radius:8px;font-size:15px}.mpsh button.on{color:#1ed760}
-.mini{position:fixed;left:10px;right:10px;bottom:calc(64px + var(--sb));z-index:44;max-width:560px;margin:0 auto;display:none;align-items:center;gap:2px;padding:4px 2px 4px 4px;border-radius:9px;background:rgb(var(--mc,90 60 120));background:color-mix(in srgb,rgb(var(--mc,90 60 120)) 62%,#111);color:#fff;box-shadow:0 8px 24px #0008;overflow:hidden}
-body.hasmini .mini{display:flex}body.hasmini{padding-bottom:calc(128px + var(--sb))}body.hasmini .sheet{padding-bottom:calc(124px + var(--sb))}body.hasmini .toast{bottom:calc(124px + var(--sb))}
-.mini .miniopen{flex:1;display:flex;align-items:center;gap:10px;min-width:0;min-height:0;text-align:left;padding:0}.mini .mart{width:36px;height:36px;border-radius:6px;overflow:hidden;flex:none;background:linear-gradient(135deg,#6b3fa0,#2a1840);display:grid;place-items:center}.mini .mart img{width:100%;height:100%;object-fit:cover}.mini .mart svg{width:22px;height:22px;fill:#ffffffb0}
-.mini .mtx{min-width:0;line-height:1.25}.mini .mtx b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .mtx small{display:block;font-size:12px;color:#ffffffd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini>button:not(.miniopen){width:36px;height:36px;min-height:0;flex:none;display:grid;place-items:center}.mini>button svg{width:26px;height:26px;fill:#fff}.mini #minix svg{width:20px;height:20px;fill:#ffffffb3}
-.mprog{position:absolute;left:8px;right:8px;bottom:0;height:2px;background:#ffffff33;border-radius:1px}.mprog i{display:block;height:100%;width:0;background:#fff;border-radius:1px}
+/* pemutar mini (Iyos 31 Des: "terlalu panjang kurang lebar dikit dan terlalu kaku"): lebih pendek & lebih tinggi, sudut membulat senada menu bawah,
+   berjarak dari menu, dan kemajuan lagu jadi cincin di tombol putar (dulu garis di tepi bawah) */
+.mini{position:fixed;left:0;right:0;bottom:calc(76px + var(--sb));z-index:44;width:min(calc(100% - 48px),360px);margin:0 auto;display:none;align-items:center;gap:4px;padding:8px 8px 8px 9px;border-radius:24px;background:rgb(var(--mc,90 60 120));background:linear-gradient(120deg,color-mix(in srgb,rgb(var(--mc,90 60 120)) 78%,#15121a),color-mix(in srgb,rgb(var(--mc,90 60 120)) 40%,#15121a));border:1px solid #ffffff24;color:#fff;box-shadow:0 14px 34px -8px #000b;transition:scale .25s cubic-bezier(.3,1.5,.5,1)}
+.mini:has(.miniopen:active){scale:.97}@media (prefers-reduced-motion:no-preference){.mini{animation:miniIn .5s cubic-bezier(.2,1.25,.35,1)}}@keyframes miniIn{from{transform:translateY(calc(100% + 30px)) scale(.92)}}
+body.hasmini .mini{display:flex}body.hasmini{padding-bottom:calc(158px + var(--sb))}body.hasmini .sheet{padding-bottom:calc(154px + var(--sb))}body.hasmini .toast{bottom:calc(154px + var(--sb))}
+.mini .miniopen{flex:1;display:flex;align-items:center;gap:12px;min-width:0;min-height:0;text-align:left;padding:0}.mini .mart{width:50px;height:50px;border-radius:15px;overflow:hidden;flex:none;background:linear-gradient(135deg,#6b3fa0,#2a1840);display:grid;place-items:center}.mini .mart img{width:100%;height:100%;object-fit:cover}.mini .mart svg{width:26px;height:26px;fill:#ffffffb0}
+.mini .mtx{min-width:0;line-height:1.3}.mini .mtx b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .mtx small{display:block;margin-top:1px;font-size:12.5px;color:#ffffffd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini>button:not(.miniopen){width:44px;height:44px;min-height:0;border-radius:50%;flex:none;display:grid;place-items:center}.mini>button svg{width:26px;height:26px;fill:#fff}.mini #minix svg{width:20px;height:20px;fill:#ffffffb3}
+.mini #minipp::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff calc(var(--p,0)*1%),#ffffff33 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2.5px))}
+body.aload .mini #minipp::before{opacity:0}body.aload .mini #minipp::after{inset:0}.mini #minipp svg{width:22px;height:22px}.mini>#minix{width:34px!important}
 body.clipon .mini{display:none}
 .pzi{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:6;padding:8px 18px;border-radius:20px;background:#000c;color:#fff;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}.pzi.on{opacity:1}
 .tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sb));z-index:45;display:none;width:min(calc(100% - 64px),340px);padding:4px;gap:2px;border-radius:999px;background:#0b1d21f2;border:1px solid #ffffff1f;box-shadow:0 10px 30px #0009}
@@ -802,7 +806,8 @@ html.appfs .mp .mpin{--mt:max(42px,calc(env(safe-area-inset-top,0px) + 4px))}
 .mpstage{flex:1 1 0;min-height:170px;display:flex;align-items:center;justify-content:center;padding:clamp(14px,2.6vh,28px) 0;container-type:size}
 .mp .mpart{--ar:1;margin:0;width:min(100%,calc((100dvh - 470px)*var(--ar)),520px);min-width:0;aspect-ratio:var(--ar);border-radius:14px;box-shadow:0 24px 56px -14px rgb(var(--mc,60 40 80)/.9),0 8px 24px #0008;transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
 @supports(width:1cqh){.mp .mpart{width:min(100cqw,calc(100cqh*var(--ar)),560px)}}
-.mp .mpart{position:relative}.mp .mpart .mpv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}.mp .mpart.vid .mpv{opacity:1}
+.mp .mpart{position:relative}.mp .mpart .mpv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}.mp .mpart.vid .mpv{opacity:1}.mp .mpart .mpv.utuh{object-fit:contain}
+.mp .mpstage{position:relative}.mpfull{position:absolute;right:12px;bottom:12px;z-index:2;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#000000a6;color:#fff}.mpfull[hidden]{display:none}.mpfull svg{width:24px;height:24px;fill:currentColor}
 .mp.paused .mpart{transform:scale(.94)}
 .mp .mpart img.acf{object-fit:cover}
 /* Music (Iyos 27 Des: "bingkai covernya kotak aja, covernya sesuai dengan cover di dalam nya"): sampul album persegi 1:1 di kartu,
@@ -836,7 +841,7 @@ html.appfs .mp .mpin{--mt:max(42px,calc(env(safe-area-inset-top,0px) + 4px))}
 .mp .mpart{width:min(100cqw,calc(100cqh*var(--ar)))}.mp .mpti b{font-size:18px;-webkit-line-clamp:1}.mp .mpseek{margin-top:8px}.mp .mpctl{margin-top:4px}.mp .mpctl .big{width:62px;height:62px}.mp .mpbot{margin-top:8px}}
 @keyframes mpDrift{from{transform:scale(1) rotate(0)}to{transform:scale(1.16) translate(3%,-3%) rotate(5deg)}}@keyframes mpRing{from{transform:scale(1);opacity:.55}to{transform:scale(1.42);opacity:0}}
 /* bergerak hanya selama audio berputar dan pemutar terbuka; berhenti saat dijeda atau layar digelapkan timer tidur */
-@media (prefers-reduced-motion:no-preference){.mp.on .mpbi{animation:mpDrift 22s ease-in-out infinite alternate}.mp.on .mpctl .big::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--ma);animation:mpRing 2.6s ease-out infinite;pointer-events:none}.mp.paused .mpbi,.mp:has(.mpdim.on) .mpbi,.mp:has(.mpdim.on) .big::before{animation-play-state:paused}.mp.paused .mpctl .big::before{animation:none;opacity:0}.mp.on .mpart img{animation:popIn .5s cubic-bezier(.16,1,.3,1)}}
+@media (prefers-reduced-motion:no-preference){.mp.on .mpbi{animation:mpDrift 22s ease-in-out infinite alternate}.mp.on .mpctl .big::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--ma);animation:mpRing 2.6s ease-out infinite;pointer-events:none}.mp.paused .mpbi,.mp:has(.mpdim.on) .mpbi,.mp:has(.mpdim.on) .big::before{animation-play-state:paused}.mp.paused .mpctl .big::before{animation:none;opacity:0}}
 @media(min-width:900px) and (min-height:561px){.mp .mpin{max-width:600px}}
 /* ---------- pemutar Music & ASMR ala aplikasi musik (Iyos 27 Des: "Pemutaran music kayak gini", "ASMR juga sama") ----------
    Gambar besar selebar layar di bawah kepala; di bawahnya sampul kecil 1:1 + judul besar + artis, bilah waktu, baris tombol
@@ -1023,7 +1028,7 @@ html:not(.nat) .tabs button:not(.on):hover{background:#ffffff0f}
 html.light:not(.nat) .tabs{border-color:#0000001a;background:#fff}html.light:not(.nat) .tabs button:not(.on):hover{background:#0000000a}
 html.light:not(.nat) body.clipon .tabs{background:#0f0c14;border-color:#ffffff14}
 html:not(.nat) .sheet{padding-bottom:32px}html:not(.nat) body.hasmini .sheet{padding-bottom:88px}
-html:not(.nat) .mini{left:calc(var(--rl) + 16px);right:16px;bottom:16px}
+html:not(.nat) .mini{width:min(calc(100% - var(--rl) - 32px),420px);left:calc(var(--rl) + 16px);right:16px;bottom:16px}
 html:not(.nat) .toast,html:not(.nat) body.hasmini .toast{bottom:32px}
 /* cari: kotak cari tidak selebar layar, hasil berjajar */
 html:not(.nat) .sbar{max-width:720px}
@@ -1070,7 +1075,7 @@ html:not(.nat) .player .pinfo .eps{grid-template-columns:repeat(auto-fill,minmax
 <div class="mp" id="mp" aria-hidden="true"><div class="mpbg"><div class="mpbi" id="mpbi"></div></div><div class="mpin" id="mpin">
 <div class="mpmain">
 <div class="mphd"><button id="mpdown" aria-label="Kecilkan"><svg viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button><div class="mpsrc"><small id="mpfrom">Memutar dari ASMR</small><b id="mpser"></b></div><span class="mphs" aria-hidden="true"></span></div>
-<div class="mpstage"><div class="mpart" id="mpart"></div></div>
+<div class="mpstage"><div class="mpart" id="mpart"></div><button class="mpfull" id="mpfull" aria-label="Video layar penuh" hidden><svg viewBox="0 0 24 24"><path d="M4 4h7v2H6v5H4zm9 0h7v7h-2V6h-5zM4 13h2v5h5v2H4zm14 0h2v7h-7v-2h5z"/></svg></button></div>
 <div class="mpdock">
 <div class="mpti"><span class="mpth" id="mpth" aria-hidden="true"></span><div id="mptx"><b id="mptt"></b><span id="mpss"></span></div><button id="mplike" aria-label="Daftarku"></button></div>
 <input type="range" class="mpseek" id="mpseek" min="0" max="100" step="0.1" value="0" aria-label="Posisi"><div class="mptm"><span id="mpcur">0:00</span><span id="mpdur">0:00</span></div>
@@ -1079,7 +1084,7 @@ html:not(.nat) .player .pinfo .eps{grid-template-columns:repeat(auto-fill,minmax
 </div></div>
 <div class="mply" id="mply" hidden></div><div class="mpq" id="mpqq"></div><div class="mpq" id="mpq"></div><div class="mpmore" id="mpmore"></div>
 </div><div class="mpdim" id="mpdim"><span>Timer tidur jalan · ketuk untuk kembali</span></div><div class="mpsh" id="mpsh"><div class="in" id="mpshin"></div></div></div>
-<div class="mini" id="mini"><button class="miniopen" id="miniopen"><span class="vh">Buka pemutar: </span><span class="mart" id="miniart"></span><span class="mtx"><b id="minitt"></b><small id="miniss"></small></span></button><button id="minipp" aria-label="Putar/jeda"></button><button id="minix" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 12l-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z"/></svg></button><div class="mprog"><i id="minip"></i></div></div>
+<div class="mini" id="mini"><button class="miniopen" id="miniopen"><span class="vh">Buka pemutar: </span><span class="mart" id="miniart"></span><span class="mtx"><b id="minitt"></b><small id="miniss"></small></span></button><button id="minipp" aria-label="Putar/jeda"></button><button id="minix" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 12l-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z"/></svg></button></div>
 <div class="snack" id="snack"><span id="snackt" role="status" aria-live="polite"></span><button id="snackb">Urungkan</button></div><div class="upd" id="upd" role="status">Versi baru tersedia<button id="updb">Muat ulang</button></div><div class="upd" id="reauth" role="status">Sambungan Google perlu disegarkan<button id="reauthb">Lanjutkan</button></div>
 <div class="thpill" id="thpill" role="status" aria-live="polite"></div>
 <nav class="tabs" aria-label="Menu utama"><button data-v="home" class="on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M10 15.5h4"/></svg>Beranda</button>
@@ -1099,7 +1104,7 @@ html:not(.nat) .player .pinfo .eps{grid-template-columns:repeat(auto-fill,minmax
 {
 const BANNER_ROOT='1abQrK25PNfA8rK7sB21oGjqGxvFC2vQB',DEF_ROOT='1TwT4FBKzta9gRwU5lK6_EKGwILZBhvDB',DEF_CID='534432662349-etvigc5qip5efrqalb6aqbk0s41vfid8.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',SCV=3,API='https://www.googleapis.com/drive/v3/files';
-const VIDEXT=/\.(mkv|mp4|m4v|webm|mov|avi|ts)\s*$/i,AUDEXT=/\.(m4a|mp3|aac|wav|flac|ogg|oga|opus)\s*$/i,MUS_CATS=['music','musik','lagu','songs'],AUD_CATS=['asmr',...MUS_CATS],MOVIE_CATS=['movie','movies','film','films'];const isAudF=x=>x.mimeType.startsWith('audio/')||AUDEXT.test(x.name),isMedF=x=>x.mimeType.startsWith('video/')||VIDEXT.test(x.name)||isAudF(x);
+const VIDEXT=/\.(mkv|mp4|m4v|webm|mov|avi|ts)\s*$/i,AUDEXT=/\.(m4a|mp3|aac|wav|flac|ogg|oga|opus)\s*$/i,MUS_CATS=['music','musik','lagu','songs'],AUD_CATS=['asmr',...MUS_CATS],MOVIE_CATS=['movie','movies','film','films'];const isAudF=x=>AUDEXT.test(x.name)||x.mimeType.startsWith('audio/')&&!VIDEXT.test(x.name),isMedF=x=>x.mimeType.startsWith('video/')||VIDEXT.test(x.name)||isAudF(x);
 // ---------- kategori Music (Iyos 27 Des: "Tambahkan kategori Music juga") ----------
 // Folder Music/Musik/Lagu di sumber dibaca seperti ASMR (pemutar audio yang sama), dengan tampilan musik: nomor trek di depan
 // nama file dibuang, "Artis - Judul" dipisah, dan judul/artis/album dari tag file (ID3/MP4) dipakai kalau ada.
@@ -1377,7 +1382,12 @@ return eps.sort((a,b)=>{const x=p.get(a),y=p.get(b);return(a.ss||0)-(b.ss||0)||(
 function asPdf(eps,files,any){const P=files.filter(x=>/\.pdf\s*$/i.test(x.name));if(!P.length)return;const sc=/台本|脚本|セリフ|せりふ|字幕|script|transcript|subtitle|naskah|teks/i;
 for(const e of eps){if(!e.aud||e.lrc&&(!e.lri||e.lro))continue;const k=asKey(e.name),d=files.find(x=>x.id===e.id)?._d||'',up=x=>d===x._d||d.startsWith(x._d+'/');
 const p=P.find(x=>asKey(x.name.replace(/\.pdf\s*$/i,''))===k)||any&&(P.find(x=>sc.test(x.name)&&up(x))||P.find(x=>sc.test(x.name))||P.find(up)||P[0]);if(p)e.pdf=p.id}}
-function asLyr(eps,files,any=true){asLyr1(eps,files);asPdf(eps,files,any)}
+// video karya ASMR diputar di pemutar ASMR juga (Iyos 31 Des: "walaupun itu mp4 berupa video tetep pake yg itu tapi video nya bisa diputar"):
+// ditandai audio + e.vid, seperti video lagu Music, jadi antrean, timer tidur, teks, dan putar di latar sama persis dengan trek WAV/MP3
+const asVid=s=>{for(const l of[s.eps,...(s.vers||[]).map(v=>v.eps)])for(const e of l)if(!e.aud&&!e.yt){e.vid=1;e.aud=1}for(const v of s.vers||[])v.aud=1;if(s.eps.length)s.aud=1;return s};
+// subtitel bernama "judul.eng.srt" dulu cuma dikenal pemutar video: dipakai sebagai teks kalau tidak ada yang bernama persis (Indonesia didahulukan)
+function asSub(eps){for(const e of eps)if(e.vid&&!e.lrc&&e.subs?.length)e.lrc=(e.subs.find(x=>/^(?:id|ind|indo|indonesia)\b/i.test(x.label||''))||e.subs[0]).id}
+function asLyr(eps,files,any=true){asLyr1(eps,files);asSub(eps);asPdf(eps,files,any)}
 // "Judul.id.srt" = teks Indonesia yang dibuat otomatis oleh server Awanku Drive (Iyos 31 Des): didahulukan (e.lri), teks aslinya tetap bisa dipilih (e.lro).
 // Teks dari folder yang punya audio lain bernama & berformat sama (Disc 1/01.mp3 untuk Disc 2/01.mp3) bukan milik trek ini.
 const AS_ID=/\.(?:id|ind|indo|indonesia)\.(?:lrc|vtt|srt|ass|ssa)\s*$/i;
@@ -1398,7 +1408,7 @@ const rest=all.filter(x=>!isMedF(x)),im=rest.filter(x=>x.mimeType.startsWith('im
 for(const x of g.f){const q=asKey(x.name),z=q+'|'+(x.size||'');if(ds.size>1&&seen.has(z))continue;seen.add(z);fs.push(x);if(!nm.has(q))nm.set(q,new Set());nm.get(q).add(x._d)}
 // nama trek berulang di beberapa folder: tiap folder jadi kelompok sendiri (seperti CD di Music), supaya urutan & riwayatnya tidak tercampur
 let ssl;if([...nm.values()].some(v=>v.size>1)){const dl=[...new Set(fs.map(x=>x._d))];ssl={};fs.forEach((x,i)=>{const j=dl.indexOf(x._d)+1;fs[i]={...x,_ss:j};ssl[j]=x._d.split('/').pop()||'Bagian '+j})}
-const s=mkSeries(t,[...fs,...im,...rest.filter(x=>!x.mimeType.startsWith('image/')&&(ds.has(x._d)||!x._d))],cat,ssl);s.eps=asOrd(s.eps);asLyr(s.eps,all);return s};
+const s=mkSeries(t,[...fs,...im,...rest.filter(x=>!x.mimeType.startsWith('image/')&&(ds.has(x._d)||!x._d))],cat,ssl);s.eps=asOrd(s.eps);asVid(s);asLyr(s.eps,all);return s};
 const L=vs.map(g=>({g,s:mk(g)})),s=L[0]?.s||mkSeries(t,k,cat);
 if(L.length>1)s.vers=L.map(({g,s})=>({n:(g.fm==='Video'?'Video':g.fm)+(g.se?' tanpa efek suara':''),aud:s.aud,eps:s.eps}));
 // folder yang namanya cuma kode karya: pakai nama filenya kalau isinya satu
@@ -1436,7 +1446,7 @@ const one=kk.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name
 return[...one,...await Promise.all(kk.filter(isDir).map(async t=>mkSeriesF(t,await ch(t.id),cat,ch)))]}
 if(AUD_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/')),mus=isMusC(cat);
 const one=k.filter(isMedF).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name)),nm=v.name.replace(VIDEXT,'').replace(AUDEXT,'').trim(),mn=mus?musNm(nm):null;const s=mkSeries({id:v.id,name:mn?mn.t:nm,createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[])],cat);if(mn?.a)s.art=mn.a;return musTag(musFix(musLrc(s,k)))});
-if(!mus){const kd=k.map(x=>({...x,_d:''}));one.forEach(s=>asLyr(s.eps,kd,false));return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkAsmr(t,await ch(t.id),cat,ch)))]}
+if(!mus){const kd=k.map(x=>({...x,_d:''}));one.forEach(s=>asLyr(asVid(s).eps,kd,false));return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkAsmr(t,await ch(t.id),cat,ch)))]}
 // Music: subfolder berisi lagu = satu album. Subfolder tanpa lagu langsung tapi berisi folder = artis, tiap folder di dalamnya satu album
 // (nama artis dari folder induk). Album dengan folder CD1/CD2 digabung jadi satu album, CD jadi pengelompokan seperti season.
 const albF=async(t,kk)=>{const dd=kk.filter(isDir);if(!kk.some(isMedF)&&dd.length&&dd.every(x=>DISCDIR.test(x.name.trim()))){const add=[],ssl={};for(const x of dd){const v=+DISCDIR.exec(x.name.trim())[1];ssl[v]='CD '+v;for(const y of await ch(x.id))if(isMedF(y))add.push({...y,_ss:v});else if(y.mimeType.startsWith('image/')||/\.lrc\s*$/i.test(y.name))add.push(y)}return musLrc(mkSeries(t,[...kk.filter(x=>!isDir(x)),...add],cat,ssl),add)}return musLrc(mkSeries(t,kk,cat),kk)};
@@ -1470,7 +1480,7 @@ return{k:[...k.filter(x=>x.mimeType!=='application/vnd.google-apps.folder').map(
 const mkSeriesF=async(t,k,cat,ch)=>{const w=await withSeasons(k,ch);return mkSeries(t,w.k,cat,w.ssl)};
 function mkSeries(f,k,cat,ssl){const img=k.filter(x=>x.mimeType.startsWith('image/'));const pick=re=>img.find(x=>re.test(x.name));
 const cover=pick(/^(cover|poster)\b/i)||img[0],banner=null,info=k.find(x=>/^info\.txt$/i.test(x.name.trim()));
-const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({sz:+x.size||0,aud:isAudF(x)?1:0,subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),...seOf(x.name),...(x._ss!=null?{ss:x._ss}:{}),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
+const subf=k.filter(x=>SUBEXT.test(x.name));const eps=k.filter(isMedF).map(x=>({sz:+x.size||0,aud:isAudF(x)?1:0,...(isAudF(x)&&!/\.(?:mp3|wav|flac|ogg|oga|opus|aac)\s*$/i.test(x.name)?{vq:1}:{}),subs:subsFor(x,subf),id:x.id,name:x.name.replace(VIDEXT,'').replace(/\.\w{2,4}\s*$/,'').trim(),n:epNum(x.name),...seOf(x.name),...(x._ss!=null?{ss:x._ss}:{}),thumb:big(x.thumbnailLink),dur:+(x.videoMediaMetadata?.durationMillis||0)/1000,added:x.createdTime,sid:f.id})).sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
 const ssn=ssNames(eps,new Set(k.filter(x=>x._ss!=null).map(x=>x.id)));if(Object.keys(ssn.ssl).length)ssl={...ssn.ssl,...ssl};eps.sort((a,b)=>(a.ss||0)-(b.ss||0)||a.n-b.n||a.name.localeCompare(b.name,'id',{numeric:true}));
 {const z=eps.filter(e=>e.ss);if(z.length&&z.length<eps.length){const m=Math.min(...z.map(e=>e.ss));eps.forEach(e=>{if(!e.ss)e.ss=m});eps.sort((a,b)=>a.ss-b.ss||a.n-b.n)}}
 // subtitel yang namanya tidak cocok dengan video mana pun (mis. "eng.ass"): satu video → pakai untuk video itu; banyak video → cocokkan nomor episode
@@ -1718,7 +1728,7 @@ o.getContext('2d').drawImage(im,X,Y,CW,CH,0,0,o.width,o.height);return o.toDataU
 const barQ=[];let barT=0;function barRun(){barT=0;if(!barQ.length)return;if(Date.now()-scrAt<180){barT=setTimeout(barRun,200);return}barQ.shift()();if(barQ.length)barT=setTimeout(barRun,24)}
 function barFix(im){const u=im.getAttribute('src');if(!u||u.startsWith('data:')||im.dataset.bf===u)return;im.dataset.bf=u;
 if(BARC.has(u)){const v=BARC.get(u);if(v)im.src=v;return}
-barQ.push(()=>{let v='';try{v=barCrop(im)}catch(e){}if(BARC.size>300)BARC.delete(BARC.keys().next().value);BARC.set(u,v);if(v&&im.getAttribute('src')===u)im.src=v});if(!barT)barT=setTimeout(barRun,0)}
+barQ.push(()=>{let v='';try{v=barCrop(im)}catch(e){}if(BARC.size>300)BARC.delete(BARC.keys().next().value);BARC.set(u,v);if(!v)return;const n=new Image(),go=()=>{if(im.getAttribute('src')===u)im.src=v};n.src=v;n.decode?n.decode().then(go,go):go()});if(!barT)barT=setTimeout(barRun,0)}
 const imgTag=(src,alt,cls,fb,ph)=>{if(!src)return'';const u0=svSrc(src),u=cls==='acf'&&BARC.get(u0)||u0,k=[cls,IMGOK.has(u)?'ok':''].filter(Boolean).join(' '),p=ph&&ph!==src?svSrc(ph):'';return `<img src="${esc(u)}" alt="${esc(alt||'')}" loading="lazy" decoding="async" ${k?`class="${k}"`:''} ${fb&&fb!==src?`data-fb="${esc(fb)}"`:''}${p?` style="background:url('${esc(p)}') center/cover no-repeat"`:''} onload="imgOk(this)" onerror="imgErr(this)">`};
 // Gambar yang gagal dimuat disembunyikan (data-bad) supaya ikon gambar rusak bawaan browser tidak tampil di sorotan/promo
 // selagi dicoba ulang. Saat internet putus, percobaan tidak dihabiskan: gambar dimuat ulang sendiri begitu internet kembali.
@@ -2195,7 +2205,8 @@ new MutationObserver(()=>{if(lyTop!==$('modal'))return;lyName();const a=document
 const V=$('vid');let curS=null,curE=null,hideT=0,lastSave=0;
 // sk: lembar yang terbuka saat pemutar dibuka. Episode diputar dari Pengaturan > Unduhan: kembali = Pengaturan > Unduhan lagi
 // (dulu malah halaman judul episode itu, lalu tombol kembali berikutnya membuka Akun)
-function play(id,at){let[s,e]=epById(id);if(!s){const x=epVer(id,S);if(x[0]){asSet(x[0],x[2].n);[s,e]=epById(id)}}if(!s)return;tokFresh(30);if(e.aud){playA(s,e,at);return}if(natWant(e)){if($('player').classList.contains('on'))closePlayer(()=>natPlay(s,e,at));else natPlay(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on'),sk:sheetKind});$('modal').classList.remove('on');curS=s;curE=e;brSet(bright);sendTok();
+// vp: buka video ASMR di pemutar video (layar penuh). Muat ulang dari dalam pemutar video tetap di sana
+function play(id,at,vp){let[s,e]=epById(id);if(!s){const x=epVer(id,S);if(x[0]){asSet(x[0],x[2].n);[s,e]=epById(id)}}if(!s)return;tokFresh(30);if(e.aud&&!(e.vid&&(vp||curE?.id===e.id&&$('player').classList.contains('on')))){playA(s,e,at);return}if(natWant(e)){if($('player').classList.contains('on'))closePlayer(()=>natPlay(s,e,at));else natPlay(s,e,at);return}if(curView==='clip')clStop();if(!$('player').classList.contains('on'))navPush({t:'player',sheet:$('modal').classList.contains('on'),sk:sheetKind});$('modal').classList.remove('on');curS=s;curE=e;brSet(bright);sendTok();
 $('ptt').innerHTML=s.eps.length===1?esc(s.title):`${esc(epLb(e))}<small>${esc(s.title)}</small>`;$('pmsg').classList.remove('on');$('pcdn').classList.remove('on');$('player').classList.add('on');renderPrate();msVidMeta();tiltOpen();
 renderPinfo();$('player').scrollTop=0;$('pinfo').scrollTop=0;const au=false;if(AE&&!A.paused)A.pause();
 ytStop();if(e.yt){nvOff();V.pause();V.removeAttribute('src');clearSubs();MK=null;asubClear();nxCancel=false;$('pnext').disabled=!epNext(s,e);closePanel(1);ytPlay(e,at);wake();return}
@@ -3045,7 +3056,7 @@ const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='
 // Versi cara baca katalog. Naikkan kalau scan() membaca folder dengan cara baru (mis. kategori Music, 27 Des), supaya daftar
 // lama di cache langsung dibaca ulang saat app dibuka. Dulu cache tetap dipakai sampai 3 jam/ada perubahan, jadi folder Music
 // masih tampil sebagai satu kartu "Tanpa kategori" walau versi barunya sudah dirilis.
-const SCANV=6;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
+const SCANV=7;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
 function saveCache(){const o={v:2,sv:SCANV,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
 function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
@@ -3159,7 +3170,7 @@ if(!st){if(force)toast('Internet masih belum tersambung');return}clearInterval(n
 addEventListener('online',()=>{if(netE)return void setTimeout(()=>netTry(1),1000);const e=curE;if(!netOpen(e)||e.yt||V.paused||!V.currentSrc)return;const t0=V.currentTime;
 setTimeout(()=>{if(netOpen(e)&&!V.paused&&V.readyState<3&&Math.abs(V.currentTime-t0)<1)play(e.id,V.currentTime||null)},4000)});
 
-function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(x=>{if(isMus(x)&&x.eps.length){x.eps.forEach(e=>{if(!e.aud)e.vid=1;e.aud=1});x.aud=1}musTag(x)});BN=c.BN||[];CA=c.CT||[];safeApply();cSV=c.sv||0;if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
+function showCached(c){SA=c.S.filter(s=>s&&s.id&&Array.isArray(s.eps)&&!s.yt);SA.forEach(x=>{if(isMus(x)&&x.eps.length){x.eps.forEach(e=>{if(!e.aud)e.vid=1;e.aud=1});x.aud=1}else if(isAsmr(x))asVid(x);musTag(x)});BN=c.BN||[];CA=c.CT||[];safeApply();cSV=c.sv||0;if(c.v===2&&c.root===rootId()){cTok=c.ct||'';cFD=c.FD||[];cT=c.t||0;cS=c.st||0}showScr('app');renderHome();restoreNav()}
 async function boot(){if(isAwk())return bootAwk();if($('app').hidden)showScr('loading');setTimeout(ytBg,5000);
 try{const st=JSON.parse(localStorage.getItem('lk2_tok')||'null');if(st&&st.sc===SCV&&Date.now()<st.tokExp){token=st.token;tokExp=st.tokExp}}catch(e){}
 try{await ensureToken()}catch(e){const c=ld('lk2_cache',null);if(c?.S?.length&&ld('lk2_signed',0)){if($('app').hidden)showCached(c);needTap=true;$('reauth').classList.add('on');return}showScr('login');return}
@@ -3322,20 +3333,29 @@ $('mpmore').innerHTML=p.length?`<h4>Dengarkan berikutnya</h4><div class="mpmr">$
 $('mpmore').onclick=e=>{const b=e.target.closest('[data-amore]'),x=b&&S.find(v=>v.id===b.dataset.amore);if(!x)return;playA(x,nextEp(x),null,true);A.play().catch(()=>{});$('mpin').scrollTo({top:0,behavior:'smooth'})};
 // Bingkai sampul pemutar mengikuti bentuk gambarnya (sesudah pita hitam dipotong barFix, gambar dimuat ulang dan rasio ikut diperbarui),
 // dibatasi 2:3 sampai 16:9. Rasio disimpan per gambar supaya membuka ulang pemutar tidak melompat dari persegi.
-const MPAR=new Map();function mpAr(){const f=$('mpart'),im=f.querySelector('img'),k=f.dataset.k||'';if(isMus(AS)){f.style.setProperty('--ar',MV&&MV.isConnected&&MV.videoWidth?+(MV.videoWidth/MV.videoHeight).toFixed(4):1);return}f.style.setProperty('--ar',MPAR.get(k)||1);if(!im)return;
-const set=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h||f.dataset.k!==k)return;const r=Math.min(16/9,Math.max(2/3,w/h)).toFixed(4);f.style.setProperty('--ar',r);if(MPAR.size>200)MPAR.delete(MPAR.keys().next().value);MPAR.set(k,r)};
+// Sampul dulu berkedip tiap pemutar dibuka (Iyos 31 Des): animasi muncul memulai gambar dari transparan, dan bingkai mulai persegi lalu melompat
+// ke rasio gambarnya. Sekarang tanpa animasi itu, dan rasio diambil dari ingatan (juga antarbuka aplikasi) atau gambar yang sama di halaman judul.
+const MPAR=new Map(Object.entries(ld('lk2_mpar',{})||{})),mpArSet=(k,r)=>{if(MPAR.get(k)===r)return;MPAR.delete(k);if(MPAR.size>=200)MPAR.delete(MPAR.keys().next().value);MPAR.set(k,r);sv('lk2_mpar',Object.fromEntries(MPAR))};
+const arOf=im=>Math.min(16/9,Math.max(2/3,im.naturalWidth/im.naturalHeight)).toFixed(4);
+function arSeen(im){const u=im?.getAttribute('src');if(!u)return'';if(im.complete&&im.naturalWidth)return arOf(im);for(const x of document.images)if(x!==im&&x.naturalWidth&&x.getAttribute('src')===u)return arOf(x);return''}
+function mpAr(){const f=$('mpart'),im=f.querySelector('img'),k=f.dataset.p||'',vk=AE&&AE.vid?'v:'+AE.id:'';if(isMus(AS)){f.style.setProperty('--ar',MV&&MV.isConnected&&MV.videoWidth?+(MV.videoWidth/MV.videoHeight).toFixed(4):1);return}
+// video: bingkai mengikuti videonya sejak awal (16:9 kalau belum tahu), bukan sampulnya, supaya tidak melompat saat gambarnya mulai
+if(vk){if(MV&&MV.isConnected&&MV.videoWidth)mpArSet(vk,(MV.videoWidth/MV.videoHeight).toFixed(4));f.style.setProperty('--ar',MPAR.get(vk)||1.7778);return}
+f.style.setProperty('--ar',MPAR.get(k)||arSeen(im)||1);if(!im)return;
+const set=()=>{if(!im.naturalWidth||f.dataset.p!==k||!im.isConnected||AE?.vid)return;const r=arOf(im);f.style.setProperty('--ar',r);mpArSet(k,r)};
 im.addEventListener('load',set);if(im.complete)set()}
 $('mptx').onclick=()=>$('mptx').parentNode.classList.toggle('full');
 // daftar trek di pemutar diringkas (Iyos 31 Des: "jangan terlalu panjang ke bawah"): beberapa trek di sekitar yang diputar, sisanya lewat "Lihat semua"
 const TRMAX=5;let trAll='';const trWin=(n,i,all)=>{if(all||n<=TRMAX)return[0,n];const a=Math.max(0,Math.min(i-1,n-4));return[a,a+4]};
-function renderA(){if(!AE)return;const s=AS,e=AE,i=s.eps.indexOf(e),inL=list.includes(s.id);
-$('mpfrom').textContent='Memutar dari';$('mpser').textContent=s.eps.length>1&&s.title!==e.name?s.title:s.cat||'AniDrive';const ap=aPic(s,e)||'';if($('mpart').dataset.k!==e.id+ap){$('mpart').dataset.k=e.id+ap;$('mpart').innerHTML=aArt(s,e);$('mpth').innerHTML=aArt(s,e);mpAr();$('mptx').parentNode.classList.remove('full');$('mpbi').innerHTML=ap?`<img src="${esc(ap)}" alt="" onerror="this.remove()">`:''}aMore(s);lyLoad(s,e);mvOn();const tt=tTit(e),ar=tArt(s,e),mu=isMus(s);$('mptt').textContent=tt;$('mptx').title=tt;$('mpss').textContent=mu?([ar,s.eps.length>1?s.title:''].filter(Boolean).join(' · ')||s.cat||'Music')+(s.eps.length>1?` · Trek ${i+1}/${s.eps.length}`:''):s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=mu&&ar?ar:s.title===e.name||s.title===tt?(s.cat||'AniDrive'):s.title;
+const mpNow=h=>h.replace('loading="lazy" decoding="async"','decoding="sync"');
+function renderA(){if(!AE)return;const s=AS,e=AE,i=s.eps.indexOf(e),inL=list.includes(s.id);$('mpfull').hidden=!e.vid||isMus(s);
+$('mpfrom').textContent='Memutar dari';$('mpser').textContent=s.eps.length>1&&s.title!==e.name?s.title:s.cat||'AniDrive';const ap=aPic(s,e)||'';if($('mpart').dataset.k!==e.id+ap){$('mpart').dataset.k=e.id+ap;if($('mpart').dataset.p!==ap||!ap){$('mpart').dataset.p=ap;const v=MV;$('mpart').innerHTML=mpNow(aArt(s,e));if(v&&MVK===e.id)$('mpart').appendChild(v);$('mpth').innerHTML=mpNow(aArt(s,e));$('mpbi').innerHTML=ap?`<img src="${esc(ap)}" alt="" onerror="this.remove()">`:''}mpAr();$('mptx').parentNode.classList.remove('full')}aMore(s);lyLoad(s,e);mvOn();const tt=tTit(e),ar=tArt(s,e),mu=isMus(s);$('mptt').textContent=tt;$('mptx').title=tt;$('mpss').textContent=mu?([ar,s.eps.length>1?s.title:''].filter(Boolean).join(' · ')||s.cat||'Music')+(s.eps.length>1?` · Trek ${i+1}/${s.eps.length}`:''):s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=mu&&ar?ar:s.title===e.name||s.title===tt?(s.cat||'AniDrive'):s.title;
 $('mplike').innerHTML=inL?ADDED:ADD;$('mplike').classList.toggle('in',inL);$('mplike').setAttribute('aria-label',inL?'Hapus dari Daftarku':'Tambah ke Daftarku');
 $('mpshuf').classList.toggle('on',aShuf);$('mprep').classList.toggle('on',aRep>0);$('mprep').innerHTML=aRep===2?REP1:REP0;{const r=(aRate+'').replace('.',',')+'x';$('mprate').textContent=r;$('mprate').setAttribute('aria-label','Kecepatan '+r)}dlBtn();
-$('miniart').innerHTML=aArt(s,e);$('minitt').textContent=tt;
+if($('miniart').dataset.p!==ap||!ap){$('miniart').dataset.p=ap;$('miniart').innerHTML=aArt(s,e)}$('minitt').textContent=tt;
 aQRender();const tw=trWin(s.eps.length,i,trAll===s.id);$('mpq').innerHTML=s.eps.length>1?`<h4>Daftar trek</h4>`+s.eps.map((x,k)=>{if(k<tw[0]||k>=tw[1])return'';const p=prog[x.id],d=x.dur||p?.d||0;return `<button class="${x===e?'cur':''}" data-aplay="${esc(x.id)}"><span class="n">${x===e?'<span class="eq"><i></i><i></i><i></i></span>':k+1}</span><span class="t"><b>${esc(tTit(x))}</b><small>${mu&&tArt(s,x)&&tArt(s,x)!==s.art?esc(tArt(s,x))+' · ':''}${offl[x.id]?'⬇ offline · ':''}${d?fmt(d):''}${p?.done?' · ✓ selesai':p?.t>15?' · sisa '+fmt(d-p.t):''}</small></span></button>`}).join('')+(s.eps.length>TRMAX?`<button class="mpall" data-mpall aria-expanded="${trAll===s.id}">${trAll===s.id?'Tampilkan lebih sedikit':`Lihat semua ${s.eps.length} trek`}</button>`:''):'';aUi()}
-function aUi(){const d=aDur(),at=A.currentTime||0,t=d?Math.min(at,d):0,pl=!A.paused;document.body.classList.toggle('aload',!!AE&&pl&&A.readyState<3);$('mppp').innerHTML=pl?PAUSE:PLAY;$('minipp').innerHTML=pl?PAUSE:PLAY;$('mp').classList.toggle('paused',!pl);
-const sk=$('mpseek');sk.max=d||100;if(!sk._drag){sk.value=t;sk.style.setProperty('--p',(d?t/d*100:0)+'%');$('mpcur').textContent=fmt(at)}$('mpdur').textContent=d?'-'+fmt(d-t):'0:00';$('minip').style.width=(d?t/d*100:0)+'%';
+let aIc=null;function aUi(){const d=aDur(),at=A.currentTime||0,t=d?Math.min(at,d):0,pl=!A.paused;document.body.classList.toggle('aload',!!AE&&pl&&A.readyState<3);if(aIc!==pl){aIc=pl;$('mppp').innerHTML=pl?PAUSE:PLAY;$('minipp').innerHTML=pl?PAUSE:PLAY}$('mp').classList.toggle('paused',!pl);
+const sk=$('mpseek');sk.max=d||100;if(!sk._drag){sk.value=t;sk.style.setProperty('--p',(d?t/d*100:0)+'%');$('mpcur').textContent=fmt(at)}$('mpdur').textContent=d?'-'+fmt(d-t):'0:00';$('minipp').style.setProperty('--p',d?(t/d*100).toFixed(2):0);
 const i=AS?AS.eps.indexOf(AE):-1;$('mpnext').disabled=!AS||(i>=AS.eps.length-1&&!aShuf&&aRep!==1&&!aQ.length&&!(isMus(AS)&&musStep(1,1)));$('mpprev').disabled=!AS}
 // ---------- lirik lagu di pemutar Music (Iyos 27 Des: "Kerjain semua") ----------
 // Sumber: file .lrc bernama sama di sebelah lagu, kalau tidak ada lirik di tag file (ID3 USLT, Vorbis/FLAC/Opus LYRICS, MP4 ©lyr).
@@ -3384,18 +3404,19 @@ A.addEventListener('timeupdate',()=>lyTick());A.addEventListener('seeked',()=>ly
 // sambungan putus sesaat; Chrome melaporkannya sama dengan "format error") dicoba lagi sesudah 4/8 dtk, baru dilepas sesudah 3 kali.
 // Dulu satu galat saja membuat video lagu itu tak pernah tampil lagi sampai aplikasi ditutup.
 let MV=null,MVK='',mvRt=0;const MVNO=new Set(),MVER=new Map();
-const mvOk=()=>!!(AE&&AE.vid&&isMus(AS)&&!saver&&A.src&&!MVNO.has(AE.id)),mvVis=()=>!document.hidden&&$('mp').classList.contains('on');
+// e.vq: berlabel audio tapi wadahnya bisa berisi video (.m4a, atau tanpa akhiran): dicoba sekali, hasilnya diingat (Iyos 31 Des: "videonya tidak terputar dan hanya gambar doang")
+const mvOk=()=>!!(AE&&(AE.vid||AE.vq&&!isMus(AS))&&!(saver&&isMus(AS))&&A.src&&!MVNO.has(AE.id)),mvVis=()=>!document.hidden&&$('mp').classList.contains('on');
 function mvOff(){const v=MV;MV=null;MVK='';$('mpart').classList.remove('vid');if(v){try{v.pause();v.removeAttribute('src');v.load()}catch(x){}v.remove()}mpAr()}
 function mvSync(){const v=MV;if(!v)return;if(MVK!==(AE&&AE.id)||!mvOk()){mvOff();return}if(!mvVis()){if(!v.paused)v.pause();return}
 if(!v.isConnected)$('mpart').appendChild(v);if(v.playbackRate!==(A.playbackRate||1))v.playbackRate=A.playbackRate||1;
 if(v.readyState>0&&Math.abs((v.currentTime||0)-(A.currentTime||0))>.35)try{v.currentTime=A.currentTime}catch(x){}
 if(A.paused){if(!v.paused)v.pause()}else if(v.paused)v.play().catch(()=>{})}
 function mvOn(){if(!mvOk()){if(MV)mvOff();return}if(MV&&MVK===AE.id){mvSync();return}if(MV)mvOff();if(!mvVis())return;
-const k=AE.id,f=$('mpart'),v=document.createElement('video');v.className='mpv';v.muted=true;v.defaultMuted=true;v.playsInline=true;
+const k=AE.id,f=$('mpart'),v=document.createElement('video');v.className=isMus(AS)?'mpv':'mpv utuh';v.muted=true;v.defaultMuted=true;v.playsInline=true;
 v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;v.preload='auto';
-const no=gone=>{if(MV!==v)return;const n=(MVER.get(k)||0)+1;MVER.set(k,n);if(gone||n>=3){MVNO.add(k);mvOff();return}mvOff();
+const no=gone=>{if(MV!==v)return;const n=(MVER.get(k)||0)+1;MVER.set(k,n);if(gone||n>=3){MVNO.add(k);if(gone&&AE?.id===k&&AE.vq){delete AE.vq;saveCache()}mvOff();return}mvOff();
 clearTimeout(mvRt);mvRt=setTimeout(()=>{if(AE&&AE.id===k&&!MV&&!A.paused)mvOn()},4000*n)};
-v.addEventListener('loadedmetadata',()=>{if(MV!==v)return;if(!v.videoWidth||!v.videoHeight){no(1);return}MVER.delete(k);mpAr();mvSync()});
+v.addEventListener('loadedmetadata',()=>{if(MV!==v)return;if(!v.videoWidth||!v.videoHeight){no(1);return}MVER.delete(k);if(!AE.vid&&AE.id===k){AE.vid=1;$('mpfull').hidden=false;saveCache()}mpAr();mvSync()});
 v.addEventListener('playing',()=>{if(MV===v)f.classList.add('vid')});v.addEventListener('error',()=>no());
 // A.src, bukan A.currentSrc: currentSrc baru berganti sesudah tugas ini, jadi lagu video berikutnya dulu menampilkan video lagu sebelumnya
 // (atau, sesudah lagu audio, dianggap tanpa gambar dan videonya tak pernah tampil)
@@ -3404,6 +3425,15 @@ MV=v;MVK=k;v.src=A.src;f.appendChild(v);mvSync()}
 {let mvT=0;A.addEventListener('timeupdate',()=>{const n=Date.now();if(MV&&n-mvT>2000){mvT=n;mvSync()}})}
 A.addEventListener('emptied',()=>{if(MV&&MVK!==(AE&&AE.id))mvOff()});
 document.addEventListener('visibilitychange',()=>mvOn());
+// video ASMR ke pemutar video: tombol layar penuh, atau otomatis kalau formatnya tidak bisa dibunyikan di sini (mis. MKV bersuara AC3/DTS).
+// aBk: sesudah kembali, tombol putar melanjutkan dari posisi terakhir di pemutar video
+// aPl: terakhir kali memang sedang diputar (Chrome sudah menandai jeda saat galatnya sampai ke sini)
+let aPl=0;A.addEventListener('play',()=>{aPl=Date.now()});A.addEventListener('timeupdate',()=>{if(!A.paused)aPl=Date.now()});
+let aBk='',aSil={k:'',n:0};const aSilNo=new Set();
+function aFull(){const e=AE;if(!e?.vid)return;const at=A._at??A.currentTime??0;saveA(1);A.pause();aBk=e.id;play(e.id,at,1)}
+$('mpfull').onclick=aFull;A.addEventListener('seeking',()=>{aBk=''});
+// Chrome memutar video bersuara yang tak dikenalnya tanpa suara dan tanpa galat: ±3 detik main tanpa satu byte audio pun terurai
+A.addEventListener('timeupdate',()=>{const e=AE;if(!e?.vid||isMus(AS)||A.paused||!mvVis()||aSilNo.has(e.id)||A.webkitAudioDecodedByteCount!==0)return;if(aSil.k!==e.id)aSil={k:e.id,n:0};if(++aSil.n>=12){aSilNo.add(e.id);aFull()}});
 
 // durasi untuk tampilan: dari file kalau sudah terbaca, kalau belum dari riwayat/metadata Drive (0 = belum tahu)
 function aDur(){const d=A.duration;if(isFinite(d)&&d>0)return d;const p=AE&&prog[AE.id];return AE&&(p?.d||AE.dur)||0}
@@ -3433,7 +3463,7 @@ if(tg&&tg.isContentEditable||tn==='TEXTAREA'||tn==='SELECT'||(tn==='INPUT'&&tg.i
 if(k===' '||k==='k'){e.preventDefault();if(e.repeat)return;if(tn==='BUTTON')tg.blur();aToggle();return}
 if(k==='ArrowLeft'||k==='j'){e.preventDefault();$('mpb15').click();return}if(k==='ArrowRight'||k==='l'){e.preventDefault();$('mpf15').click();return}
 if(k==='n'){aNext();return}if(k==='p'){aPrev()}}
-function aToggle(){if(!AE)return;if(A.paused){if(slFade){clearInterval(slFade);slFade=0;A.volume=1}A.play().catch(()=>{})}else A.pause()}
+function aToggle(){if(!AE)return;if(A.paused){if(aBk){const p=aBk===AE.id&&prog[AE.id];aBk='';if(p&&!p.done&&Math.abs(p.t-A.currentTime)>2)A.currentTime=p.t}if(slFade){clearInterval(slFade);slFade=0;A.volume=1}A.play().catch(()=>{})}else A.pause()}
 function mpOpen(){if($('mp').classList.contains('on'))return;$('mp').classList.add('on');$('mp').setAttribute('aria-hidden','false');navPush({t:'mp'});$('mpin').scrollTop=0;mvOn()}
 function mpHide(){$('mp').classList.remove('on');$('mp').setAttribute('aria-hidden','true');$('mpsh').classList.remove('on');mvOn()}
 function mpDown(){if(topNav()?.t==='mp')history.back();else mpHide()}
@@ -3465,7 +3495,7 @@ let posT=0;A.addEventListener('timeupdate',()=>{aUi();saveA();const now=Date.now
 A.addEventListener('play',()=>{if(!slEnd&&!slEOT&&!slDimT&&$('mpdim').classList.contains('on'))dimOn(false)});
 A.addEventListener('ended',()=>{saveA(1);if(slEOT){slDone();toast('Timer tidur selesai');return}if(aRep===2){A.currentTime=0;A.play().catch(()=>{});return}aNext(true)});
 A.addEventListener('loadedmetadata',()=>{if(A._at!=null){if(A._at>0&&Math.abs(A.currentTime-A._at)>1)A.currentTime=A._at;A._at=null}});
-A.addEventListener('error',()=>{if(A.getAttribute('src'))toast('File audio ini nggak bisa diputar')});
+A.addEventListener('error',()=>{if(!A.getAttribute('src'))return;if(AE?.vid&&!isMus(AS)&&Date.now()-aPl<30000&&mvVis()&&navigator.onLine!==false){aFull();return}toast('File audio ini nggak bisa diputar')});
 // Satu suara saja: ASMR dan video tidak boleh berbunyi bersamaan. Yang mulai main menjeda yang lain, lewat jalur mana pun
 // (pemutar video, pemutar mini, klip bersuara, YouTube, tombol layar kunci/earphone). Dulu hanya play() yang menjeda ASMR.
 function soloA(){if(!V.paused)V.pause();try{if(ytOn()&&!mPaused())YP.pauseVideo()}catch(x){}document.querySelectorAll('#clip video').forEach(v=>{if(!v.paused&&!v.muted){v.pause();v.closest('.cl')?.classList.add('paused')}})}
@@ -4083,7 +4113,7 @@ function natAsk(o,on,multi){const id=++natCbN;natCbs.set(id,{on,multi});natPost(
 function natB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 // pemutar asli: file yang codec-nya sudah tercatat tidak didukung browser DAN tidak bisa lewat ExoPlayer pemutar utama (dulu catatan
 // codec saja sudah memindahkan film ke sana, padahal pemutar utama memakai ExoPlayer + FFmpeg yang sama), atau semua video kalau "Selalu pakai pemutar asli"
-function natWant(e){if(!natOn()||!e||e.yt||e.aud)return false;if(natAlways)return true;if(nvWant(e))return false;const c=CD[e.id];if(!c||c.v!==CDV)return false;const b=cdBad(c);return b.v.length+b.a.length>0}
+function natWant(e){if(!natOn()||!e||e.yt||e.aud&&!e.vid)return false;if(natAlways)return true;if(nvWant(e))return false;const c=CD[e.id];if(!c||c.v!==CDV)return false;const b=cdBad(c);return b.v.length+b.a.length>0}
 function natItem(s,e,at){return{src:location.origin+dimg(e.id)+(nvLocal(e.id)?'?mkv=1':''),title:s.eps.length===1?s.title:`${epLb(e)} · ${s.title}`,ep:e.id,at:Math.max(0,at||0),rate,subs:!!subOn,look:picLv(),hdr:!!hdrWant,files:natSubs(e),sst:{sz:subSt.sz,bg:subSt.bg,pos:subSt.pos,cl:subSt.cl},skip:natSkip(s,e)}}
 // penanda intro/rekap/outro untuk pemutar aplikasi (APK 2.5+): tanda buatanmu, data AniSkip, lalu izin menebak (g). Panjang video dicek di aplikasi
 function natSkip(s,e){const mal=alOf(s)?.mal,n=mal&&askEp(s,e),c=n?ASK[mal+':'+n]:null,im=intro[s.id];return{im:im?{s:im.s,e:im.e}:null,r:(c?.r||[]).filter(x=>x.e>x.s),g:!s.wide&&!MOVIE_CATS.includes((s.cat||'').trim().toLowerCase()),one:s.eps.length===1}}
@@ -4167,7 +4197,7 @@ function nvCrashed(txt,run){const now=Date.now(),y=new Date().getFullYear();for(
 // Sudah diunduh: alamat ?mkv=1 (tanpa tap=1) selalu lewat halaman -> service worker -> salinan di HP. Dulu tetap diminta ke mesin
 // Telegram dulu: tanpa internet menunggu ~24 dtk tiap buka, dan dengan internet kuotanya terpakai lagi.
 const nvLocal=id=>typeof offl!=='undefined'&&!!offl[id];
-function nvWant(e){return nvCan()&&!!e&&!e.yt&&!e.aud&&!nvBad.has(e.id)}
+function nvWant(e){return nvCan()&&!!e&&!e.yt&&(!e.aud||!!e.vid)&&!nvBad.has(e.id)}
 function nvFire(n){try{V.dispatchEvent(new Event(n))}catch(x){}}
 function nvNow(){if(!nvA)return 0;let t=NVS.t;if(!NVS.p&&NVS.s===3&&!NVS.seeking)t+=(performance.now()-NVS.at)/1000*NVS.rate;return NVS.d>0?Math.min(t,NVS.d):t}
 function nvHook(){if(nvHook.ok)return;nvHook.ok=1;const PM=HTMLMediaElement.prototype,PV=HTMLVideoElement.prototype,G=k=>Object.getOwnPropertyDescriptor(PM,k)||Object.getOwnPropertyDescriptor(PV,k)||{};

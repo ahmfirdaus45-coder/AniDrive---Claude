@@ -6,7 +6,7 @@ const mp = h.slice(h.indexOf('<div class="mp" id="mp"'), h.indexOf('<div class="
 
 test('pemutar ASMR: layar pertama = kepala, panggung sampul, blok kendali', () => {
   assert.match(mp, /<div class="mpmain">\n<div class="mphd">/);
-  assert.match(mp, /<div class="mpstage"><div class="mpart" id="mpart"><\/div><\/div>\n<div class="mpdock">/);
+  assert.match(mp, /<div class="mpstage"><div class="mpart" id="mpart"><\/div><button class="mpfull" id="mpfull"[\s\S]*?<\/button><\/div>\n<div class="mpdock">/);
   // antrean & "Dengarkan berikutnya" di luar layar pertama, tetap di dalam #mpin (mpqb menggulir ke offsetTop #mpq)
   assert.match(mp, /<\/div><\/div>\n<div class="mply" id="mply" hidden><\/div><div class="mpq" id="mpqq"><\/div><div class="mpq" id="mpq"><\/div><div class="mpmore" id="mpmore"><\/div>/);
 });
@@ -24,8 +24,8 @@ test('pemutar audio ala aplikasi musik: acak · sebelumnya · putar · berikutny
 test('pemutar audio: gambar besar selebar layar mengikuti bentuk gambar', () => {
   assert.match(h, /\.mp \.mpart\{--ar:1;[^}]*aspect-ratio:var\(--ar\)/);
   assert.match(h, /\.mp \.mpstage \.mpart\{display:block;width:100%;[^}]*aspect-ratio:var\(--ar\)/);
-  assert.match(h, /Math\.min\(16\/9,Math\.max\(2\/3,w\/h\)\)/);
-  assert.match(h, /\$\('mpart'\)\.innerHTML=aArt\(s,e\);\$\('mpth'\)\.innerHTML=aArt\(s,e\);mpAr\(\);/);
+  assert.match(h, /Math\.min\(16\/9,Math\.max\(2\/3,im\.naturalWidth\/im\.naturalHeight\)\)/);
+  assert.match(h, /\$\('mpart'\)\.innerHTML=mpNow\(aArt\(s,e\)\);[\s\S]{0,200}\$\('mpth'\)\.innerHTML=mpNow\(aArt\(s,e\)\);[^\n]{0,120}mpAr\(\);/);
 });
 
 test('pemutar ASMR: kepala tidak menabrak kamera/pil status di aplikasi Android', () => {
