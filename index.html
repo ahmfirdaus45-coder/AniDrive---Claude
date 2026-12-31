@@ -856,13 +856,15 @@ html.appfs .mp .mpin{--mt:max(42px,calc(env(safe-area-inset-top,0px) + 4px))}
 .mp .mpti b{font-size:22px;line-height:1.25;-webkit-line-clamp:1}.mp .mpti span{display:block;margin-top:2px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp .mpti.full span{white-space:normal}.mp .mpti button{margin:0 -8px 0 0}
 .mp .mpseek{margin-top:16px}
+/* pemutar lagu tanpa merah (Iyos 31 Des: "saya gasuka warna merah"): aksennya putih, ikon tombol utama gelap */
+.mp{--acc:#fff}.mpq .mpall{justify-content:center;margin-top:8px;min-height:44px;border-radius:12px;background:#ffffff14;color:#fff;font-size:14.5px;font-weight:650}
 .mp .mpseek::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p),#ffffff2e var(--p))}.mp .mpseek::-moz-range-track{background:linear-gradient(90deg,var(--acc) var(--p),#ffffff2e var(--p))}
 .mp .mpctl{margin-top:6px;justify-content:space-between;align-items:center}
 .mp .mpctl #mpshuf,.mp .mpctl #mprep{position:relative;width:48px;height:48px;color:#ffffffc7}.mp .mpctl #mpshuf svg,.mp .mpctl #mprep svg{width:26px;height:26px}
 .mp .mpctl #mpshuf::after,.mp .mpctl #mprep::after{content:'';position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:0}
 .mp .mpctl #mpshuf.on,.mp .mpctl #mprep.on{color:var(--acc)}.mp .mpctl #mpshuf.on::after,.mp .mpctl #mprep.on::after{opacity:1}
 .mp .mpctl #mpprev svg,.mp .mpctl #mpnext svg{width:38px;height:38px}
-.mp .mpctl .big{width:72px;height:72px;background:var(--acc);color:#fff;box-shadow:0 10px 30px color-mix(in oklab,var(--acc) 50%,transparent)}.mp .mpctl .big svg{width:36px;height:36px}
+.mp .mpctl .big{width:72px;height:72px;background:#fff;color:#111;box-shadow:0 8px 24px #0006}.mp .mpctl .big svg{width:36px;height:36px}
 @media (prefers-reduced-motion:no-preference){.mp.on .mpctl .big::before{border-color:var(--acc)}}
 .mp .mpbot{display:flex;align-items:center;justify-content:flex-start;gap:2px;margin:14px -8px 0}
 .mp .mpbot .sp{flex:1}
@@ -3254,12 +3256,14 @@ const MPAR=new Map();function mpAr(){const f=$('mpart'),im=f.querySelector('img'
 const set=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h||f.dataset.k!==k)return;const r=Math.min(16/9,Math.max(2/3,w/h)).toFixed(4);f.style.setProperty('--ar',r);if(MPAR.size>200)MPAR.delete(MPAR.keys().next().value);MPAR.set(k,r)};
 im.addEventListener('load',set);if(im.complete)set()}
 $('mptx').onclick=()=>$('mptx').parentNode.classList.toggle('full');
+// daftar trek di pemutar diringkas (Iyos 31 Des: "jangan terlalu panjang ke bawah"): beberapa trek di sekitar yang diputar, sisanya lewat "Lihat semua"
+const TRMAX=5;let trAll='';const trWin=(n,i,all)=>{if(all||n<=TRMAX)return[0,n];const a=Math.max(0,Math.min(i-1,n-4));return[a,a+4]};
 function renderA(){if(!AE)return;const s=AS,e=AE,i=s.eps.indexOf(e),inL=list.includes(s.id);
 $('mpfrom').textContent='Memutar dari';$('mpser').textContent=s.eps.length>1&&s.title!==e.name?s.title:s.cat||'AniDrive';const ap=aPic(s,e)||'';if($('mpart').dataset.k!==e.id+ap){$('mpart').dataset.k=e.id+ap;$('mpart').innerHTML=aArt(s,e);$('mpth').innerHTML=aArt(s,e);mpAr();$('mptx').parentNode.classList.remove('full');$('mpbi').innerHTML=ap?`<img src="${esc(ap)}" alt="" onerror="this.remove()">`:''}aMore(s);lyLoad(s,e);mvOn();const tt=tTit(e),ar=tArt(s,e),mu=isMus(s);$('mptt').textContent=tt;$('mptx').title=tt;$('mpss').textContent=mu?([ar,s.eps.length>1?s.title:''].filter(Boolean).join(' · ')||s.cat||'Music')+(s.eps.length>1?` · Trek ${i+1}/${s.eps.length}`:''):s.eps.length>1?`${s.title} · Trek ${i+1}/${s.eps.length}`:(s.title===e.name?(s.cat||'AniDrive'):s.title);$('miniss').textContent=mu&&ar?ar:s.title===e.name||s.title===tt?(s.cat||'AniDrive'):s.title;
 $('mplike').innerHTML=inL?ADDED:ADD;$('mplike').classList.toggle('in',inL);$('mplike').setAttribute('aria-label',inL?'Hapus dari Daftarku':'Tambah ke Daftarku');
 $('mpshuf').classList.toggle('on',aShuf);$('mprep').classList.toggle('on',aRep>0);$('mprep').innerHTML=aRep===2?REP1:REP0;{const r=(aRate+'').replace('.',',')+'x';$('mprate').textContent=r;$('mprate').setAttribute('aria-label','Kecepatan '+r)}dlBtn();
 $('miniart').innerHTML=aArt(s,e);$('minitt').textContent=tt;
-aQRender();$('mpq').innerHTML=s.eps.length>1?`<h4>Daftar trek</h4>`+s.eps.map((x,k)=>{const p=prog[x.id],d=x.dur||p?.d||0;return `<button class="${x===e?'cur':''}" data-aplay="${esc(x.id)}"><span class="n">${x===e?'<span class="eq"><i></i><i></i><i></i></span>':k+1}</span><span class="t"><b>${esc(tTit(x))}</b><small>${mu&&tArt(s,x)&&tArt(s,x)!==s.art?esc(tArt(s,x))+' · ':''}${offl[x.id]?'⬇ offline · ':''}${d?fmt(d):''}${p?.done?' · ✓ selesai':p?.t>15?' · sisa '+fmt(d-p.t):''}</small></span></button>`}).join(''):'';aUi()}
+aQRender();const tw=trWin(s.eps.length,i,trAll===s.id);$('mpq').innerHTML=s.eps.length>1?`<h4>Daftar trek</h4>`+s.eps.map((x,k)=>{if(k<tw[0]||k>=tw[1])return'';const p=prog[x.id],d=x.dur||p?.d||0;return `<button class="${x===e?'cur':''}" data-aplay="${esc(x.id)}"><span class="n">${x===e?'<span class="eq"><i></i><i></i><i></i></span>':k+1}</span><span class="t"><b>${esc(tTit(x))}</b><small>${mu&&tArt(s,x)&&tArt(s,x)!==s.art?esc(tArt(s,x))+' · ':''}${offl[x.id]?'⬇ offline · ':''}${d?fmt(d):''}${p?.done?' · ✓ selesai':p?.t>15?' · sisa '+fmt(d-p.t):''}</small></span></button>`}).join('')+(s.eps.length>TRMAX?`<button class="mpall" data-mpall aria-expanded="${trAll===s.id}">${trAll===s.id?'Tampilkan lebih sedikit':`Lihat semua ${s.eps.length} trek`}</button>`:''):'';aUi()}
 function aUi(){const d=aDur(),at=A.currentTime||0,t=d?Math.min(at,d):0,pl=!A.paused;document.body.classList.toggle('aload',!!AE&&pl&&A.readyState<3);$('mppp').innerHTML=pl?PAUSE:PLAY;$('minipp').innerHTML=pl?PAUSE:PLAY;$('mp').classList.toggle('paused',!pl);
 const sk=$('mpseek');sk.max=d||100;if(!sk._drag){sk.value=t;sk.style.setProperty('--p',(d?t/d*100:0)+'%');$('mpcur').textContent=fmt(at)}$('mpdur').textContent=d?'-'+fmt(d-t):'0:00';$('minip').style.width=(d?t/d*100:0)+'%';
 const i=AS?AS.eps.indexOf(AE):-1;$('mpnext').disabled=!AS||(i>=AS.eps.length-1&&!aShuf&&aRep!==1&&!aQ.length&&!(isMus(AS)&&musStep(1,1)));$('mpprev').disabled=!AS}
@@ -3381,7 +3385,7 @@ $('mpshuf').onclick=()=>{aShuf=!aShuf;aShufBag=[];sv('lk2_ashuf',aShuf);renderA(
 $('mprep').onclick=()=>{aRep=(aRep+1)%3;sv('lk2_arep',aRep);renderA();toast(['Ulangi mati','Ulangi semua trek','Ulangi trek ini'][aRep])};
 $('mplike').onclick=()=>{if(!AS)return;const id=AS.id,i=list.indexOf(id);i<0?list.unshift(id):list.splice(i,1);sv('lk2_list',list);listAt=Date.now();sv('lk2_listAt',listAt);syncSoon();toast(i<0?'Ditambahkan ke Daftarku':'Dihapus dari Daftarku');renderA();if(curView==='list')renderList()};
 $('mpdown').onclick=mpDown;$('miniopen').onclick=mpOpen;$('minix').onclick=stopA;$('mpqb').onclick=()=>{const q=['mpqq','mpq','mpmore'].map($).find(x=>x.innerHTML);if(q)$('mpin').scrollTo({top:q.offsetTop-60,behavior:'smooth'});else toast('Belum ada antrean')};
-$('mpq').onclick=e=>{const b=e.target.closest('[data-aplay]');if(!b)return;const[s,x]=epById(b.dataset.aplay);if(x===AE){aToggle();return}playA(s,x,null,true);A.play().catch(()=>{})};
+$('mpq').onclick=e=>{if(e.target.closest('[data-mpall]')){const op=trAll!==AS?.id;trAll=op?AS?.id||'':'';renderA();if(!op)$('mpq').scrollIntoView({block:'nearest'});return}const b=e.target.closest('[data-aplay]');if(!b)return;const[s,x]=epById(b.dataset.aplay);if(x===AE){aToggle();return}playA(s,x,null,true);A.play().catch(()=>{})};
 const sk=$('mpseek');sk.addEventListener('input',()=>{sk._drag=1;sk.style.setProperty('--p',(sk.value/(sk.max||1)*100)+'%');$('mpcur').textContent=fmt(+sk.value)});sk.addEventListener('change',()=>{A.currentTime=+sk.value;sk._drag=0;aUi()});
 let posT=0;A.addEventListener('timeupdate',()=>{aUi();saveA();const now=Date.now();if(now-posT>2000&&A.duration&&navigator.mediaSession?.setPositionState){posT=now;try{navigator.mediaSession.setPositionState({duration:A.duration,playbackRate:A.playbackRate,position:Math.min(A.currentTime,A.duration)})}catch(e){}}});
 ['waiting','playing','canplay','loadstart','emptied'].forEach(ev=>A.addEventListener(ev,aUi));

@@ -62,3 +62,9 @@ test('VTT, SRT, ASS, dan LRC jadi teks berwaktu', () => {
   assert.deepEqual(L('[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,D,,0,0,0,,{\\an8}Hai, kamu\\Nya').l, [{ t: 1, x: 'Hai, kamu ya' }]);
   assert.equal(L('[00:01.00]a\n[00:02.00]b\n[00:03.00]c').sync, true);
 });
+test('daftar trek di pemutar diringkas di sekitar trek yang diputar; aksen pemutar lagu putih', () => {
+  const w = new Function(src.match(/const TRMAX=5;let trAll='';const trWin=[^\n]*/)[0] + ';return trWin')();
+  assert.deepEqual(w(12, 0), [0, 4]); assert.deepEqual(w(12, 6), [5, 9]); assert.deepEqual(w(12, 11), [8, 12]);
+  assert.deepEqual(w(5, 2), [0, 5]); assert.deepEqual(w(12, 6, true), [0, 12]);
+  assert.match(html(), /\.mp\{--acc:#fff\}/);
+});
