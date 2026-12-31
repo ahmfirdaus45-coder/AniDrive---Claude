@@ -13,7 +13,7 @@ test('semua <script> di index.html bisa diparse (tidak ada salah ketik)', () => 
 });
 
 test('sw.js dan fungsi api/ bisa diparse', () => {
-  for (const f of ['sw.js', 'api/tmdb.js', 'api/asisten.js', 'api/admin.js', 'api/_ai.js'])
+  for (const f of ['sw.js', 'api/tmdb.js', 'api/yt.js', 'api/asisten.js', 'api/admin.js', 'api/_ai.js'])
     assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }), f);
 });
 

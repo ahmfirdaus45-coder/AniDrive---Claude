@@ -43,6 +43,23 @@ module.exports = async (req, res) => {
     return r.json();
   };
   try {
+    // k=anime: poster cadangan untuk judul YouTube yang tidak ada di AniList/MyAnimeList/Kitsu. Hanya animasi (genre 16), serial lalu film.
+    if (req.query.k === 'anime') {
+      let m = null;
+      for (const kind of ['tv', 'movie']) {
+        const s = await get('/search/' + kind, { query: q, include_adult: 'false', language: 'en-US' });
+        const b = (s.results || []).filter(r => r.poster_path && (r.genre_ids || []).includes(16))
+          .map(r => ({ ...r, title: r.title || r.name, original_title: r.original_title || r.original_name, release_date: r.release_date || r.first_air_date }))
+          .map(r => [r, score(r, q, y)]).filter(x => x[1] >= 0.6).sort((a, c) => c[1] - a[1])[0];
+        if (!b) continue;
+        const d = b[0];
+        m = { id: 'tm' + kind + d.id, t: String(d.title || '').slice(0, 120), o: String(d.original_title || '').slice(0, 120), p: IMG + 'w500' + d.poster_path, d: String(d.overview || '').slice(0, 3000), g: [], sc: Math.round((+d.vote_average || 0) * 10), y: +String(d.release_date || '').slice(0, 4) || 0 };
+        break;
+      }
+      res.setHeader('Cache-Control', 'public, s-maxage=' + (m ? 604800 : 86400));
+      res.statusCode = 200;
+      return res.end(JSON.stringify({ m }));
+    }
     let s = await get('/search/movie', { query: q, include_adult: 'true', language: 'id-ID', year: y });
     if (!(s.results || []).length && y) s = await get('/search/movie', { query: q, include_adult: 'true', language: 'id-ID' });
     const pick = (s.results || []).map(r => [r, score(r, q, y)]).filter(x => x[1] >= 0.5)
