@@ -68,3 +68,12 @@ test('daftar trek di pemutar diringkas di sekitar trek yang diputar; aksen pemut
   assert.deepEqual(w(5, 2), [0, 5]); assert.deepEqual(w(12, 6, true), [0, 12]);
   assert.match(html(), /\.mp\{--acc:#fff\}/);
 });
+test('teks Indonesia (.id.srt) didahulukan, teks asli tetap tersimpan; Disc lain tidak tertukar', async () => {
+  const s = await baca({ '01 mp3': ['01_a.mp3', '02_b.mp3', '01_a.id.srt'], '02 wav': ['01_a.wav', '02_b.wav'], '05 LRC': ['01_a.lrc', '02_b.lrc'] });
+  for (const v of s.vers) { assert.ok(v.eps[0].lri && v.eps[0].lro && v.eps[0].lro !== v.eps[0].lrc, v.n); assert.ok(v.eps[1].lrc && !v.eps[1].lri && !v.eps[1].lro, v.n); }
+  const F = [['1', '01.mp3', '/Disc 1'], ['i', '01.id.srt', '/Disc 1'], ['2', '01.mp3', '/Disc 2']].map(([id, name, _d]) => ({ id, name, _d })), E = [{ id: '1', name: '01', aud: 1 }, { id: '2', name: '01', aud: 1 }];
+  env().asLyr(E, F);
+  assert.equal(E[0].lrc, 'i'); assert.equal(E[1].lrc, undefined);
+  const p = await baca(['1 x.mp3', '1 x.id.srt', 'script.pdf']);
+  assert.ok(p.eps[0].lri && p.eps[0].pdf, 'naskah PDF jadi teks asli');
+});

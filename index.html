@@ -1363,7 +1363,7 @@ try{return D('utf-8',{fatal:true})}catch(e){return D('windows-1252')}};
 // Karya ASMR sering disusun "01 mp3/", "02 wav/", "03 SEcut/mp3/", "05 LRC/". Dulu hanya file langsung di folder judul yang dibaca, jadi
 // karya seperti itu tidak muncul. Sekarang semua subfolder (sampai 4 tingkat) dibaca: isi yang sama dalam format lain jadi pilihan versi
 // (s.vers), bukan trek ganda; folder dengan trek berbeda (mis. bonus) menyambung sebagai trek biasa.
-const asKey=n=>String(n||'').replace(/\.(?:lrc|vtt|srt|ass|ssa|txt)\s*$/i,'').replace(AUDEXT,'').replace(VIDEXT,'').normalize('NFKC').toLowerCase().replace(/[\s_\-.]+/g,'');
+const asKey=n=>String(n||'').replace(/(?:\.(?:id|ind|indo|indonesia))?\.(?:lrc|vtt|srt|ass|ssa|txt)\s*$/i,'').replace(AUDEXT,'').replace(VIDEXT,'').normalize('NFKC').toLowerCase().replace(/[\s_\-.]+/g,'');
 // kunci trek antarversi: nama + kelompok folder (Disc 1/Disc 2 bisa sama-sama punya "01")
 const asK=e=>asKey(e.name)+(e.ss?'#'+e.ss:'');
 const AS_NOSE=/(?:\bse|効果音|sound\s*effects?)\s*[-_]?\s*(?:cut|カット|無し|なし|無|off|less)|(?:\bno|without)[\s_-]*(?:se\b|sound)/i,AS_BONUS=/おまけ|特典|フリートーク|\b(?:bonus|extra|omake|free\s*talk)/i;
@@ -1375,10 +1375,16 @@ return eps.sort((a,b)=>{const x=p.get(a),y=p.get(b);return(a.ss||0)-(b.ss||0)||(
 // teks trek (.lrc/.vtt/.srt/.ass): dari folder yang sama dulu, kalau tidak ada dari folder mana pun di karya itu
 // naskah PDF (Iyos 31 Des: "1 pdf ini buat semua audio di situ"): dipakai trek yang tidak punya teks sendiri. any=false (file lepas): hanya PDF bernama sama
 function asPdf(eps,files,any){const P=files.filter(x=>/\.pdf\s*$/i.test(x.name));if(!P.length)return;const sc=/台本|脚本|セリフ|せりふ|字幕|script|transcript|subtitle|naskah|teks/i;
-for(const e of eps){if(!e.aud||e.lrc)continue;const k=asKey(e.name),d=files.find(x=>x.id===e.id)?._d||'',up=x=>d===x._d||d.startsWith(x._d+'/');
+for(const e of eps){if(!e.aud||e.lrc&&(!e.lri||e.lro))continue;const k=asKey(e.name),d=files.find(x=>x.id===e.id)?._d||'',up=x=>d===x._d||d.startsWith(x._d+'/');
 const p=P.find(x=>asKey(x.name.replace(/\.pdf\s*$/i,''))===k)||any&&(P.find(x=>sc.test(x.name)&&up(x))||P.find(x=>sc.test(x.name))||P.find(up)||P[0]);if(p)e.pdf=p.id}}
 function asLyr(eps,files,any=true){asLyr1(eps,files);asPdf(eps,files,any)}
-function asLyr1(eps,files){const L=files.filter(x=>/\.(?:lrc|vtt|srt|ass|ssa)\s*$/i.test(x.name));if(!L.length)return;for(const e of eps){const k=asKey(e.name),d=files.find(x=>x.id===e.id)?._d,c=L.filter(x=>asKey(x.name)===k);const f=c.find(x=>x._d===d)||c[0];if(f)e.lrc=f.id}}
+// "Judul.id.srt" = teks Indonesia yang dibuat otomatis oleh server Awanku Drive (Iyos 31 Des): didahulukan (e.lri), teks aslinya tetap bisa dipilih (e.lro).
+// Teks dari folder yang punya audio lain bernama & berformat sama (Disc 1/01.mp3 untuk Disc 2/01.mp3) bukan milik trek ini.
+const AS_ID=/\.(?:id|ind|indo|indonesia)\.(?:lrc|vtt|srt|ass|ssa)\s*$/i;
+function asLyr1(eps,files){const L=files.filter(x=>/\.(?:lrc|vtt|srt|ass|ssa)\s*$/i.test(x.name));if(!L.length)return;const near=(a,b)=>{a=(a||'').split('/');b=(b||'').split('/');let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i};
+for(const e of eps){const k=asKey(e.name),me=files.find(x=>x.id===e.id),d=me?._d,ot=me?new Set(files.filter(x=>x._d!==d&&isMedF(x)&&asFmt(x.name)===asFmt(me.name)&&asKey(x.name)===k&&!AS_NOSE.test(x._d)&&!AS_NOSE.test(d)).map(x=>x._d)):new Set();
+const c=L.filter(x=>asKey(x.name)===k&&!ot.has(x._d)),pick=l=>l.find(x=>x._d===d)||l.slice().sort((a,b)=>near(b._d,d)-near(a._d,d))[0];
+const n=pick(c.filter(x=>AS_ID.test(x.name))),o=pick(c.filter(x=>!AS_ID.test(x.name)));if(n||o)e.lrc=(n||o).id;if(n){e.lri=1;if(o)e.lro=o.id}}}
 async function asWalk(id,k,ch,d,out){for(const x of k)if(x.mimeType!=='application/vnd.google-apps.folder')out.push({...x,_d:d});if(d.split('/').length>4)return out;
 const kids=k.filter(x=>x.mimeType==='application/vnd.google-apps.folder').sort((a,b)=>a.name.localeCompare(b.name,'id',{numeric:true}));const r=await Promise.all(kids.map(async x=>asWalk(x.id,await ch(x.id),ch,d+'/'+x.name.trim(),[])));for(const x of r)out.push(...x);return out}
 async function mkAsmr(t,k,cat,ch){const all=await asWalk(t.id,k,ch,'',[]),G=new Map();
@@ -1399,6 +1405,8 @@ if(L.length>1)s.vers=L.map(({g,s})=>({n:(g.fm==='Video'?'Video':g.fm)+(g.se?' ta
 if(/^[RVB]J\d{6,8}$/i.test(s.title)&&s.eps.length===1&&!/^[RVB]J\d{6,8}$/i.test(s.eps[0].name))s.title=s.eps[0].name;
 return asVer(s)}
 // versi yang dipilih menggantikan daftar trek judul itu, jadi antrean, acak, dan jumlah trek ikut benar
+// teks Indonesia buatan server masih terjemahan mesin, jadi teks aslinya (atau naskah PDF) tetap bisa dibuka; pilihannya diingat
+let LYO=ld('lk2_lyasli',0);
 let ASV=ld('lk2_asver',{});function asVer(s){const v=s.vers?.find(x=>x.n===ASV[s.id])||s.vers?.[0];if(v){s.eps=v.eps;s.aud=v.aud}return s}
 // ganti versi: riwayat dengar trek bernama sama ikut pindah (dulu progres, kartu Lanjutkan, dan tanda selesai hilang begitu versinya diganti),
 // yang lebih baru menang supaya bolak-balik versi tidak memundurkan posisi
@@ -3357,16 +3365,17 @@ const at=eps.map(x=>{const nm=x.name.normalize('NFKC'),m=/^(\D*?)[\s_\-.#]*0*(\d
 K.forEach((z,j)=>{if(!z||z.length>k.length+30)return;if(hd&&hd.test(z)||k.length>1&&(z===k||z.endsWith(k)&&z.length<=k.length+8))i=j});return i});
 const i=at[eps.indexOf(e)],ok=at.filter(x=>x>=0);if(!(i>=0)||eps.length>1&&(ok.length<2||new Set(ok).size<ok.length))return null;
 const z=Math.min(l.length,...ok.filter(x=>x>i)),o=l.slice(i,z).join('\n').trim();return o.split('\n').length>2?o:null}
-async function lyLoad(s,e){const el=$('mply');if(!e||!isMus(s)&&!e.lrc&&!e.pdf){LYR.k='';el.hidden=true;el.innerHTML='';return}const k=e.id+'|'+(e.lrc||e.pdf||'')+'|'+(TAG[e.id]?.ly?1:0);if(LYR.k===k)return;LYR={k,sync:false,l:[],i:-1};el.hidden=true;el.innerHTML='';let t='';
-try{if(e.lrc){const r=await fetch(dimg(e.lrc));if(r.ok)t=txtDec(await r.arrayBuffer())}if(!t.trim()&&TAG[e.id]?.ly){const r=await caches.match('/lyr/'+encodeURIComponent(e.id));if(r)t=await r.text()}}catch(x){}
-let full=false;if(!t.trim()&&e.pdf){const note=x=>{if(LYR.k===k){el.innerHTML=`<h4>Teks</h4><p class="mpln">${x}</p>`;el.hidden=false}};note('Membaca naskah PDF…');
+async function lyLoad(s,e){const el=$('mply');if(!e||!isMus(s)&&!e.lrc&&!e.pdf){LYR.k='';el.hidden=true;el.innerHTML='';return}const two=!!(e.lri&&(e.lro||e.pdf)),ori=two&&!!LYO,F=ori?e.lro:e.lrc,k=e.id+'|'+(F||e.pdf||'')+'|'+(TAG[e.id]?.ly?1:0);if(LYR.k===k)return;
+const hd=`<h4>${isMus(s)?'Lirik':'Teks'}</h4>`+(two?`<div class="chips2" role="group" aria-label="Bahasa teks">${[['Indonesia',0],['Asli',1]].map(([n,v])=>`<button class="chip${v===+ori?' on':''}" data-lyo="${v}" aria-pressed="${v===+ori}">${n}</button>`).join('')}</div>`:'');LYR={k,sync:false,l:[],i:-1};el.hidden=true;el.innerHTML='';let t='';
+try{if(F){const r=await fetch(dimg(F));if(r.ok)t=txtDec(await r.arrayBuffer())}if(!t.trim()&&TAG[e.id]?.ly){const r=await caches.match('/lyr/'+encodeURIComponent(e.id));if(r)t=await r.text()}}catch(x){}
+let full=false;if(!t.trim()&&e.pdf){const note=x=>{if(LYR.k===k){el.innerHTML=hd+`<p class="mpln">${x}</p>`;el.hidden=false}};note('Membaca naskah PDF…');
 try{t=await pdfText(e.pdf);if(!t.trim()){note('PDF ini berupa gambar, jadi teksnya belum bisa dibaca.');return}const c=pdfCut(t,s.eps,e);full=!c&&s.eps.length>1;if(c)t=c}catch(x){note('Naskah PDF gagal dibuka. Buka lagi treknya untuk mencoba ulang.');if(LYR.k===k)LYR.k='';return}
-if(LYR.k!==k)return;LYR={k,sync:false,l:[{t:null,x:t}],i:-1};el.innerHTML=`<h4>Teks</h4>${full?'<p class="mpln">Naskah lengkap untuk semua trek</p>':''}<div class="mplb plain" id="mplb"><p>${esc(t)}</p></div>`;el.hidden=false;return}
+if(LYR.k!==k)return;LYR={k,sync:false,l:[{t:null,x:t}],i:-1};el.innerHTML=`${hd}${full?'<p class="mpln">Naskah lengkap untuk semua trek</p>':''}<div class="mplb plain" id="mplb"><p>${esc(t)}</p></div>`;el.hidden=false;return}
 if(LYR.k!==k||!t.trim())return;const p=lyParse(t);if(!p.l.length)return;LYR={k,...p,i:-1};
-el.innerHTML=`<h4>${isMus(s)?'Lirik':'Teks'}</h4><div class="mplb ${p.sync?'sync':'plain'}" id="mplb">${p.sync?p.l.map((z,i)=>`<p data-ly="${i}">${esc(z.x)||'♪'}</p>`).join(''):`<p>${esc(p.l.map(z=>z.x).join('\n'))}</p>`}</div>`;el.hidden=false;lyTick(1)}
+el.innerHTML=`${hd}<div class="mplb ${p.sync?'sync':'plain'}" id="mplb">${p.sync?p.l.map((z,i)=>`<p data-ly="${i}">${esc(z.x)||'♪'}</p>`).join(''):`<p>${esc(p.l.map(z=>z.x).join('\n'))}</p>`}</div>`;el.hidden=false;lyTick(1)}
 function lyTick(force){if(!LYR.sync||!LYR.l.length)return;const t=A.currentTime||0;let i=-1;for(let j=0;j<LYR.l.length&&LYR.l[j].t<=t+.15;j++)i=j;if(i===LYR.i&&!force)return;LYR.i=i;const b=$('mplb');if(!b)return;
 [...b.children].forEach((p,j)=>{p.classList.toggle('on',j===i);p.classList.toggle('past',j<i)});const c=b.children[Math.max(0,i)];if(c&&b.scrollHeight>b.clientHeight)b.scrollTo({top:Math.max(0,c.offsetTop-b.clientHeight/3),behavior:force?'auto':'smooth'})}
-$('mply').addEventListener('click',ev=>{const p=ev.target.closest('[data-ly]');if(!p||!LYR.sync)return;const z=LYR.l[+p.dataset.ly];if(z){A.currentTime=z.t;if(A.paused)A.play().catch(()=>{})}});
+$('mply').addEventListener('click',ev=>{const lo=ev.target.closest('[data-lyo]');if(lo){LYO=+lo.dataset.lyo;sv('lk2_lyasli',LYO);if(AS&&AE)lyLoad(AS,AE);return}const p=ev.target.closest('[data-ly]');if(!p||!LYR.sync)return;const z=LYR.l[+p.dataset.ly];if(z){A.currentTime=z.t;if(A.paused)A.play().catch(()=>{})}});
 A.addEventListener('timeupdate',()=>lyTick());A.addEventListener('seeked',()=>lyTick(1));
 // Video lagu Music (.mp4 dll; Iyos 27 Des: "Ini music nya kan video, tapi kenapa di putar nya cuman cover nya doang ga ada video nya"):
 // suara tetap dari A (tetap jalan di latar/layar mati), video bisu terpisah di gambar besar, diselaraskan ke A. Hanya saat pemutar lagu
