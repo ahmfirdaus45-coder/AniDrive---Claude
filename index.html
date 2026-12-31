@@ -1007,6 +1007,51 @@ body:has(>#player.on) .logo b::after,body:has(>#player.on) :is(.tabs button.on s
 .ringan .logo b::after,.ringan :is(.tabs button.on svg,.dots button.on::before,.card .nb,.pbar i,.mpbi,.mpctl .big::before){animation:none!important}
 .ringan .kbg{display:none}.ringan :is(.dbk,.fin .b,.aplay,.rnav){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .ringan .cl.ctr .cpo{filter:brightness(.35);transform:none}.ringan :is(.card .im,.cc .im,.ybox){box-shadow:none}
+/* ---------- desktop (layar lebar + mouse, bukan aplikasi Android) ----------
+   Menu jadi bilah di samping kiri (tidak menutupi konten), hasil cari berupa grid, pemutar memenuhi jendela tanpa memotong gambar. */
+@media (min-width:1000px) and (min-height:561px) and (hover:hover) and (pointer:fine){
+html:not(.nat){--rl:84px;--gx:clamp(28px,2.6vw,48px)}
+html:not(.nat) body.live{padding-left:var(--rl)}
+html:not(.nat) body.live :is(.modal,#clip){left:var(--rl)}
+html:not(.nat) .tabs{left:0;top:0;bottom:0;width:var(--rl);transform:none;flex-direction:column;justify-content:flex-start;gap:6px;padding:92px 8px 16px;border:0;border-right:1px solid #ffffff14;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--bg) 82%,#000)}
+html:not(.nat) .tabs button{flex:none;height:62px;justify-content:center;gap:5px;padding:0;border-radius:14px;font-size:12px}
+html:not(.nat) .tabs button svg{width:24px;height:24px}
+html:not(.nat) .tabs::before{left:8px;right:8px;top:92px;bottom:auto;width:auto;height:62px;border-radius:14px;transform:translateY(calc(var(--i,0)*(100% + 6px)))}
+html:not(.nat) .tabs button:not(.on):hover{background:#ffffff0f}
+html.light:not(.nat) .tabs{border-color:#0000001a;background:#fff}html.light:not(.nat) .tabs button:not(.on):hover{background:#0000000a}
+html.light:not(.nat) body.clipon .tabs{background:#0f0c14;border-color:#ffffff14}
+html:not(.nat) .sheet{padding-bottom:32px}html:not(.nat) body.hasmini .sheet{padding-bottom:88px}
+html:not(.nat) .mini{left:calc(var(--rl) + 16px);right:16px;bottom:16px}
+html:not(.nat) .toast,html:not(.nat) body.hasmini .toast{bottom:32px}
+/* cari: kotak cari tidak selebar layar, hasil berjajar */
+html:not(.nat) .sbar{max-width:720px}
+html:not(.nat) #search .slist{grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:10px 24px}
+/* pengaturan & akun */
+html:not(.nat) .pg{max-width:880px}
+/* pemutar */
+html:not(.nat) .player:not(.land){padding-top:0}
+html:not(.nat) .player:not(.land) .vbox{position:relative;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;box-shadow:none}
+html:not(.nat) .player:not(.land):not(.zoom) video{object-fit:contain}
+html.light:not(.nat) .player:not(.land){background:var(--bg)}
+html:not(.nat) .player .ptop{padding:16px 24px 0}html:not(.nat) .player .ptop .tt{font-size:18px}
+html:not(.nat) .player .pbot{padding:0 28px 18px}
+html:not(.nat) .player .mid .ic{width:68px;height:68px}html:not(.nat) .player .mid .ic svg{width:42px;height:42px}
+html:not(.nat) .player .mid .big{width:84px;height:84px;background:#0006;border-radius:50%}html:not(.nat) .player .mid .big svg{width:50px;height:50px}
+html:not(.nat) .player .mid{gap:clamp(40px,6vw,96px)}
+html:not(.nat) .player .pbar2{justify-content:flex-start;gap:6px;margin-top:6px}
+html:not(.nat) .player .pbar2 button{flex-direction:row;gap:9px;padding:4px 12px;font-size:14.5px}
+html:not(.nat) .player .pbar2 button:not(:disabled):hover,html:not(.nat) .player .ptop .ic:hover{background:#ffffff1f}
+html:not(.nat) .player .pbar2 span{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none}
+html:not(.nat) .player .pbar2 #ppip{margin-left:auto}
+html:not(.nat) .player .pbar2 :is(#ppip,#pfs) span{display:none}
+html:not(.nat) .player.land #pfs{display:flex}
+html:not(.nat) .player .seek input::-webkit-slider-runnable-track{height:5px;border-radius:3px}html:not(.nat) .player .seek input::-webkit-slider-thumb{width:15px;height:15px}
+html:not(.nat) .player .skipi,html:not(.nat) .player .nxc{right:28px;bottom:128px;transform:none}html:not(.nat) .player:has(.ov.hide) .skipi{bottom:32px}
+html:not(.nat) .player:not(.land) .ppanel{position:absolute;top:0;right:0;bottom:0;left:auto;width:min(420px,40%);max-height:none;border-radius:0;transform:translateX(105%);padding-bottom:20px;z-index:6}
+html:not(.nat) .player:not(.land) .ppanel.on{transform:none}
+html:not(.nat) .player .pinfo{width:100%;max-width:1240px;margin:0 auto;padding:28px 32px 48px}
+html:not(.nat) .player .pinfo .eps{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:8px 20px}
+}
 </style>
 <div class="player" id="player"><canvas id="amb2" class="amb2" width="32" height="18" aria-hidden="true"></canvas><div class="vbox" id="vbox"><canvas id="amb" class="amb" width="32" height="18" aria-hidden="true"></canvas><video id="vid" playsinline preload="metadata"></video><canvas id="vsr" class="vsr" aria-hidden="true"></canvas><div class="vcue" id="vcue"></div><div class="asub" id="asub"></div><div class="ytbox" id="ytbox"></div><div class="pdim" id="pdim"></div><div class="buf" id="buf"><div class="spn"></div><b>Menyiapkan pemutaran…</b><small id="bufs">Video mulai otomatis begitu buffer awal siap</small></div>
 <div class="msg" id="pmsg"></div><div class="cdn" id="pcdn"></div>
@@ -2355,8 +2400,8 @@ function vsFire(){vsClear();if(!$('player').classList.contains('on'))return;if(y
 // Gambar: ganti warna, HDR, dan resolusi super sambil menonton (pilihan yang sama dengan di Pengaturan)
 const picLv=()=>vivN?0:vivX?2:1;
 function picPanel(){const o=(k,on,t,d)=>`<button class="opt pic${on?' on':''}" data-pic="${k}" aria-pressed="${on}"><span>${t}<small>${d}</small></span></button>`,l=picLv();
-panel(ph('Gambar')+o('0',l===0,'Asli','Warna videonya apa adanya')+o('1',l===1,'Kuat','Warna keluar dan kontras, bawaan')+o('2',l===2,'Ekstra kuat','Paling pekat, kulit bisa agak oranye')+(ytOn()?'<p class="pnote">Efek HDR dan resolusi super tidak berlaku untuk video YouTube.</p>':`<h4 style="margin-top:18px">Tambahan</h4>`+o('h',hdrWant,'Efek HDR','Detail gelap dan terang lebih kelihatan')+o('s',srWant,'Resolusi super','Garis dan tulisan lebih tajam')+(srBadE===curE&&(hdrWant||srWant)?'<p class="pnote">Dimatikan dulu untuk episode ini karena HP-nya tersendat.</p>':'')))}
-function picApply(k){if(k==='h'){hdrWant=!hdrWant;sv('lk2_hdr',hdrWant)}else if(k==='s'){srWant=!srWant;sv('lk2_sr',srWant)}else{vivN=k==='0';vivX=k==='2';sv('lk2_vivn',vivN);sv('lk2_vivx',vivX);vivOff=null;$('player').classList.toggle('vn',vivN);brSet(bright)}if(k==='h'||k==='s'){srBadE=null;srSync()}}
+panel(ph('Gambar')+o('0',l===0,'Asli','Warna videonya apa adanya')+o('1',l===1,'Kuat','Warna keluar dan kontras, bawaan')+o('2',l===2,'Ekstra kuat','Paling pekat, kulit bisa agak oranye')+(ytOn()?'<p class="pnote">Efek HDR dan resolusi super tidak berlaku untuk video YouTube.</p>':`<h4 style="margin-top:18px">Tambahan</h4>`+o('h',hdrWant,'Efek HDR','Detail gelap dan terang lebih kelihatan')+o('s',srWant,'Resolusi super','Garis dan tulisan lebih tajam')+(srBadE===curE&&(hdrWant||srWant)?'<p class="pnote">Kartu grafis perangkat ini menolak efeknya, jadi dimatikan untuk episode ini.</p>':'')))}
+function picApply(k){if(k==='h'){hdrWant=!hdrWant;sv('lk2_hdr',hdrWant)}else if(k==='s'){srWant=!srWant;sv('lk2_sr',srWant)}else{vivN=k==='0';vivX=k==='2';sv('lk2_vivn',vivN);sv('lk2_vivx',vivX);$('player').classList.toggle('vn',vivN);brSet(bright)}if(k==='h'||k==='s'){srBadE=null;srSync()}}
 function picSet(k){picApply(k);picPanel()}
 function speedPanel(){const m=curS&&intro[curS.id],vl=vsLab(vsEnd,vsEOT,Date.now()),one=!curS||curS.eps.length<2;panel(ph('Kecepatan')+[.5,.75,1,1.25,1.5,2].map(r=>`<button class="opt${r===rate?' on':''}" aria-pressed="${r===rate}" data-rate="${r}">${r===1?'Normal (1.0x)':r.toFixed(2).replace(/0$/,'')+'x'}</button>`).join('')+`<h4 style="margin-top:18px">Timer tidur</h4><p class="pnote">${vl?`Aktif: video dijeda ${vsEOT?(one?'di akhir video ini':'di akhir episode ini'):vl+' lagi'}.`:'Video dijeda otomatis, episode berikutnya tidak diputar.'}</p>`+[15,30,45,60].map(x=>`<button class="opt" data-vs="${x}">${x} menit</button>`).join('')+`<button class="opt${vsEOT?' on':''}" aria-pressed="${vsEOT}" data-vs="eot">${one?'Akhir video ini':'Akhir episode ini'}</button>${vl?'<button class="opt" data-vs="0">Matikan timer</button>':''}`+(curS&&!curS.wide&&curS.eps.length>1?`<h4 style="margin-top:18px">Intro judul ini</h4><p class="pnote">${m?`Intro ${fmt(m.s)} – ${fmt(m.e)}. Tombol Lewati Intro muncul di semua episode.`:'Belum ditandai. Putar sampai intro mulai/selesai, lalu tandai.'}</p><button class="opt" data-intro="s">Intro mulai di sini (${fmt(V.currentTime||0)})</button><button class="opt" data-intro="e">Intro selesai di sini (${fmt(V.currentTime||0)})</button>${m?'<button class="opt" data-intro="x">Hapus tanda intro</button>':''}`:''))}
 $('ppanel').addEventListener('click',e=>{const b=e.target.closest('[data-intro]');if(!b||!curS)return;e.stopPropagation();const t=Math.round(V.currentTime||0),m=intro[curS.id]||{s:0,e:0},k=b.dataset.intro;if(k==='x'){delete intro[curS.id];toast('Tanda intro dihapus')}else{m[k]=t;if(k==='e'&&(!m.s||m.s>=t))m.s=Math.max(0,t-90);if(k==='s'&&m.e&&m.e<=t)m.e=t+90;if(!m.e)m.e=t+90;intro[curS.id]=m;toast(k==='s'?'Awal intro ditandai':'Akhir intro ditandai')}sv('lk2_intro',intro);skipDone=false;speedPanel()},true);
@@ -2562,15 +2607,15 @@ $('pnext').onclick=()=>{const nx=epNext(curS,curE);if(nx){saveProg(1);play(nx.id
 // Satu nilai kecerahan untuk slider kiri dan geser vertikal (dulu terpisah: slider pakai filter, geser pakai lapisan gelap).
 // YouTube (iframe) tak kena filter video, jadi di sana hanya bisa diredupkan lewat #pdim.
 // Warna lebih hidup (vivid), selalu aktif tanpa pengaturan: saturasi & kontras naik sedikit (warna kulit dan bagian gelap tetap aman).
-// Kalau perangkat mulai kehilangan banyak frame (mis. video 4K di HP lemah), filter dimatikan untuk video itu supaya tetap lancar.
-const vivBad=r=>r>.08;const VIVID='saturate(1.4) contrast(1.12)',VIVID2='saturate(1.6) contrast(1.18)';let vivX=ld('lk2_vivx',false);/* Iyos 24 Des: warna & kontras lebih kuat */let vivOff=null;
+// Tidak pernah dimatikan sendiri: dulu mati diam-diam kalau >8% frame terbuang, jadi warna pilihan "kembali normal" di tengah video (27 Des).
+const VIVID='saturate(1.4) contrast(1.12)',VIVID2='saturate(1.6) contrast(1.18)';let vivX=ld('lk2_vivx',false);/* Iyos 24 Des: warna & kontras lebih kuat */
 let vivN=ld('lk2_vivn',false);// true = warna asli videonya
 $('player').classList.toggle('vn',vivN);
-const vivF=(e,b)=>[e&&vivOff!==e&&!vivN?(vivX?VIVID2:VIVID):'',b!==1?`brightness(${b})`:''].filter(Boolean).join(' ');
+const vivF=(e,b)=>[e&&!vivN?(vivX?VIVID2:VIVID):'',b!==1?`brightness(${b})`:''].filter(Boolean).join(' ');
 let bright=1;const brSet=b=>{b=Math.max(.3,Math.min(1.5,b));bright=b;const n=Math.round(b*100),yt=ytOn();$('pbr').value=n;V.style.filter=$('vsr').style.filter=yt?'':vivF(curE,n===100?1:b);$('pdim').style.opacity=yt&&b<1?(1-b).toFixed(2):''};
-// cek kelancaran tiap 5 detik saat video web diputar: >8% frame terbuang dalam 10 detik terakhir -> matikan vivid untuk episode ini
-{let q0=null;setInterval(()=>{if(!curE||curE.yt||V.paused||vivOff===curE||!$('player').classList.contains('on')){q0=null;return}const q=V.getVideoPlaybackQuality?.();if(!q)return;
-if(q0&&q0.e===curE&&q.totalVideoFrames-q0.t>=100){const dr=(q.droppedVideoFrames-q0.d)/(q.totalVideoFrames-q0.t);if(vivBad(dr)){if(SR.on)srOff(curE);else{vivOff=curE;brSet(bright)}}}
+// cek kelancaran tiap 5 detik saat Resolusi super/Efek HDR dipakai: >8% frame terbuang -> ukuran kerjanya diturunkan (srLag), efeknya tetap nyala
+{let q0=null;setInterval(()=>{if(!SR.on||!curE||V.paused||document.hidden||!$('player').classList.contains('on')){q0=null;return}const q=V.getVideoPlaybackQuality?.();if(!q)return;
+if(q0&&q0.e===curE&&q.totalVideoFrames-q0.t>=100&&(q.droppedVideoFrames-q0.d)/(q.totalVideoFrames-q0.t)>.08)srLag();
 if(!q0||q0.e!==curE||q.totalVideoFrames-q0.t>=300)q0={e:curE,t:q.totalVideoFrames,d:q.droppedVideoFrames}},5000)}
 $('pbr').oninput=e=>{brSet(e.target.value/100);wake()};
 $('ppanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
@@ -2692,7 +2737,7 @@ const BUGI='<svg viewBox="0 0 24 24"><path d="M20 8h-2.8a6 6 0 0 0-1.8-2L17 4.4 
 function bugText(){const on=$('player').classList.contains('on'),e=curE,c=e&&CD[e.id],q=V.getVideoPlaybackQuality?.(),yn=x=>x?'ya':'tidak',sheet=$('modal').classList.contains('on')?sheetKind:'',t=S.find(s=>s.id===curSid)?.title;
 return['Laporan bug AniDrive · '+new Date().toLocaleString('id-ID'),pgDev().replace(/<br>/g,'\n').replace(/&amp;/g,'&'),`Halaman: ${on?'pemutar':sheet==='series'?'judul "'+t+'"':sheet||curView}${on&&$('player').classList.contains('land')?' (layar penuh)':''}`,
 e?`Terakhir diputar: ${curS?.title||''} · ${epLb(e)}${e.yt?' (YouTube)':''}\nVideo: ${nvA?NVS.w||0:V.videoWidth||0}x${nvA?NVS.h||0:V.videoHeight||0} · ${(c?.k||[]).join('+')||'codec belum dicek'} · detik ${Math.round(V.currentTime||0)} · siap ${V.readyState}${V.error?' · error '+V.error.code:''}${q?.totalVideoFrames?` · gambar terbuang ${q.droppedVideoFrames}/${q.totalVideoFrames}`:''}${subCur?' · subtitel file':MK?.tr>=0?' · subtitel MKV':''}`:'',
-`Gambar: warna ${['asli','kuat','ekstra'][picLv()]}${vivOff&&vivOff===e?' (dimatikan, tersendat)':''} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on||nvA&&NVS.sr)}`,
+`Gambar: warna ${['asli','kuat','ekstra'][picLv()]} · HDR ${yn(hdrWant)} · resolusi super ${yn(srWant)}${srBadE&&srBadE===e?' (dimatikan)':''} · sedang aktif ${yn(SR.on||nvA&&NVS.sr)}`,
 natOn()?engText():'Mesin: browser (tanpa mesin Telegram asli & ExoPlayer)',memText(),
 `Lain: mode ringan ${yn(document.documentElement.classList.contains('ringan'))} · ${navigator.onLine===false?'offline':'online'} · ${S.length} judul · ${Object.keys(offl).length} unduhan · tema ${ld('lk2_theme','dark')==='light'?'terang':'gelap'} · Telegram ${TG.ok?'tersambung':'belum'}`,
 'Catatan terakhir:\n'+(LG.length?LG.slice(-15).map(x=>`${x.w} ${x.k}: ${x.t}${x.n>1?' (x'+x.n+')':''}`).join('\n'):'tidak ada galat'),natCrash?'Aplikasi pernah berhenti:\n'+natCrash:''].filter(Boolean).join('\n')}
@@ -2796,7 +2841,7 @@ if(!$('modal').classList.contains('on')){navPush({t:'modal'});$('modal').classLi
 $('pgback').onclick=()=>{if(pgSecOpen){if(topNav()?.t==='pgsec')history.back();else pgSec('');return}if(topNav()?.t==='prefs')history.back();else openAcct()};alSyncWire();$('pgw').querySelector('.pgm').onclick=e=>{const q=e.target.closest('[data-pq]');if(q)return pgQuick(q.dataset.pq);const b=e.target.closest('[data-pgsec]');if(b){navPush({t:'pgsec'});pgSec(b.dataset.pgsec)}};$('pgdls').onclick=pgDlsClick;
 $('tgsaver').onclick=()=>{saver=!saver;sv('lk2_saver',saver);pgSet('tgsaver',saver);V.preload=saver?'none':'metadata';toast(saver?'Hemat kuota aktif':'Hemat kuota mati');renderHome()};
 $('pgsst').onclick=e=>{const b=e.target.closest('[data-sst]');if(!b)return;const[k,v]=b.dataset.sst.split(':');subSt[k]=v;sv('lk2_subst',subSt);applySubSt();const y=$('sheet').scrollTop;$('pgsst').innerHTML=subStyleHtml('h3')+sPrev();sPrevSet();$('sheet').scrollTop=y;$('pgsst').querySelector(`[data-sst="${k}:${v}"]`)?.focus()};sPrevSet();
-$('pgbug').onclick=bugReport;$('pgviv').onclick=()=>{vivX=!vivX;if(vivX){vivN=false;sv('lk2_vivn',false);$('player').classList.remove('vn')}sv('lk2_vivx',vivX);pgSet('pgviv',vivX);vivOff=null;brSet(bright)};$('pghdr').onclick=()=>{hdrWant=!hdrWant;sv('lk2_hdr',hdrWant);pgSet('pghdr',hdrWant);srBadE=null;srSync()};$('pgsr').onclick=()=>{srWant=!srWant;sv('lk2_sr',srWant);pgSet('pgsr',srWant);srBadE=null;srSync()};$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlStop();if(!trlOn)dtrStop('away')};
+$('pgbug').onclick=bugReport;$('pgviv').onclick=()=>{vivX=!vivX;if(vivX){vivN=false;sv('lk2_vivn',false);$('player').classList.remove('vn')}sv('lk2_vivx',vivX);pgSet('pgviv',vivX);brSet(bright)};$('pghdr').onclick=()=>{hdrWant=!hdrWant;sv('lk2_hdr',hdrWant);pgSet('pghdr',hdrWant);srBadE=null;srSync()};$('pgsr').onclick=()=>{srWant=!srWant;sv('lk2_sr',srWant);pgSet('pgsr',srWant);srBadE=null;srSync()};$('pgamb').onclick=()=>{ambOn=!ambOn;sv('lk2_amb',ambOn);pgSet('pgamb',ambOn);ambSync()};$('pgtrl').onclick=()=>{trlOn=!trlOn;sv('lk2_trl',trlOn);pgSet('pgtrl',trlOn);trlStop();if(!trlOn)dtrStop('away')};
 $('pgsub').onclick=()=>{subOn=subOn?0:1;sv('lk2_sub',subOn);pgSet('pgsub',subOn);toast(subOn?'Subtitel otomatis nyala':'Subtitel tidak dinyalakan otomatis')};
 $('pgalcov').onclick=()=>{alCov=!alCov;sv('lk2_alcov2',alCov);pgSet('pgalcov',alCov);renderHome();if(curView!=='home'&&curView!=='clip')showRaw(curView)};$('pgthm').onclick=()=>{$('thm').click();pgSet('pgthm',ld('lk2_theme','dark')==='light')};
 $('tgsafe').onclick=()=>{setSafe(!safe);pgSet('tgsafe',safe)};
@@ -3733,7 +3778,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDe
 // jadi yang terlihat kembali video biasa. Tidak dipakai kalau videonya sudah setajam layar (mis. 4K).
 // Efek HDR (terpisah, lewat jalur yang sama): terang tiap area dibandingkan dengan rata-rata sekitarnya; bagian gelap diangkat, bagian
 // silau diturunkan, detail di antaranya dipertegas. Hitam pekat tetap hitam. Bukan HDR sungguhan: kecerahan layar tidak ikut naik.
-let srWant=ld('lk2_sr',false),hdrWant=ld('lk2_hdr',false),srBadE=null;const SR={on:0,gl:null,h:0,n:0,cue:null,last:0,t0:0,c0:0};
+let srWant=ld('lk2_sr',false),hdrWant=ld('lk2_hdr',false),srBadE=null;const SR={on:0,gl:null,h:0,n:0,cue:null,last:0,t0:0,c0:0,lv:0,lost:0};
 const srSize=(vw,vh,bw,bh,cover)=>{if(!vw||!vh||!bw||!bh)return null;const k=(cover?Math.max:Math.min)(bw/vw,bh/vh);const z=Math.min(k,2560/vw,1600/vh,3);return z>1.04?[Math.round(vw*z),Math.round(vh*z)]:null};
 // video yang sama rapat atau lebih rapat dari layar (mis. 4K): tidak diperbesar, tapi dikecilkan halus ke ukuran layar lalu tetap dipertajam
 const srFit=(vw,vh,bw,bh,cover)=>{if(!vw||!vh||!bw||!bh)return null;const z=Math.min((cover?Math.max:Math.min)(bw/vw,bh/vh),2560/vw,1600/vh,1);return[Math.max(2,Math.round(vw*z)),Math.max(2,Math.round(vh*z))]};
@@ -3776,7 +3821,10 @@ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(SR.sh.p);gl.uniform2f(SR.s
 const srNear=(a,b)=>{let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);return d/(a.length*.75)<28};
 function srSame(){const px=el=>{const c=document.createElement('canvas');c.width=16;c.height=9;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(el,0,0,16,9);return x.getImageData(0,0,16,9).data};return srNear(px(V),px($('vsr')))}
 const srCan=()=>(srWant||hdrWant)&&curE&&!curE.yt&&srBadE!==curE&&!!V.requestVideoFrameCallback&&$('player').classList.contains('on')&&!$('player').classList.contains('ytm')&&V.readyState>=2;
-const srBox=()=>{const r=devicePixelRatio||1,b=$('vbox'),ft=getComputedStyle(V).objectFit,c=$('vsr');if(c.style.objectFit!==ft)c.style.objectFit=ft;const vw=V.videoWidth,vh=V.videoHeight,A=[vw,vh,b.clientWidth*r,b.clientHeight*r,ft==='cover'],z=srWant&&(srSize(...A)||srFit(...A));if(z||!hdrWant||!vw)return z||null;const m=Math.min(1,2560/vw);return[Math.round(vw*m),Math.round(vh*m)]};
+const srBox=()=>{const r=devicePixelRatio||1,b=$('vbox'),ft=getComputedStyle(V).objectFit,c=$('vsr');if(c.style.objectFit!==ft)c.style.objectFit=ft;const vw=V.videoWidth,vh=V.videoHeight,A=[vw,vh,b.clientWidth*r,b.clientHeight*r,ft==='cover'],z=srWant&&(srSize(...A)||srFit(...A));return srCap(z||(hdrWant&&vw?[vw,vh]:null),SR.lv)};
+// lv = seberapa jauh ukuran kerja diturunkan di perangkat yang tersendat (0 = penuh). Gambarnya sedikit kurang tajam, tapi warna HDR-nya tetap
+const srCap=(z,lv)=>{if(!z)return null;const m=Math.min(1,[2560,1600,1120][lv]/z[0]);return[Math.max(2,Math.round(z[0]*m)),Math.max(2,Math.round(z[1]*m))]};
+function srLag(){SR.c0=0;SR.t0=0;if(SR.lv<2)SR.lv++}
 function srHide(){SR.on=0;$('vbox').classList.remove('sr');$('vcue').textContent='';SR.last='';clearInterval(SR.cue);SR.cue=null}
 function srOff(e){srBadE=e;srHide()}
 // subtitel dari file (.srt/.vtt) digambar browser di dalam video, jadi tertutup kanvas: teksnya disalin ke lapisan di atasnya
@@ -3784,13 +3832,16 @@ function srCue(){let L=[];for(const t of V.textTracks)if(t.mode==='showing')for(
 const st=t=>esc(t).replace(/&lt;(\/?)([ibu])(?:\.[\w.-]*)?&gt;/gi,'<$1$2>').replace(/&lt;[^&]*&gt;/g,'').replace(/&amp;(amp|lt|gt|nbsp|lrm|rlm);/g,'&$1;').replace(/\n/g,'<br>');
 $('vcue').innerHTML=[1,0].map(top=>`<div${top?' class="tp"':''}>${L.filter(x=>!!x[1]===!!top).map(x=>`<span>${st(x[0])}</span>`).join('<br>')}</div>`).join('')}
 function srFrame(now,m){SR.h=0;if(!srCan()){srHide();return}const sz=srBox();if(!sz){if(SR.on||$('vbox').classList.contains('sr'))srHide();clearTimeout(SR.w8);SR.w8=setTimeout(srArm,1500);return}
-try{srDraw(sz);SR.n++;if(!SR.on||SR.n%240===0){if(SR.gl.getError()||SR.gl.isContextLost())throw new Error('gl');if(!srSame()){if(!SR.on&&(SR.miss=(SR.miss||0)+1)<4){srArm();return}throw new Error('beda')}SR.miss=0}}catch(e){console.warn('resolusi super',e);srOff(curE);return}
-if(!SR.on){SR.on=1;$('vbox').classList.add('sr');SR.t0=m.presentedFrames;SR.c0=0;SR.cue=setInterval(srCue,120);srCue()}
-// lebih dari 1 dari 4 gambar terlewat: HP tidak kuat, kembali ke video biasa untuk episode ini
-SR.c0++;if(SR.c0>=120){const all=m.presentedFrames-SR.t0;if(all>SR.c0*1.34&&!V.paused){srOff(curE);return}SR.t0=m.presentedFrames;SR.c0=0}srArm()}
+try{srDraw(sz);SR.n++;if(!SR.on||SR.miss||SR.n%240===0){if(SR.gl.getError()||SR.gl.isContextLost())throw new Error('gl');// adegan ganti persis saat dicek membuat keduanya beda sesaat: baru dianggap rusak kalau 8 gambar berturut-turut beda
+if(!srSame()){SR.miss=(SR.miss||0)+1;if(SR.miss>=8)throw new Error('beda');if(!SR.on){srArm();return}}else SR.miss=0}}catch(e){console.warn('resolusi super',e);srOff(curE);return}
+if(!SR.on){SR.on=1;SR.miss=0;$('vbox').classList.add('sr');SR.t0=m.presentedFrames;SR.c0=0;SR.cue=setInterval(srCue,120);srCue()}
+// lebih dari 1 dari 4 gambar terlewat: ukuran kerjanya diturunkan. Dulu efeknya dimatikan, jadi warnanya kembali normal di tengah video
+if(!SR.t0)SR.t0=m.presentedFrames;SR.c0++;if(SR.c0>=120){const all=m.presentedFrames-SR.t0;if(all>SR.c0*1.34&&!V.paused)srLag();SR.t0=m.presentedFrames;SR.c0=0}srArm()}
 function srArm(){if(!SR.h&&srCan())SR.h=V.requestVideoFrameCallback(srFrame)}
 function srSync(){if(nvA)nvFilter();if(!srCan()){srHide();return}try{if(!srInit())return srOff(curE)}catch(e){console.warn('resolusi super',e);return srOff(curE)}srArm()}
-$('vsr').addEventListener('webglcontextlost',e=>{e.preventDefault();SR.gl=null;srOff(curE)});
+// kartu grafis direset (laptop bangun dari tidur, ganti GPU): dipasang lagi begitu pulih, menyerah sesudah 3 kali
+$('vsr').addEventListener('webglcontextlost',e=>{e.preventDefault();SR.gl=null;SR.lost++;if(SR.h){V.cancelVideoFrameCallback?.(SR.h);SR.h=0}if(SR.lost>3)srOff(curE);else srHide()});
+$('vsr').addEventListener('webglcontextrestored',()=>{if(SR.lost<=3)srSync()});
 ['loadeddata','playing','seeked'].forEach(t=>V.addEventListener(t,srSync));['emptied','error'].forEach(t=>V.addEventListener(t,srHide));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){SR.c0=0;SR.t0=0;srHide();srSync()}});
 let ambOn=ld('lk2_amb',true),ambI=0,ambBad=false;const AMB=$('amb'),ambX=AMB.getContext('2d',{alpha:false}),amb2X=$('amb2').getContext('2d',{alpha:false});
