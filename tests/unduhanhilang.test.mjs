@@ -1,11 +1,12 @@
 // Unduhan yang file aslinya sudah dihapus dari Drive: dulu membuat Pengaturan dan Unduhan tidak bisa dibuka.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { html } from './_util.mjs';
+import { html, extractConst } from './_util.mjs';
 const h = html();
+const ver = ['epVer', 'asAll'].map(n => extractConst(h, n)).join('\n');
 const src = h.slice(h.indexOf('function dlsHtml(){'), h.indexOf('// Antrean dan yang tersimpan'));
 const run = (offl, S) => new Function('ld', 'offl', 'S', 'dcur', 'DQ', 'esc', 'fmtB', 'ring', 'epLb', 'DLOK', 'PI', 'posterSrc', 'isAsmr', 'isMus', 'acImg', 'imgTag',
-  'const SA=S,epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]},epByIdA=epById;' + src + 'return dlsHtml()')(() => ({}), offl, S, null, [], String, n => n + ' B', () => '', () => '', '', {}, () => '', () => false, () => false, () => '', () => '');
+  'const SA=S,epById=id=>{for(const s of S){const e=s.eps.find(x=>x.id===id);if(e)return[s,e]}return[]},epByIdA=epById;' + ver + src + 'return dlsHtml()')(() => ({}), offl, S, null, [], String, n => n + ' B', () => '', () => '', '', {}, () => '', () => false, () => false, () => '', () => '');
 test('tetap terbuka dan bisa dihapus', () => {
   const o = run({ ada: 5, hilang: 7, hilang2: 3 }, [{ id: 's1', title: 'Judul', eps: [{ id: 'ada' }] }]);
   assert.match(o, /Judul[\s\S]*<small>5 B/);
