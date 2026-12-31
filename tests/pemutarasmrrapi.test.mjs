@@ -18,7 +18,7 @@ test('pemutar audio ala aplikasi musik: acak · sebelumnya · putar · berikutny
   assert.deepEqual([...bot.matchAll(/<button[^>]* id="(mp[a-z0-9]+)"/g)].map(m => m[1]), ['mpb15', 'mpf15', 'mprate', 'mpsleep', 'mpdl', 'mpqb']);
   assert.match(bot, /<span id="mpsl">Timer<\/span>/);
   assert.match(mp, /<div class="mpti"><span class="mpth" id="mpth" aria-hidden="true"><\/span><div id="mptx">/, 'sampul kecil 1:1 di samping judul');
-  assert.match(h, /\.mp \.mpctl \.big\{width:72px;height:72px;background:var\(--acc\)/, 'tombol putar warna aksen AniDrive');
+  assert.match(h, /\.mp \.mpctl \.big\{width:72px;height:72px;background:#fff;color:#111/, 'tombol putar putih, bukan merah (31 Des)');
 });
 
 test('pemutar audio: gambar besar selebar layar mengikuti bentuk gambar', () => {
