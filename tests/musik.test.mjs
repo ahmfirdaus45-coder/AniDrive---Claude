@@ -62,7 +62,7 @@ test('sampul musik kotak 1:1 di kartu, halaman album, dan pemutar; tanpa sampul 
   assert.match(H, /\.sheet>\.art\.tall\.aud\.mu>img:not\(\.blur\)\{aspect-ratio:1!important/);
   assert.match(src, /function mpAr\(\)\{[^}]*if\(isMus\(AS\)\)\{f\.style\.setProperty\('--ar',MV&&MV\.isConnected&&MV\.videoWidth\?[^;]*:1\);return\}/);
   assert.match(src, /alSkip=s=>[^\n]*\[\.\.\.FLAT_CATS,\.\.\.AUD_CATS\]/, 'musik tidak dicocokkan ke AniList');
-  assert.match(src, /const posterSrc=\(s,w\)=>alCv\(s\)\|\|\(s\.cover\?thumbOr\(s\.cover,w===1\?1000:500\):artOf\(s\)/, 'cover di folder dulu, lalu sampul di file');
+  assert.match(src, /const posterSrc=\(s,w\)=>s\.yt\?alOf\(s\)\?\.p\|\|'':alCv\(s\)\|\|\(s\.cover\?thumbOr\(s\.cover,w===1\?1000:500\):artOf\(s\)/, 'cover di folder dulu, lalu sampul di file');
 });
 
 test('Music tanpa subfolder: lagu lepas lanjut ke lagu berikutnya di folder, judul kartu ikut tag', () => {
