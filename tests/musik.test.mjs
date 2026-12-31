@@ -50,7 +50,7 @@ test('tag ID3 (latin1, UTF-16, UTF-8) dan MP4 terbaca', () => {
 });
 
 test('scan Music: album, Artis/Album, CD1/CD2 digabung; tag dibaca bersama sampul', () => {
-  assert.match(src, /if\(!mus\)return\[\.\.\.one,/);
+  assert.match(src, /if\(!mus\)\{[^\n]*return\[\.\.\.one,/);
   assert.match(src, /s\.art=t\.name\.trim\(\)/);
   assert.match(src, /const DISCDIR=/);
   assert.match(src, /async function artMake\(id\)\{const o=\{\},r=await artFind\(id,o\);[^\n]*tagSet\(id,o\.tag\);/);

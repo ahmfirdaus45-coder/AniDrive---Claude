@@ -47,7 +47,7 @@ test('withSeasons: judul tanpa subfolder tidak berubah', async () => {
 test('scan memakai mkSeriesF untuk judul (bukan ASMR), dan ada tombol Segarkan katalog', () => {
   assert.equal((html.match(/mkSeriesF\(t,await ch\(t\.id\),cat,ch\)/g) || []).length, 2);
   assert.match(html, /return\[await mkSeriesF\(f,k,'',ch\)\]/);
-  assert.match(html, /mkSeries\(t,await ch\(t\.id\),cat\)\)\)\][;}]/); // ASMR tetap
+  assert.match(html, /mkAsmr\(t,await ch\(t\.id\),cat,ch\)/); // ASMR: subfolder dibaca, tapi bukan sebagai season
   assert.match(html, /tile\('tocat',/);
   assert.match(html, /\$\('tocat'\)\.onclick=catRefresh/);
 });

@@ -878,7 +878,7 @@ html.appfs .mp .mpin{--mt:max(42px,calc(env(safe-area-inset-top,0px) + 4px))}
 .mply{margin-top:22px;border-radius:18px;padding:16px 18px 18px;background:color-mix(in oklab,rgb(var(--mc,90 60 120)) 50%,#0e0c11)}.mply h4{margin:0 0 10px;font-size:16px;font-weight:750}
 .mplb{position:relative;max-height:300px;overflow-y:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent);padding:14px 0}.mplb::-webkit-scrollbar{display:none}
 .mplb p{margin:0;padding:5px 0;font-size:20px;line-height:1.35;font-weight:750;color:#ffffff6b;transition:color .25s;overflow-wrap:anywhere}.mplb.sync p{cursor:pointer}.mplb p.past{color:#ffffffa6}.mplb p.on{color:#fff}
-.mplb.plain p{color:#ffffffd9;font-size:16px;font-weight:600;white-space:pre-wrap}
+.mply .mpln{margin:0 0 6px;font-size:14px;color:#ffffffa6}.mplb.plain p{color:#ffffffd9;font-size:16px;font-weight:600;white-space:pre-wrap}
 @media(min-width:700px){.mp .mpstage{margin:8px 0 0}.mp .mpstage .mpart{width:min(100%,calc(min(58vh,620px)*var(--ar)));margin-inline:auto;border-radius:14px;box-shadow:0 24px 56px -14px rgb(var(--mc,60 40 80)/.9)}}
 @media (orientation:landscape) and (max-height:560px){.mp .mpstage{margin:0;align-self:center;grid-row:2}.mp .mpstage .mpart{width:auto;max-width:100%;height:calc(100dvh - var(--mt) - 76px);max-height:none;margin:0 auto;border-radius:12px}.mp .mpdock{padding-top:0}.mp .mpti b{font-size:18px}}
 
@@ -1312,6 +1312,47 @@ const big=l=>l?l.replace(/=s\d+$/,'=w640'):'';
 const txtDec=b=>{const u=new Uint8Array(b),D=(e,o)=>new TextDecoder(e,o).decode(u);if(u[0]===0xFF&&u[1]===0xFE)return D('utf-16le');if(u[0]===0xFE&&u[1]===0xFF)return D('utf-16be');
 const n=Math.min(u.length,400)&~1;let ev=0,od=0;for(let i=0;i<n;i+=2){if(!u[i])ev++;if(!u[i+1])od++}if(n>=8&&od>n/8&&ev<n/40)return D('utf-16le');if(n>=8&&ev>n/8&&od<n/40)return D('utf-16be');
 try{return D('utf-8',{fatal:true})}catch(e){return D('windows-1252')}};
+// ---------- folder ASMR bertingkat (Iyos 31 Des) ----------
+// Karya ASMR sering disusun "01 mp3/", "02 wav/", "03 SEcut/mp3/", "05 LRC/". Dulu hanya file langsung di folder judul yang dibaca, jadi
+// karya seperti itu tidak muncul. Sekarang semua subfolder (sampai 4 tingkat) dibaca: isi yang sama dalam format lain jadi pilihan versi
+// (s.vers), bukan trek ganda; folder dengan trek berbeda (mis. bonus) menyambung sebagai trek biasa.
+const asKey=n=>String(n||'').replace(/\.(?:lrc|vtt|srt|ass|ssa|txt)\s*$/i,'').replace(AUDEXT,'').replace(VIDEXT,'').normalize('NFKC').toLowerCase().replace(/[\s_\-.]+/g,'');
+const AS_NOSE=/(?:\bse|効果音|sound\s*effects?)\s*[-_]?\s*(?:cut|カット|無し|なし|無|off|less)|(?:\bno|without)[\s_-]*(?:se\b|sound)/i,AS_BONUS=/おまけ|特典|フリートーク|\b(?:bonus|extra|omake|free\s*talk)/i;
+const asFmt=n=>{const m=AUDEXT.exec(n);return m?m[1].toUpperCase():'Video'},asRank=x=>['MP3','M4A','AAC','OPUS','OGG','OGA','FLAC','WAV'].indexOf(x);
+// "JTrack01, STrack01, JTrack02": nomor sama milik dua seri berbeda. Tiap seri diurutkan sendiri, bonus paling akhir
+function asOrd(eps){const P=e=>{const m=/^(\D*?)[\s_\-.#]*0*(\d+)/.exec(e.name.normalize('NFKC').trim());return m?[m[1].trim().toLowerCase(),+m[2]]:null},p=new Map(eps.map(e=>[e,P(e)]));if(eps.length<2||[...p.values()].some(x=>!x))return eps;
+const g=[...new Set([...p.values()].map(x=>x[0]))];if(g.length<2||new Set([...p.values()].map(x=>x[1])).size===eps.length)return eps;
+return eps.sort((a,b)=>{const x=p.get(a),y=p.get(b);return(AS_BONUS.test(x[0])?1:0)-(AS_BONUS.test(y[0])?1:0)||x[0].localeCompare(y[0],'id',{numeric:true})||x[1]-y[1]||a.name.localeCompare(b.name,'id',{numeric:true})})}
+// teks trek (.lrc/.vtt/.srt/.ass): dari folder yang sama dulu, kalau tidak ada dari folder mana pun di karya itu
+// naskah PDF (Iyos 31 Des: "1 pdf ini buat semua audio di situ"): dipakai trek yang tidak punya teks sendiri. any=false (file lepas): hanya PDF bernama sama
+function asPdf(eps,files,any){const P=files.filter(x=>/\.pdf\s*$/i.test(x.name));if(!P.length)return;const sc=/台本|脚本|セリフ|せりふ|字幕|script|transcript|subtitle|naskah|teks/i;
+for(const e of eps){if(!e.aud||e.lrc)continue;const k=asKey(e.name),d=files.find(x=>x.id===e.id)?._d||'',up=x=>d===x._d||d.startsWith(x._d+'/');
+const p=P.find(x=>asKey(x.name.replace(/\.pdf\s*$/i,''))===k)||any&&(P.find(x=>sc.test(x.name)&&up(x))||P.find(x=>sc.test(x.name))||P.find(up)||P[0]);if(p)e.pdf=p.id}}
+function asLyr(eps,files,any=true){asLyr1(eps,files);asPdf(eps,files,any)}
+function asLyr1(eps,files){const L=files.filter(x=>/\.(?:lrc|vtt|srt|ass|ssa)\s*$/i.test(x.name));if(!L.length)return;for(const e of eps){const k=asKey(e.name),d=files.find(x=>x.id===e.id)?._d,c=L.filter(x=>asKey(x.name)===k);const f=c.find(x=>x._d===d)||c[0];if(f)e.lrc=f.id}}
+async function asWalk(id,k,ch,d,out){for(const x of k)if(x.mimeType!=='application/vnd.google-apps.folder')out.push({...x,_d:d});if(d.split('/').length>4)return out;
+const kids=k.filter(x=>x.mimeType==='application/vnd.google-apps.folder').sort((a,b)=>a.name.localeCompare(b.name,'id',{numeric:true}));const r=await Promise.all(kids.map(async x=>asWalk(x.id,await ch(x.id),ch,d+'/'+x.name.trim(),[])));for(const x of r)out.push(...x);return out}
+async function mkAsmr(t,k,cat,ch){const all=await asWalk(t.id,k,ch,'',[]),G=new Map();
+for(const f of all.filter(isMedF)){const se=AS_NOSE.test(f._d)?1:0,fm=asFmt(f.name),q=(f._d?1:0)&&fm==='Video'?'V':'',key=fm+'|'+se+q;if(!G.has(key))G.set(key,{fm,se,sub:q,f:[]});G.get(key).f.push(f)}
+const gs=[...G.values()].sort((a,b)=>a.se-b.se||(a.fm==='Video')-(b.fm==='Video')||asRank(a.fm)-asRank(b.fm)),vs=[];
+for(const g of gs){const m=vs[0],ks=new Set(m?m.f.map(x=>asKey(x.name)):[]),same=g.f.filter(x=>ks.has(asKey(x.name))).length;
+if(m&&(g.se!==m.se||g.sub||same*2>=g.f.length))vs.push(g);else if(m)m.f.push(...g.f);else vs.push(g)}
+const rest=all.filter(x=>!isMedF(x)),im=rest.filter(x=>x.mimeType.startsWith('image/')),mk=g=>{const ds=new Set(g.f.map(x=>x._d)),seen=new Set(),fs=[];
+// folder berbeda berisi file bernama sama dalam format yang sama (mis. disalin dua kali): sekali saja
+for(const x of g.f){const q=asKey(x.name);if(ds.size>1&&seen.has(q))continue;seen.add(q);fs.push(x)}
+const s=mkSeries(t,[...fs,...im,...rest.filter(x=>!x.mimeType.startsWith('image/')&&(ds.has(x._d)||!x._d))],cat);s.eps=asOrd(s.eps);asLyr(s.eps,all);return s};
+const L=vs.map(g=>({g,s:mk(g)})),s=L[0]?.s||mkSeries(t,k,cat);
+if(L.length>1)s.vers=L.map(({g,s})=>({n:(g.fm==='Video'?'Video':g.fm)+(g.se?' tanpa efek suara':''),aud:s.aud,eps:s.eps}));
+// folder yang namanya cuma kode karya: pakai nama filenya kalau isinya satu
+if(/^[RVB]J\d{6,8}$/i.test(s.title)&&s.eps.length===1&&!/^[RVB]J\d{6,8}$/i.test(s.eps[0].name))s.title=s.eps[0].name;
+return asVer(s)}
+// versi yang dipilih menggantikan daftar trek judul itu, jadi antrean, acak, dan jumlah trek ikut benar
+let ASV=ld('lk2_asver',{});function asVer(s){const v=s.vers?.find(x=>x.n===ASV[s.id])||s.vers?.[0];if(v){s.eps=v.eps;s.aud=v.aud}return s}
+function asPick(s,n){const o=AS===s?AE:null,on=o&&!A.paused;ASV[s.id]=n;sv('lk2_asver',ASV);asVer(s);saveCache();
+if(o&&!s.eps.includes(o)){const e=s.eps.find(x=>x.aud&&asKey(x.name)===asKey(o.name));if(e){playA(s,e,A.currentTime||0,true);if(on)A.play().catch(()=>{})}else renderA()}
+if($('modal').classList.contains('on')&&curSid===s.id)redraw()}
+const asChips=s=>s.vers?.length>1?`<div class="chips2 asv" role="group" aria-label="Versi audio">${s.vers.map(v=>`<button class="chip${v.eps===s.eps||v.eps[0]?.id===s.eps[0]?.id?' on':''}" data-asv="${esc(v.n)}" aria-pressed="${v.eps[0]?.id===s.eps[0]?.id}">${esc(v.n)}</button>`).join('')}</div>`:'';
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-asv]');if(!b)return;e.stopPropagation();const s=S.find(x=>x.id===curSid);if(s)asPick(s,b.dataset.asv)});
 async function scan(){$('ltxt').textContent='Membaca '+srcNm()+'…';const aw=isAwk();if(aw)await awkLoad();const CATS=[],FD=new Set(),ch=id=>{FD.add(id);return children(id)};let tok='';if(!aw)try{tok=(await api(CHG+'/startPageToken',{fields:'startPageToken'})).startPageToken||''}catch(e){}const top=await ch(rootId());
 // Awanku Drive: folder banner boleh ada di dalam folder AniDrive (Banner/), tidak ikut jadi kategori
 const bnF=aw?top.find(f=>f.mimeType==='application/vnd.google-apps.folder'&&/^banners?$/i.test(f.name.trim())):null;const folders=top.filter(f=>f.mimeType==='application/vnd.google-apps.folder'&&f!==bnF);
@@ -1327,8 +1368,7 @@ const one=kk.filter(isVid).map(v=>{const c=im.find(x=>base(x.name)===base(v.name
 return[...one,...await Promise.all(kk.filter(isDir).map(async t=>mkSeriesF(t,await ch(t.id),cat,ch)))]}
 if(AUD_CATS.includes(f.name.trim().toLowerCase())){const cat=f.name.trim();CATS.push(cat);const im=k.filter(x=>x.mimeType.startsWith('image/')),mus=isMusC(cat);
 const one=k.filter(isMedF).map(v=>{const c=im.find(x=>base(x.name)===base(v.name)),t=k.find(x=>/\.txt\s*$/i.test(x.name)&&base(x.name)===base(v.name)),nm=v.name.replace(VIDEXT,'').replace(AUDEXT,'').trim(),mn=mus?musNm(nm):null;const s=mkSeries({id:v.id,name:mn?mn.t:nm,createdTime:v.createdTime},[v,...(c?[c]:[]),...(t?[{...t,name:'info.txt'}]:[])],cat);if(mn?.a)s.art=mn.a;return musTag(musFix(musLrc(s,k)))});
-// ASMR: subfolder (mis. mp3/wav berisi trek yang sama) tidak dibaca sebagai season
-if(!mus)return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkSeries(t,await ch(t.id),cat)))];
+if(!mus){const kd=k.map(x=>({...x,_d:''}));one.forEach(s=>asLyr(s.eps,kd,false));return[...one,...await Promise.all(k.filter(isDir).map(async t=>mkAsmr(t,await ch(t.id),cat,ch)))]}
 // Music: subfolder berisi lagu = satu album. Subfolder tanpa lagu langsung tapi berisi folder = artis, tiap folder di dalamnya satu album
 // (nama artis dari folder induk). Album dengan folder CD1/CD2 digabung jadi satu album, CD jadi pengelompokan seperti season.
 const albF=async(t,kk)=>{const dd=kk.filter(isDir);if(!kk.some(isMedF)&&dd.length&&dd.every(x=>DISCDIR.test(x.name.trim()))){const add=[],ssl={};for(const x of dd){const v=+DISCDIR.exec(x.name.trim())[1];ssl[v]='CD '+v;for(const y of await ch(x.id))if(isMedF(y))add.push({...y,_ss:v});else if(y.mimeType.startsWith('image/')||/\.lrc\s*$/i.test(y.name))add.push(y)}return musLrc(mkSeries(t,[...kk.filter(x=>!isDir(x)),...add],cat,ssl),add)}return musLrc(mkSeries(t,kk,cat),kk)};
@@ -1886,7 +1926,7 @@ ${s.infoText||al?.d?`<div class="dsyn${synOpen===s.id?' open':''}"><p id="dsynp"
 <div class="rpop" id="rpop"${rpOpen===s.id?'':' hidden'}><div class="rpr">${rateBtns(s.id,1)}</div>${noteHtml(s)}</div>
 <div class="amenu" id="amenu"${amOpen===s.id?'':' hidden'}><button data-seen="${esc(s.id)}" aria-pressed="${allSeen(s)}">${allSeen(s)?CHECK:EYE}<span>${allSeen(s)?(s.aud?'Sudah didengar semua':'Sudah ditonton semua'):(s.aud?'Tandai sudah didengar':'Tandai sudah ditonton')}</span></button>${sdlOk(s)&&!isAsmr(s)?`<button data-share>${SHARE}<span>Bagikan</span></button>`:''}${one||s.yt||isAwkId(s.id)?'':`<a href="https://drive.google.com/drive/folders/${esc(s.id)}" target="_blank" rel="noopener">${DL}<span>Buka folder di Google Drive</span></a>`}${alSkip(s)||tmCat(s)?'':`<button data-pick="${esc(s.id)}">${PCI}<span>Ganti poster & info</span></button>`}${!s.wide&&s.cover?`<button data-pin="${esc(s.id)}">${PIN}<span>${feat.includes(s.id)?'Hapus dari sorotan beranda':'Tampilkan di sorotan beranda'}</span></button>`:''}</div>
 <div class="dtabs"><button data-dtab="eps" class="${dtab==='eps'?'on':''}" aria-pressed="${dtab==='eps'}">${s.aud?'Trek':'Episode'}</button><button data-dtab="more" class="${dtab==='more'?'on':''}" aria-pressed="${dtab==='more'}">Lainnya Seperti Ini</button></div>
-<div id="dtc">${dtab==='eps'?`${ssHead(s)}<ul class="eps dle">${epList(s,e=>{const p=prog[e.id],d=e.dur||p?.d||0,pct=p&&d?Math.min(100,p.t/d*100):0,dok=epdlOk(s,e);return `<li><button class="ep" data-play="${esc(e.id)}"><span class="th">${imgTag(e.thumb||po,'','',po)||phTag(s,1)}<span class="pl">${PLAY}</span>${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${esc(epLb(e))}</b><small>${[d?fmt(d):e.size&&!e.aud?fmtB(e.size):'',p?.done?(e.aud?'✓ didengar':'✓ ditonton'):p?.t>15&&d?'sisa '+fmt(d-p.t):'',!e.aud&&offl[e.id]&&!dok?'tersimpan offline':'',e.dupOf?'salinan ganda':e.dupN?`ada ${e.dupN+1} salinan di ${srcNm()}`:''].filter(Boolean).join(' · ')}</small>${dok?`<small class="epst">${epSub(e)}</small>`:''}</span></button>${dok?epdlBtn(e):''}</li>`})}</ul>`:sim.length?`<div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:'<div class="empty">Belum ada judul lain di kategori ini.</div>'}</div></div>`;dtrBack(s);epWatch()};
+<div id="dtc">${dtab==='eps'?`${ssHead(s)}${asChips(s)}<ul class="eps dle">${epList(s,e=>{const p=prog[e.id],d=e.dur||p?.d||0,pct=p&&d?Math.min(100,p.t/d*100):0,dok=epdlOk(s,e);return `<li><button class="ep" data-play="${esc(e.id)}"><span class="th">${imgTag(e.thumb||po,'','',po)||phTag(s,1)}<span class="pl">${PLAY}</span>${pct>1?`<span class="bar"><i style="width:${p.done?100:pct}%"></i></span>`:''}</span><span><b>${esc(epLb(e))}</b><small>${[d?fmt(d):e.size&&!e.aud?fmtB(e.size):'',p?.done?(e.aud?'✓ didengar':'✓ ditonton'):p?.t>15&&d?'sisa '+fmt(d-p.t):'',!e.aud&&offl[e.id]&&!dok?'tersimpan offline':'',e.dupOf?'salinan ganda':e.dupN?`ada ${e.dupN+1} salinan di ${srcNm()}`:''].filter(Boolean).join(' · ')}</small>${dok?`<small class="epst">${epSub(e)}</small>`:''}</span></button>${dok?epdlBtn(e):''}</li>`})}</ul>`:sim.length?`<div class="grid${sim.every(x=>x.wide)?' wd':''}">${sim.map(sCard).join('')}</div>`:'<div class="empty">Belum ada judul lain di kategori ini.</div>'}</div></div>`;dtrBack(s);epWatch()};
 draw();synFit();synTr(s);accApply(s);if(!isAsmr(s)&&alOf(s)?.mal)thmGet(alOf(s).mal,id);musQ(s);if(curView==='clip')clStop();if(!np){if(!on)navPush({t:'modal'});else if(prev&&prev!==id){navPush({t:'modal',prev});$('sheet').scrollTop=0}}$('modal').classList.add('on');if(!np&&!on)$('sheet').scrollTop=0;if(s.info&&!s.infoText){await loadInfo(s);if($('modal').classList.contains('on')&&curSid===id){const sh=$('sheet'),y=sh.scrollTop;draw();synFit();sh.scrollTop=y}}}
 function sRow(s){const nx=nextEp(s),po=posterSrc(s),th=s.banner?thumbOr(s.banner,800):(po||nx.thumb||s.eps[0]?.thumb||'');return `<div class="srow"><button class="srm" data-s="${esc(s.id)}"><span class="th">${th?imgTag(th,'','',po):phTag(s,1)}</span><span class="srt"><b>${esc(s.title)}</b><small>${[s.cat||'',s.eps.length>1?s.eps.length+(s.aud?' Trek':' Episode'):s.aud?'Audio':'Film'].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="spl" data-play="${esc(nx.id)}" aria-label="Putar ${esc(s.title)}">${PLAY}</button></div>`}
 // huruf apa pun (Latin tanpa aksen, Jepang, Korea, Kiril, Arab, dst.) dipertahankan; NFC lagi supaya Hangul tidak terpecah jadi jamo
@@ -2933,7 +2973,7 @@ const CHG='https://www.googleapis.com/drive/v3/changes',STALE=24*36e5;let cTok='
 // Versi cara baca katalog. Naikkan kalau scan() membaca folder dengan cara baru (mis. kategori Music, 27 Des), supaya daftar
 // lama di cache langsung dibaca ulang saat app dibuka. Dulu cache tetap dipakai sampai 3 jam/ada perubahan, jadi folder Music
 // masih tampil sebagai satu kartu "Tanpa kategori" walau versi barunya sudah dirilis.
-const SCANV=4;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
+const SCANV=5;let cSV=0; // cT = terakhir dicek, cS = terakhir dibaca ulang seluruhnya
 function saveCache(){const o={v:2,sv:SCANV,root:rootId(),t:cT,st:cS,S:SA.filter(s=>!s.yt),BN,CT:CA,FD:cFD,ct:cTok};try{localStorage.setItem('lk2_cache',JSON.stringify(o));return true}catch(e){try{localStorage.setItem('lk2_cache',JSON.stringify({...o,S:o.S.map(({infoRaw,...x})=>x)}));return true}catch(x){return false}}}
 function carryInfo(old){const m=new Map((old||[]).map(x=>[x.id,x]));SA.forEach(s=>{const o=m.get(s.id);if(o&&s.info&&o.info===s.info&&(o.infoMod||'')===(s.infoMod||'')&&o.infoRaw!=null)s.infoRaw=o.infoRaw})}
 // true = ada perubahan di folder AniDrive, false = tidak ada, null = tidak bisa dipastikan
@@ -3226,16 +3266,38 @@ const i=AS?AS.eps.indexOf(AE):-1;$('mpnext').disabled=!AS||(i>=AS.eps.length-1&&
 // ---------- lirik lagu di pemutar Music (Iyos 27 Des: "Kerjain semua") ----------
 // Sumber: file .lrc bernama sama di sebelah lagu, kalau tidak ada lirik di tag file (ID3 USLT, Vorbis/FLAC/Opus LYRICS, MP4 ©lyr).
 // LRC bertanda waktu = lirik jalan: baris yang sedang dinyanyikan menyala dan digulir ke tengah kotak, ketuk baris untuk lompat.
-// Tanpa tanda waktu = teks biasa. Panel hanya untuk Music, tidak ada di ASMR.
+// Tanpa tanda waktu = teks biasa. ASMR (31 Des): teks trek dari .lrc/.vtt/.srt/.ass di folder karyanya, panel yang sama berjudul "Teks".
 // LRC "enhanced" (tanda waktu per kata <mm:ss.xx>, sering dari aplikasi karaoke) dulu tampil mentah "<00:12.34>Hello"; tanda itu dibuang.
 let LYR={k:'',sync:false,l:[],i:-1};
+// .vtt/.srt/.ass -> baris berwaktu yang sama dengan LRC
+function lyParse(t){const raw=String(t||'').replace(/\r/g,''),sec=x=>x.trim().replace(',','.').split(':').reduce((a,b)=>a*60+parseFloat(b),0),cl=x=>x.replace(/\{[^}]*\}/g,'').replace(/<[^>]*>/g,'').replace(/\\[Nnh]/g,' ').replace(/\s+/g,' ').trim(),l=[];
+if(/^\s*Dialogue\s*:/im.test(raw)){for(const m of raw.matchAll(/^\s*Dialogue\s*:(.*)$/gim)){const p=m[1].split(','),x=cl(p.slice(9).join(','));if(x&&p.length>9)l.push({t:sec(p[1]),x})}}
+else if(/\d\s*-->\s*\d/.test(raw)){for(const b of raw.split(/\n[ \t]*\n/)){const n=b.split('\n'),i=n.findIndex(x=>/-->/.test(x));if(i<0)continue;const x=cl(n.slice(i+1).join(' '));if(x)l.push({t:sec(n[i].split('-->')[0]),x})}}
+else return lrcParse(raw);const o=l.filter(z=>isFinite(z.t)).sort((a,b)=>a.t-b.t);return{sync:true,l:o}}
 function lrcParse(t){const out=[];let off=0;for(const raw of String(t||'').replace(/\r/g,'').split('\n')){const m=raw.match(/^\s*\[offset:\s*([+-]?\d+)\s*\]/i);if(m){off=+m[1]/1000;continue}
 const ts=[...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)],x=raw.replace(/\[[^\]]*\]/g,'').replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g,'').replace(/\s{2,}/g,' ').trim();if(ts.length){for(const q of ts)out.push({t:+q[1]*60+parseFloat(q[2].replace(':','.')),x})}else if(x)out.push({t:null,x})}
 const syn=out.filter(z=>z.t!=null);if(syn.length>=3)return{sync:true,l:syn.map(z=>({t:Math.max(0,z.t-off),x:z.x})).sort((a,b)=>a.t-b.t)};return{sync:false,l:out.map(z=>({t:null,x:z.x}))}}
-async function lyLoad(s,e){const el=$('mply');if(!isMus(s)||!e){LYR.k='';el.hidden=true;el.innerHTML='';return}const k=e.id+'|'+(e.lrc||'')+'|'+(TAG[e.id]?.ly?1:0);if(LYR.k===k)return;LYR={k,sync:false,l:[],i:-1};el.hidden=true;el.innerHTML='';let t='';
+// teks dari PDF naskah: dibaca sekali di HP (pdf.js di /pdf, tidak dikirim ke mana pun), hasilnya disimpan seperti lirik
+let pdfLib=null;async function pdfText(id){const c=await caches.match('/lyr/'+encodeURIComponent(id));if(c)return c.text();
+const r=await fetch(dimg(id));if(!r.ok)throw new Error('http '+r.status);const data=new Uint8Array(await r.arrayBuffer());
+const L=await(pdfLib||(pdfLib=import('/pdf/pdf.min.mjs').catch(x=>{pdfLib=null;throw x})));L.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.min.mjs';
+const job=L.getDocument({data,cMapUrl:'/pdf/cmaps/',cMapPacked:true,isEvalSupported:false,disableFontFace:true}),d=await job.promise;let t='';
+try{for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i),g=await p.getTextContent();t+=g.items.map(x=>(x.str||'')+(x.hasEOL?'\n':'')).join('')+'\n';p.cleanup()}}finally{job.destroy()}
+t=t.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();if(t)await lySave(id,t);return t}
+// potong naskah per trek dari judul bagiannya ("トラック6 破瓜", "Track 6", atau judul treknya sendiri). Daftar isi di depan memuat semua judul juga,
+// jadi yang dipakai kemunculan terakhir. Bagian trek ini tidak ketemu -> null (tampilkan seluruh naskah)
+function pdfCut(t,eps,e){const l=t.split('\n'),N=x=>x.normalize('NFKC').toLowerCase().replace(/[\s_\-.:：。、・「」『』【】\[\]()<>《》〈〉■●◆★☆♪~〜～]+/g,''),K=l.map(N);
+const at=eps.map(x=>{const nm=x.name.normalize('NFKC'),m=/^(\D*?)[\s_\-.#]*0*(\d+)[\s_\-.:]*(.*)$/.exec(nm),k=N(m?m[3]:nm),n=m?m[2]:'',hd=n?new RegExp('^(?:トラック|とらっく|track|tr|chapter|第|#)0*'+n+'(?!\\d)'):null;let i=-1;
+K.forEach((z,j)=>{if(!z||z.length>k.length+30)return;if(hd&&hd.test(z)||k.length>1&&(z===k||z.endsWith(k)&&z.length<=k.length+8))i=j});return i});
+const i=at[eps.indexOf(e)],ok=at.filter(x=>x>=0);if(!(i>=0)||eps.length>1&&(ok.length<2||new Set(ok).size<ok.length))return null;
+const z=Math.min(l.length,...ok.filter(x=>x>i)),o=l.slice(i,z).join('\n').trim();return o.split('\n').length>2?o:null}
+async function lyLoad(s,e){const el=$('mply');if(!e||!isMus(s)&&!e.lrc&&!e.pdf){LYR.k='';el.hidden=true;el.innerHTML='';return}const k=e.id+'|'+(e.lrc||e.pdf||'')+'|'+(TAG[e.id]?.ly?1:0);if(LYR.k===k)return;LYR={k,sync:false,l:[],i:-1};el.hidden=true;el.innerHTML='';let t='';
 try{if(e.lrc){const r=await fetch(dimg(e.lrc));if(r.ok)t=txtDec(await r.arrayBuffer())}if(!t.trim()&&TAG[e.id]?.ly){const r=await caches.match('/lyr/'+encodeURIComponent(e.id));if(r)t=await r.text()}}catch(x){}
-if(LYR.k!==k||!t.trim())return;const p=lrcParse(t);if(!p.l.length)return;LYR={k,...p,i:-1};
-el.innerHTML=`<h4>Lirik</h4><div class="mplb ${p.sync?'sync':'plain'}" id="mplb">${p.sync?p.l.map((z,i)=>`<p data-ly="${i}">${esc(z.x)||'♪'}</p>`).join(''):`<p>${esc(p.l.map(z=>z.x).join('\n'))}</p>`}</div>`;el.hidden=false;lyTick(1)}
+let full=false;if(!t.trim()&&e.pdf){const note=x=>{if(LYR.k===k){el.innerHTML=`<h4>Teks</h4><p class="mpln">${x}</p>`;el.hidden=false}};note('Membaca naskah PDF…');
+try{t=await pdfText(e.pdf);if(!t.trim()){note('PDF ini berupa gambar, jadi teksnya belum bisa dibaca.');return}const c=pdfCut(t,s.eps,e);full=!c&&s.eps.length>1;if(c)t=c}catch(x){note('Naskah PDF gagal dibuka. Buka lagi treknya untuk mencoba ulang.');if(LYR.k===k)LYR.k='';return}
+if(LYR.k!==k)return;LYR={k,sync:false,l:[{t:null,x:t}],i:-1};el.innerHTML=`<h4>Teks</h4>${full?'<p class="mpln">Naskah lengkap untuk semua trek</p>':''}<div class="mplb plain" id="mplb"><p>${esc(t)}</p></div>`;el.hidden=false;return}
+if(LYR.k!==k||!t.trim())return;const p=lyParse(t);if(!p.l.length)return;LYR={k,...p,i:-1};
+el.innerHTML=`<h4>${isMus(s)?'Lirik':'Teks'}</h4><div class="mplb ${p.sync?'sync':'plain'}" id="mplb">${p.sync?p.l.map((z,i)=>`<p data-ly="${i}">${esc(z.x)||'♪'}</p>`).join(''):`<p>${esc(p.l.map(z=>z.x).join('\n'))}</p>`}</div>`;el.hidden=false;lyTick(1)}
 function lyTick(force){if(!LYR.sync||!LYR.l.length)return;const t=A.currentTime||0;let i=-1;for(let j=0;j<LYR.l.length&&LYR.l[j].t<=t+.15;j++)i=j;if(i===LYR.i&&!force)return;LYR.i=i;const b=$('mplb');if(!b)return;
 [...b.children].forEach((p,j)=>{p.classList.toggle('on',j===i);p.classList.toggle('past',j<i)});const c=b.children[Math.max(0,i)];if(c&&b.scrollHeight>b.clientHeight)b.scrollTo({top:Math.max(0,c.offsetTop-b.clientHeight/3),behavior:force?'auto':'smooth'})}
 $('mply').addEventListener('click',ev=>{const p=ev.target.closest('[data-ly]');if(!p||!LYR.sync)return;const z=LYR.l[+p.dataset.ly];if(z){A.currentTime=z.t;if(A.paused)A.play().catch(()=>{})}});
