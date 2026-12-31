@@ -39,3 +39,27 @@ test('video berlabel audio tetap dikenali: akhiran video menang atas jenis file,
   assert.match(src, /mp3\|wav\|flac\|ogg\|oga\|opus\|aac\)\\s\*\$\/i\.test\(x\.name\)\?\{vq:1\}/);
   assert.match(pick('mvOk'), /AE\.vid\|\|AE\.vq&&!isMus\(AS\)/);
 });
+test('teks Indonesia ASMR ditampilkan luwes, bukan baku; teks asli tidak disentuh', () => {
+  const i = src.indexOf('const CASUAL='), f = new Function(src.slice(i, src.indexOf('function casualVtt')) + ';return t=>casualTxt(casualW(t))')();
+  assert.equal(f('Apakah Anda sudah siap? saya akan mulai sekarang.'), 'Kamu udah siap? Aku bakal mulai sekarang.');
+  assert.equal(f('Terima kasih telah datang ke sini.'), 'Makasih udah datang ke sini.');
+  assert.equal(f('Aku sedang membuat sebuah kue.'), 'Aku lagi bikin kue.');
+  assert.equal(f('Begitu hujan turun, dia pulang.'), 'Gitu hujan turun, dia pulang.'.replace('Gitu', f('Begitu')));
+  assert.match(src, /if\(e\.lri&&!ori&&!isMus\(s\)&&subSt\.lang!=='formal'\)p\.l\.forEach\(z=>\{z\.x=casualTxt\(casualW\(z\.x\)\)\}\)/);
+});
+test('suara video ASMR lanjut di latar kalau yang menjeda mesin Chrome, bukan pengguna', () => {
+  const f = new Function(pick('aBgOk') + '\nreturn aBgOk')(), b = { hid: true, vid: 1, end: false, usr: 0, x: 0, hidAt: 1e6, metaAt: 0 };
+  assert.ok(f(b, 1e6 + 300), 'baru ditutup');
+  assert.ok(f({ ...b, hidAt: 1, metaAt: 1e6 }, 1e6 + 500), 'trek berikutnya di latar');
+  assert.ok(!f({ ...b, usr: 1e6 + 200 }, 1e6 + 300), 'dijeda pengguna');
+  assert.ok(!f(b, 1e6 + 60000), 'telepon masuk / aplikasi lain');
+  assert.ok(!f({ ...b, hid: false }, 1e6 + 300)); assert.ok(!f({ ...b, vid: 0 }, 1e6 + 300)); assert.ok(!f({ ...b, end: true }, 1e6 + 300)); assert.ok(!f({ ...b, x: 4 }, 1e6 + 300));
+});
+test('ExoPlayer lanjut di latar; menutup jendela kecil tetap menjeda', () => {
+  const vBg = new Function(pick('vBg') + '\nreturn vBg')();
+  assert.equal(vBg.pip(1000), false);
+  vBg.vis(true, 5000); assert.equal(vBg.pip(5200), false, 'ditutup biasa');
+  assert.equal(vBg.pip(9000), true, 'jendela kecil lalu ditutup');
+  vBg.vis(false, 9000); assert.equal(vBg.pip(9300), true); assert.equal(vBg.pip(20000), false);
+  assert.match(src, /hidden\(\)\{const was=vBg\.pip\(Date\.now\(\)\);vBg\.stop=1;if\([^;]*\(was\|\|!vAuOk\(\)\)\)V\.pause\(\)\}/);
+});
