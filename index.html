@@ -4292,6 +4292,9 @@ $('vcue').innerHTML=[1,0].map(top=>`<div${top?' class="tp"':''}>${L.filter(x=>x.
 function nvAssWant(){if(!nvA||!MK?.tr||MK.trOn||MK.tr===-1)return null;const t=MK.meta?.tr.find(x=>x.n===MK.tr);return t?.t==='ass'?String(MK.tr):null}
 function nvAssSync(){const w=nvAssWant();if(w!==nvSubLast){nvSubLast=w;nvSubOk=null;natPost({t:'nv',k:'sub',id:w})}return!!w&&nvSubOk!==false}
 function nvAmbAsk(){if(nvAmbBusy)return;nvAmbBusy=1;const id=++ntrN;const t=setTimeout(()=>{NTR.delete(id);nvAmbBusy=0},2000);NTR.set(id,{t,res:r=>{nvAmbBusy=0;try{nvAmbImg=new ImageData(new Uint8ClampedArray(r.buf),32,18)}catch(x){}},rej:()=>{nvAmbBusy=0}});natPost({t:'nv',k:'amb',id})}
+// halaman tersembunyi/terlihat selagi aplikasinya tidak berhenti = masuk/keluar jendela kecil
+const vBg={stop:0,at:0,end:0,vis(hid,n){if(this.stop)return;if(hid){this.at=n;this.end=0}else{if(this.at)this.end=n;this.at=0}},pip(n){return!!(this.at&&n-this.at>1200||this.end&&n-this.end<1500)}};
+const vAuOk=()=>natOn()&&(NATV?.code||0)>=26&&nvA&&!!curE&&$('player').classList.contains('on');
 window.__aniNat={
 nv(o){nvState(o)},
 nvFail(ep,t,why){nvFail(ep,t,why)},
@@ -4311,12 +4314,14 @@ next(id){const[s,e]=epById(id);if(!s||!e)return null;const n=epNext(s,e);if(!n||
 hdr(on){hdrWant=!!on;sv('lk2_hdr',hdrWant)},
 sst(o){for(const[k,v]of Object.entries({sz:['s','m','l','xl'],bg:['sh','semi','blk'],pos:['n','up'],cl:['w','y','c','g']}))if(v.includes(o?.[k]))subSt[k]=o[k];sv('lk2_subst',subSt);applySubSt()},
 natClosed(){natCur=null;natSmartSoon();try{syncPush()}catch(x){}renderHome();if($('modal').classList.contains('on')&&sheetKind==='series')redraw();setTimeout(()=>thRun(),3000)},
-hidden(){if($('player').classList.contains('on')&&!V.paused)V.pause()},
+// Iyos 31 Des: "saat menutup apk nya ... pemutarannya berhenti". ExoPlayer lanjut bersuara di latar (kendalinya di notifikasi). Jendela kecil yang
+// ditutup dengan X = selesai menonton, jadi tetap dijeda; pemutar web memang tidak bisa jalan di latar.
+hidden(){const was=vBg.pip(Date.now());vBg.stop=1;if($('player').classList.contains('on')&&!V.paused&&(was||!vAuOk()))V.pause()},
 // kemiringan HP dari aplikasi (3.8+): l = miring, p = tegak, f = datar/rotasi otomatis dikunci
 tilt(m){if(tiltNat())tiltSet(m==='l'?true:m==='p'?false:null)},
 bgCheck(){natBgCheck()},
 resume(id){natResume(id)},
-shown(){},
+shown(){vBg.stop=0},
 updFail(m){toast('Update tidak terpasang: '+m)}};
 if(natOn()){
 // audio (Music & ASMR) tetap diputar saat AniDrive di latar: aplikasi menahan prosesnya selama audio jalan.
@@ -4329,14 +4334,24 @@ const au=on=>natPost({t:'bg',k:'au',on,text:on?'Memutar '+(AE?tTit(AE):'audio'):
 function auArt(src,cb){if(!src){cb('');return}if(src===auArtK){cb(auArtB);return}const im=new Image();if(!src.startsWith('/'))im.crossOrigin='anonymous';
 im.onload=()=>{let d='';try{const k=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',.82)}catch(e){}auArtK=src;auArtB=d;cb(d)};
 im.onerror=()=>{auArtK=src;auArtB='';cb('')};im.src=src}
-function auSend(){if(!auMed||!AE||!AS)return;const s=AS,e=AE,mu=isMus(s),p=aPic(s,e)||'';auArt(p,b=>{if(AE!==e)return;const nb=p!==auSentK;auSentK=p;
+function auSend(){if(!auMed||!AE||!AS||vAuOk())return;const s=AS,e=AE,mu=isMus(s),p=aPic(s,e)||'';auArt(p,b=>{if(AE!==e)return;const nb=p!==auSentK;auSentK=p;
 natPost({t:'aum',ti:tTit(e),ar:mu?tArt(s,e)||(s.eps.length>1?s.title:s.cat||'Music'):(s.eps.length>1?s.title:s.cat||'ASMR'),al:mu?(TAG[e.id]?.b||(s.eps.length>1?s.title:s.cat)||''):(s.cat||''),pl:!A.paused,pos:A.currentTime||0,dur:aDur()||0,rate:A.playbackRate||1,nx:!$('mpnext').disabled,pv:true,ak:p,...(nb?{art:b}:{})})})}
 A.addEventListener('playing',()=>{clearTimeout(auP);au(true);auSend()});
-A.addEventListener('pause',()=>{if(!auMed){au(false);return}auSend();clearTimeout(auP);auP=setTimeout(()=>{if(A.paused){auSentK=null;au(false)}},15*60000)});
+A.addEventListener('pause',()=>{if(!auMed){au(false);return}auSend();clearTimeout(auP);auP=setTimeout(()=>{if(A.paused&&!vAuOk()){auSentK=null;au(false)}},15*60000)});
 A.addEventListener('ended',()=>{if(!auMed)au(false)});
 if(auMed){['seeked','durationchange','ratechange'].forEach(ev=>A.addEventListener(ev,()=>{if(AE)auSend()}));A.addEventListener('emptied',()=>{if(!AE){clearTimeout(auP);auSentK=null;au(false)}})}
 // tombol di notifikasi / layar kunci / earphone (dari aplikasi)
-window.natAu=c=>{if(!AE)return;if(c==='play')A.play().catch(()=>{});else if(c==='pause'){aUsr();A.pause()}else if(c==='next')aNext();else if(c==='prev')aPrev();else if(String(c).startsWith('seek:')){const t=+String(c).slice(5);if(isFinite(t))A.currentTime=t}}}
+// video ExoPlayer memakai notifikasi kendali yang sama: tanpa layanan ini Android membekukan aplikasi begitu ditutup
+let vAuP=0;function vSend(){if(!vAuOk())return;const s=curS,e=curE,p=posterSrc(s)||'',one=s.eps.length===1;auArt(p,b=>{if(curE!==e||!vAuOk())return;const nb=p!==auSentK;auSentK=p;
+natPost({t:'aum',ti:one?s.title:epLb(e),ar:one?(s.cat||'AniDrive'):s.title,al:s.cat||'',pl:!V.paused,pos:V.currentTime||0,dur:V.duration||0,rate:V.playbackRate||1,nx:!!epNext(s,e),pv:true,ak:p,...(nb?{art:b}:{})})})}
+function vEnd(){clearTimeout(vAuP);auSentK=null;if(AE&&!A.paused){auSend();return}au(false)}
+if(auMed){document.addEventListener('visibilitychange',()=>vBg.vis(document.hidden,Date.now()));
+V.addEventListener('playing',()=>{if(!vAuOk())return;clearTimeout(vAuP);natPost({t:'bg',k:'au',on:true,text:'Memutar '+curS.title});vSend()});
+V.addEventListener('pause',()=>{if(!vAuOk())return;vSend();clearTimeout(vAuP);vAuP=setTimeout(()=>{if(V.paused)vEnd()},15*60000)});
+['seeked','ratechange'].forEach(ev=>V.addEventListener(ev,vSend));
+let vOn=0;new MutationObserver(()=>{const on=$('player').classList.contains('on');if(on===!!vOn)return;vOn=on?1:0;if(!on)vEnd()}).observe($('player'),{attributes:true,attributeFilter:['class']});}
+function vAuCmd(c){if(c==='play')V.play().catch(()=>{});else if(c==='pause')V.pause();else if(c==='next'){const n=epNext(curS,curE);if(n){saveProg(1);play(n.id)}}else if(c==='prev')mSeek(0);else if(c.startsWith('seek:')){const t=+c.slice(5);if(isFinite(t))mSeek(t)}}
+window.natAu=c=>{if(vAuOk()){vAuCmd(String(c));return}if(!AE)return;if(c==='play')A.play().catch(()=>{});else if(c==='pause'){aUsr();A.pause()}else if(c==='next')aNext();else if(c==='prev')aPrev();else if(String(c).startsWith('seek:')){const t=+String(c).slice(5);if(isFinite(t))A.currentTime=t}}}
 function natDlHtml(){return natOn()?`${pgTg('pgsd',PI.box,'Unduhan Pintar','Episode berikutnya diunduh sendiri, dihapus sesudah ditonton',natSdOn)}${pgTg('pgsdw',PI.wifi,'Unduhan Pintar hanya lewat Wi-Fi','',natSdWifi)}`:''}
 function natPrefsHtml(){return natOn()?`${natTgCan()?pgTg('pgtgnat',PI.gauge,'Mesin Telegram asli',natTgTxt(),natTgOn):''}${(NATV?.code||0)>=NV_MIN?pgTg('pgnv',PI.gauge,'Pemutar ExoPlayer','Gambar & suara video lewat ExoPlayer (tampilan pemutar tetap). Mati: pemutar web',nvOn):''}${pgTg('pgnatpl',PI.gauge,'Selalu pakai pemutar asli','Untuk semua video, bukan hanya codec yang tak didukung',natAlways)}
 ${natTgCan()&&(NATV?.code||0)>=18?`<div class="pr pri">${PI.gauge}<span class="tx"><b>Cache video</b><small id="natcsz" aria-live="polite">Bagian video yang sudah diambil disimpan di HP (maks 3 GB), jadi mundur & tonton ulang tak menunggu</small></span><button class="b pgout" id="natcclr">Kosongkan</button></div>`:''}

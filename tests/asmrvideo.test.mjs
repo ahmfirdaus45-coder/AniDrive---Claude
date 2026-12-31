@@ -55,3 +55,11 @@ test('suara video ASMR lanjut di latar kalau yang menjeda mesin Chrome, bukan pe
   assert.ok(!f(b, 1e6 + 60000), 'telepon masuk / aplikasi lain');
   assert.ok(!f({ ...b, hid: false }, 1e6 + 300)); assert.ok(!f({ ...b, vid: 0 }, 1e6 + 300)); assert.ok(!f({ ...b, end: true }, 1e6 + 300)); assert.ok(!f({ ...b, x: 4 }, 1e6 + 300));
 });
+test('ExoPlayer lanjut di latar; menutup jendela kecil tetap menjeda', () => {
+  const vBg = new Function(pick('vBg') + '\nreturn vBg')();
+  assert.equal(vBg.pip(1000), false);
+  vBg.vis(true, 5000); assert.equal(vBg.pip(5200), false, 'ditutup biasa');
+  assert.equal(vBg.pip(9000), true, 'jendela kecil lalu ditutup');
+  vBg.vis(false, 9000); assert.equal(vBg.pip(9300), true); assert.equal(vBg.pip(20000), false);
+  assert.match(src, /hidden\(\)\{const was=vBg\.pip\(Date\.now\(\)\);vBg\.stop=1;if\([^;]*\(was\|\|!vAuOk\(\)\)\)V\.pause\(\)\}/);
+});
