@@ -64,7 +64,7 @@ test('sampul YouTube: hasil Kitsu ditukar ke AniList kalau ada, TMDB hanya cadan
 });
 test('judul YouTube: kategori sendiri, tanpa sampul tidak tampil, katalog lama ikut pindah', () => {
   const g = src.slice(src.indexOf('function safeApply()'), src.indexOf('\n', src.indexOf('function safeApply()')));
-  const r = new Function(`const YT_CAT='YouTube',safeHid=()=>false,alOf=s=>s.al;let S,CT,SA=[{id:1,cat:'Anime'},{id:2,yt:1,cat:YT_CAT,al:{p:'x'}},{id:3,yt:1,cat:YT_CAT,al:{p:''}},{id:4,yt:1,cat:YT_CAT}],CA=['Anime',YT_CAT];${g};safeApply();const a=[S.map(s=>s.id),CT.slice()];SA=SA.filter(s=>s.id!==2);safeApply();return[...a,CT]`)();
+  const r = new Function(`const YT_CAT='YouTube',safeHid=()=>false,alOf=s=>s.al,ytTwin=()=>new Set();let S,CT,SA=[{id:1,cat:'Anime'},{id:2,yt:1,cat:YT_CAT,al:{p:'x'}},{id:3,yt:1,cat:YT_CAT,al:{p:''}},{id:4,yt:1,cat:YT_CAT}],CA=['Anime',YT_CAT];${g};safeApply();const a=[S.map(s=>s.id),CT.slice()];SA=SA.filter(s=>s.id!==2);safeApply();return[...a,CT]`)();
   assert.deepEqual(r, [[1, 2], ['Anime', 'YouTube'], ['Anime']]);
   const h = src.slice(src.indexOf('function ytFixTitles('), src.indexOf('\n', src.indexOf('function ytFixTitles(')));
   assert.equal(new Function(`const YT_CAT='YouTube',AL={},CJK=/x/;${h};return ytFixTitles([{yt:1,cat:'Anime'}])[0].cat`)(), 'YouTube');

@@ -8,12 +8,12 @@ const num = max => x => /^\d{1,4}$/.test(x) && +x <= max;
 const base = { part: x => PART.test(x), maxResults: num(50), pageToken: x => /^[\w-]{1,200}$/.test(x) };
 // per jalur: parameter yang boleh, yang wajib ada, dan lama simpan di CDN (detik)
 const OK = {
-  channels: { q: { ...base, forHandle: is('@AniOneAsia') }, must: ['forHandle'], age: 604800 },
+  channels: { q: { ...base, forHandle: is('@AniOneAsia', '@AniOneID') }, must: ['forHandle'], age: 604800 },
   playlists: { q: { ...base, channelId: x => ID.test(x) }, must: ['channelId'], age: 1800 },
   playlistItems: { q: { ...base, playlistId: x => ID.test(x) }, must: ['playlistId'], age: 1800 },
   videos: { q: { ...base, id: x => IDS.test(x), maxWidth: num(4000), maxHeight: num(4000) }, must: ['id'], age: 21600 },
   search: {
-    q: { ...base, type: is('channel', 'video'), videoDuration: is('short'), videoEmbeddable: is('true'), safeSearch: is('moderate'), q: x => x.length <= 160 && (x === 'Ani-One Asia' || / anime #shorts$/.test(x)) },
+    q: { ...base, type: is('channel', 'video'), videoDuration: is('short'), videoEmbeddable: is('true'), safeSearch: is('moderate'), q: x => x.length <= 160 && (x === 'Ani-One Asia' || x === 'Ani-One Indonesia' || / anime #shorts$/.test(x)) },
     must: ['q', 'type'], age: 604800,
   },
 };
