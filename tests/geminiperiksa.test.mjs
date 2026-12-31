@@ -23,3 +23,9 @@ test('jatah habis: pindah model, dan galat jelas kalau semua habis', async () =>
   assert.equal((await tanya({ kunci: 'k', isi: 'x', ambil: mk(false) })).model, 'gemini-3.5-flash-lite');
   await assert.rejects(tanya({ kunci: 'k', isi: 'x', ambil: mk(true) }), /quota/);
 });
+
+test('pustaka pdf.js di pdf/ tidak ikut diperiksa, kode sendiri tetap', () => {
+  const d = n => `diff --git a/${n} b/${n}\n--- /dev/null\n+++ b/${n}\n@@ -0,0 +1 @@\n+x\n`;
+  const r = rapikanDiff(d('pdf/pdf.min.mjs') + d('index.html'));
+  assert.ok(!r.teks.includes('pdf.min.mjs') && r.teks.includes('index.html'));
+});

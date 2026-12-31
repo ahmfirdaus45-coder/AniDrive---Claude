@@ -5,11 +5,12 @@ import { pathToFileURL } from 'node:url';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const TANDA = '<!-- gemini-periksa -->';
-const LEWATI = /(^|\/)(package-lock\.json|yarn\.lock|gradlew(\.bat)?)$|\.(apk|png|jpe?g|webp|gif|ico|woff2?|ttf|otf|jar|so|wasm|map|min\.js)$|^(rilis|dist)\//i;
+const LEWATI = /^pdf\/|(^|\/)(package-lock\.json|yarn\.lock|gradlew(\.bat)?)$|\.(apk|png|jpe?g|webp|gif|ico|woff2?|ttf|otf|jar|so|wasm|map|min\.js)$|^(rilis|dist)\//i;
 
 /** Potong diff per file, buang file biner/hasil bangun, batasi panjangnya. */
 export function rapikanDiff(diff, maks = 360000) {
   let out = '', potong = false;
+  // LEWATI juga memuat pdf/: pustaka pdf.js apa adanya, dulu menghabiskan jatah baca dan dikira terpotong
   for (const f of diff.split(/^(?=diff --git )/m)) {
     const nama = (f.match(/^diff --git a\/.+? b\/(.+)$/m) || [])[1];
     if (!nama || LEWATI.test(nama) || /^Binary files /m.test(f)) continue;
