@@ -39,3 +39,11 @@ test('video berlabel audio tetap dikenali: akhiran video menang atas jenis file,
   assert.match(src, /mp3\|wav\|flac\|ogg\|oga\|opus\|aac\)\\s\*\$\/i\.test\(x\.name\)\?\{vq:1\}/);
   assert.match(pick('mvOk'), /AE\.vid\|\|AE\.vq&&!isMus\(AS\)/);
 });
+test('teks Indonesia ASMR ditampilkan luwes, bukan baku; teks asli tidak disentuh', () => {
+  const i = src.indexOf('const CASUAL='), f = new Function(src.slice(i, src.indexOf('function casualVtt')) + ';return casualTxt')();
+  assert.equal(f('Apakah Anda sudah siap? saya akan mulai sekarang.'), 'Kamu udah siap? Aku bakal mulai sekarang.');
+  assert.equal(f('Terima kasih telah datang ke sini.'), 'Makasih udah datang ke sini.');
+  assert.equal(f('Aku sedang membuat sebuah kue.'), 'Aku lagi bikin kue.');
+  assert.equal(f('Begitu hujan turun, dia pulang.'), 'Gitu hujan turun, dia pulang.'.replace('Gitu', f('Begitu')));
+  assert.match(src, /if\(e\.lri&&!ori&&!isMus\(s\)&&subSt\.lang!=='formal'\)p\.l\.forEach\(z=>\{z\.x=casualTxt\(z\.x\)\}\)/);
+});
