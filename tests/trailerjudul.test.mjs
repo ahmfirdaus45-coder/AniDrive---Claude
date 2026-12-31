@@ -42,3 +42,11 @@ test('suara trailer menyala bawaan, tombolnya sembunyi sendiri 3 detik, tanpa ik
   assert.match(h, /mute=1&controls=0/); // mulai tanpa suara supaya tetap boleh berputar otomatis
   assert.doesNotMatch(h, /\.trld::before/);
 });
+
+test('banner tegak menyusut ke 16:9 selama trailer jalan, kembali sesudahnya; banner lebar dibiarkan', () => {
+  const src = h.slice(h.indexOf('function dtrFit('), h.indexOf('function dtrShow('));
+  const { fit, un } = new Function(src + ';return{fit:dtrFit,un:dtrUnfit}')();
+  const el = (w, t) => { const c = new Set(); return { clientWidth: w, offsetHeight: t, style: {}, classList: { contains: x => c.has(x), add: x => c.add(x), remove: x => c.delete(x) } }; };
+  const a = el(400, 520); fit(a); assert.equal(a.style.height, 'calc(225.0px + var(--st))'); un(a); assert.equal(a.style.height, ''); assert.ok(!a.classList.contains('trfit'));
+  const b = el(1280, 660); fit(b); assert.equal(b.style.height, undefined);
+});
