@@ -77,6 +77,8 @@ body{position:relative}html:not(.light) body{background:linear-gradient(180deg,#
    sesaat. Enam kartu pertama tiap rak (yang langsung kelihatan saat rak lewat) selalu digambar; sisanya tetap hemat. */
 .rail>.card:not(.sq):not(.tp):nth-child(-n+6){content-visibility:visible}
 .rail>.card.w:not(.sq):not(.tp),.grid>.card.w:not(.sq){aspect-ratio:16/9}
+/* kartu Music (sampul kotak) di rak & grid: kotak juga. Dulu ikut 2:3 di atas, jadi sampul melayang di tengah bingkai tinggi dan judul menimpa tepi bawah sampul */
+.rail>.card.mu:not(.sq):not(.tp),.grid>.card.mu:not(.sq){aspect-ratio:1}
 .eps>li{content-visibility:auto;contain-intrinsic-size:auto 80px}.eps>li.epm{content-visibility:visible;overflow-anchor:none;grid-column:1/-1;padding:0;border:0}
 .rail>.card:not(.sq):not(.tp):is(:hover,:focus-within),.grid>.card:not(.sq):is(:hover,:focus-within){content-visibility:visible}html.light .card .im:has(>img:not(.ok)),html.light .cc .im:has(>img:not(.ok)){background-image:linear-gradient(100deg,#0000000a 30%,#00000017 50%,#0000000a 70%)}.card .im>img,.cc .im>img{transition:opacity .25s}.card .im>img:not(.ok),.cc .im>img:not(.ok){opacity:0}@keyframes shim{to{background-position:-150% 0}}
 .cbar2{display:block;height:4px;background:#ffffff40}.cbar2 i{display:block;height:100%;background:var(--acc)}
