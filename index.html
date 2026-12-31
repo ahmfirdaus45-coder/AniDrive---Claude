@@ -2245,9 +2245,10 @@ let ytCcN=0;function ytCc(){try{if(!YP?.getOption)return;if($('player').classLis
 const YQ=['tiny','small','medium','large','hd720','hd1080','hd1440','hd2160','hd2880','highres'],YQP=[144,240,360,480,720,1080,1440,2160,2880,4320];
 let ytQl={lo:0,n:0,at:0};
 const ytQNow=()=>{try{return{q:YQ.indexOf(YP.getPlaybackQuality?.()),m:Math.max(-1,...(YP.getAvailableQualityLevels?.()||[]).map(x=>YQ.indexOf(x)))}}catch(x){return{q:-1,m:-1}}};
-// kapan dimuat ulang: di bawah 1080p (atau di bawah tertinggi kalau videonya memang lebih rendah) 15 detik; 1080p ke atas tapi belum tertinggi 45 detik, sekali saja
-function ytQDue(st,q,m,now){if(q<0||m<0||q>=Math.min(m,7)){st.lo=0;return false}const low=q<Math.min(m,5);if(!st.lo||st.low!==low){st.lo=now;st.low=low}
-if(st.n>=(low?3:1)||now-st.lo<(low?15e3:45e3)||st.at&&now-st.at<[0,6e4,18e4][st.n])return false;st.n++;st.at=now;st.lo=0;return true}
+// kapan dimuat ulang: di bawah 1080p (atau di bawah tertinggi kalau videonya memang lebih rendah) selama 15 detik. Dari 1080p ke 4K tidak dipaksa:
+// YouTube naik sendiri kalau internet & HP-nya kuat; memaksanya bisa membuat video macet di perangkat yang tidak sanggup memutar 4K
+function ytQDue(st,q,m,now){if(q<0||m<0||q>=Math.min(m,5)){st.lo=0;return false}if(!st.lo)st.lo=now;
+if(st.n>=3||now-st.lo<15e3||st.at&&now-st.at<[0,6e4,18e4][st.n])return false;st.n++;st.at=now;st.lo=0;return true}
 function ytMax(){if(!YP||!YE||saver||navigator.connection?.saveData||document.hidden)return;try{if(YP.getPlayerState()!==1)return;const t=YP.getCurrentTime()||0,d=YP.getDuration()||0;if(!d||d-t<60)return;const{q,m}=ytQNow();if(!ytQDue(ytQl,q,m,Date.now()))return;ytSave();ytCcN=0;YP.loadVideoById({videoId:YE.yt,startSeconds:t})}catch(x){}}
 const ytQTxt=()=>{const{q,m}=ytQNow();return q<0?'':`Kualitas sekarang ${YQP[q]}p`+(m<0?'':q>=m?', yang tertinggi untuk video ini.':`, tertinggi ${YQP[m]}p.`)+(saver||navigator.connection?.saveData?' Hemat data sedang nyala, jadi tidak dinaikkan otomatis.':q<Math.min(m,5)?' Dinaikkan otomatis begitu internetnya cukup.':'')};
 function ytSave(end){const e=YE;if(!YP?.getCurrentTime||!e)return;let d=0,t=0;try{d=YP.getDuration()||e.dur||0;t=end?d:YP.getCurrentTime()}catch(x){return}if(!d||(!end&&t<1))return;prog[e.id]={t,d,at:Date.now(),done:!!end||t>d*.93};sv('lk2_prog',prog);syncSoon()}
